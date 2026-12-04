@@ -11,7 +11,8 @@ export const TOUCH_QUERY = "(pointer: coarse)";
 /**
  * Row of code symbols docked at the bottom of the app shell. The shell height follows
  * `visualViewport` (useVisualViewport), so this sits directly above the virtual keyboard.
- * Buttons cancel `pointerdown`/`mousedown` default so the editor never loses focus.
+ * Buttons cancel `mousedown` so the editor never loses focus. `pointerdown` is left alone:
+ * cancelling it on touch suppresses the click in WebKit (iOS) and blocks the row's scrolling.
  */
 export function QuickSymbolToolbar() {
   const visibility = useStoreSelector((s) => s.settings.quickSymbolToolbar);
@@ -31,7 +32,6 @@ export function QuickSymbolToolbar() {
           aria-label={symbol.name}
           disabled={session === null}
           // Keeps the editor focused (and the keyboard open): taps never move focus to the button.
-          onPointerDown={(event) => event.preventDefault()}
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
             const view = getEditorSession()?.view;

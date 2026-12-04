@@ -65,12 +65,11 @@ describe("QuickSymbolToolbar", () => {
     expect(view().state.doc.toString()).toBe("  ab");
   });
 
-  it("cancels pointerdown so the editor keeps focus", () => {
+  it("cancels mousedown so the editor keeps focus, but not pointerdown (WebKit would drop the click)", () => {
     setup(true);
     const button = screen.getByRole("button", { name: "Comma" });
-    const notPrevented = fireEvent.pointerDown(button);
-    expect(notPrevented).toBe(false);
     expect(fireEvent.mouseDown(button)).toBe(false);
+    expect(fireEvent.pointerDown(button)).toBe(true);
   });
 
   it("follows the visibility setting", () => {
