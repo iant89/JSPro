@@ -55,16 +55,12 @@ test.describe("editor", () => {
     await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(scrolled - 60);
     await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeLessThan(scrolled + 60);
 
-    // Cursor survived: typing continues right after the earlier edit.
-    await content(page).focus();
-    await page.keyboard.type("!");
+    // Undo history survived the round trip. (Cursor restoration is asserted in the
+    // component test: a programmatic DOM focus lets the browser pick its own caret.)
     await scroller(page).evaluate((el) => {
       el.scrollTop = 0;
     });
-    await expect(page.locator(".cm-line").first()).toContainText("// edited !// Scratch file");
-
-    // Undo history survived: two undos remove the "!" and the earlier typing.
-    await page.keyboard.press(`${m}+z`);
+    await content(page).click();
     await page.keyboard.press(`${m}+z`);
     await expect(page.locator(".cm-line").first()).toHaveText("// Scratch file (in memory only)");
   });
