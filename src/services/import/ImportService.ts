@@ -1,7 +1,7 @@
 import type { FileService, NewFileEntry } from "../files/FileService";
 import { checkName, hasSupportedExtension, nameKey, NAME_PROBLEM_MESSAGES } from "../files/names";
 import { SUPPORTED_EXTENSIONS } from "../../types/project";
-import type { ProjectId } from "../../types/ids";
+import type { FileId, ProjectId } from "../../types/ids";
 import { decodeSource, NotUtf8Error } from "../export/sourceCodec";
 
 export interface PickedFile {
@@ -20,7 +20,7 @@ export interface ImportResult {
   /** Files that were not imported, with the reason. */
   skipped: { name: string; reason: string }[];
   /** Ids of created files in import order (for opening them). */
-  createdIds: string[];
+  createdIds: FileId[];
 }
 
 /** `a.js` -> `a (2).js`. Never overwrites: an import cannot destroy existing work. */

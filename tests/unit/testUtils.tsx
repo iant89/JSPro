@@ -11,10 +11,10 @@ let dbCount = 0;
 
 export function createServices(overrides: Partial<AppState> = {}) {
   const store = createAppStore({ ...createInitialState(), ...overrides });
-  const commands = new CommandRegistry({ store });
-  registerCoreCommands(commands);
   // Each test gets its own fake-indexeddb database; it opens lazily, so tests that never save pay nothing.
   const workspace = createWorkspaceServices(store, { db: new IndexedDBService({ name: `jspro-ui-${++dbCount}` }) });
+  const commands = new CommandRegistry({ store, workspace });
+  registerCoreCommands(commands);
   return { store, commands, workspace };
 }
 

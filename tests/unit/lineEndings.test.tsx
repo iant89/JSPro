@@ -1,6 +1,7 @@
-import { screen } from "@testing-library/react";
+import { act, screen } from "@testing-library/react";
 import { EditorView } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
+import { workspaceActions } from "../../src/app/appStore";
 import { createInMemoryDocuments } from "../../src/components/Editor/documents";
 import { EditorWorkspace } from "../../src/components/Editor/EditorWorkspace";
 import { detectLineSeparator } from "../../src/components/Editor/lineSeparator";
@@ -27,9 +28,10 @@ describe("editing keeps the file's line endings", () => {
   ];
   it.each(cases)("%s: one inserted character changes only that character", (_label, original, separator) => {
     const documents = createInMemoryDocuments([{ id: A, name: "a.js", content: original }]);
-    renderWithServices(<EditorWorkspace documents={documents} />, {
+    const { store } = renderWithServices(<EditorWorkspace documents={documents} />, {
       projects: { ready: true, list: [], nodes: [], startupError: null },
     });
+    act(() => workspaceActions.openFiles(store, [A]));
     const view = EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
     view.dispatch({ changes: { from: 0, insert: "X" } });
     expect(documents.get(A)!.content).toBe("X" + original);

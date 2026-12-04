@@ -57,7 +57,19 @@ export interface UiSlice {
   mobileLayout: boolean;
 }
 
+export type NamePrompt =
+  | { mode: "new-file" | "new-folder"; parentId: FileId | null }
+  | { mode: "rename"; nodeId: FileId };
+
+export interface ExplorerSlice {
+  /** Target of New File/Folder, Rename and Delete. null = project root. */
+  selectedId: FileId | null;
+  /** Pending New File / New Folder / Rename name prompt. */
+  namePrompt: NamePrompt | null;
+}
+
 export interface AppState {
+  explorer: ExplorerSlice;
   workspace: WorkspaceSlice;
   projects: ProjectsSlice;
   notifications: NotificationsSlice;
@@ -69,6 +81,7 @@ export interface AppState {
 
 export function createInitialState(): AppState {
   return {
+    explorer: { selectedId: null, namePrompt: null },
     workspace: { activeProjectId: null, openFileIds: [], activeFileId: null, dirtyFileIds: [] },
     projects: { ready: false, list: [], nodes: [], startupError: null },
     notifications: { items: [], nextId: 1 },
@@ -181,6 +194,14 @@ export const workspaceActions = {
       const activeFileId = s.workspace.activeFileId ?? open[0] ?? null;
       return { ...s, workspace: { ...s.workspace, openFileIds: open, activeFileId } };
     }),
+  /** Opens one file as a tab (if not already open) and makes it the active tab. */
+  openFile: (store: AppStore, id: FileId) =>
+    store.setState((s) => {
+      const { openFileIds, activeFileId } = s.workspace;
+      if (openFileIds.includes(id) && activeFileId === id) return s;
+      const open = openFileIds.includes(id) ? openFileIds : [...openFileIds, id];
+      return { ...s, workspace: { ...s.workspace, openFileIds: open, activeFileId: id } };
+    }),
   /** Switches project: tabs of the previous project are closed. */
   setActiveProject: (store: AppStore, id: ProjectId | null) =>
     store.setState((s) =>
@@ -216,6 +237,13 @@ export const workspaceActions = {
         ? s
         : { ...s, workspace: { ...s.workspace, activeFileId: id } },
     ),
+};
+
+export const explorerActions = {
+  select: (store: AppStore, selectedId: FileId | null) =>
+    store.setState((s) => (s.explorer.selectedId === selectedId ? s : { ...s, explorer: { ...s.explorer, selectedId } })),
+  setNamePrompt: (store: AppStore, namePrompt: NamePrompt | null) =>
+    store.setState((s) => ({ ...s, explorer: { ...s.explorer, namePrompt } })),
 };
 
 export const MAX_NOTIFICATIONS = 5;

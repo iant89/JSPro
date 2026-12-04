@@ -1,5 +1,8 @@
 import { useLayoutEffect, type CSSProperties } from "react";
 import { AboutDialog } from "../components/Dialogs/AboutDialog";
+import { ChoiceHost } from "../components/Dialogs/ChoiceHost";
+import { ConfirmHost } from "../components/Dialogs/ConfirmHost";
+import { NamePromptDialog } from "../components/Dialogs/NamePromptDialog";
 import { Drawer } from "../components/Drawer/Drawer";
 import { BottomDock } from "../components/BottomDock/BottomDock";
 import { EditorWorkspace } from "../components/Editor/EditorWorkspace";
@@ -100,6 +103,9 @@ export function AppLayout() {
       {mobile && <MobileMenuDrawer />}
       <SettingsDrawer />
       <AboutDialog />
+      <ChoiceHost />
+      <ConfirmHost />
+      <NamePromptDialog />
       <ToastHost />
     </div>
   );

@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { describe, expect, it, vi } from "vitest";
-import { settingsActions } from "../../src/app/appStore";
+import { settingsActions, workspaceActions } from "../../src/app/appStore";
 import { createInMemoryDocuments } from "../../src/components/Editor/documents";
 import { EditorWorkspace } from "../../src/components/Editor/EditorWorkspace";
 import { QuickSymbolToolbar } from "../../src/components/QuickSymbolToolbar/QuickSymbolToolbar";
@@ -32,6 +32,7 @@ function setup(touch = false, autoMode = false) {
     </>,
     { projects: { ready: true, list: [], nodes: [], startupError: null } },
   );
+  act(() => workspaceActions.openFiles(utils.store, [A]));
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
   if (!autoMode) act(() => settingsActions.patch(utils.store, { quickSymbolToolbar: "always" }));
   return { view, ...utils };

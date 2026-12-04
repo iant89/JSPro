@@ -18,7 +18,7 @@ const CATEGORY_ORDER: readonly CommandCategory[] = ["File", "Edit", "View", "Deb
 export function buildMenuModel(registry: CommandRegistry): MenuModel[] {
   const menus: MenuModel[] = [];
   for (const category of CATEGORY_ORDER) {
-    const items = registry.list(category).map((c) => ({
+    const items = registry.list(category).filter((c) => c.hidden !== true).map((c) => ({
       id: c.id,
       title: c.title,
       ...(c.shortcut !== undefined ? { shortcut: c.shortcut } : {}),

@@ -1,5 +1,4 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { registerTransferCommands } from "../../src/app/transferCommands";
 import { buildMenuModel } from "../../src/components/TopBar/menuModel";
 import { createServices } from "./testUtils";
 
@@ -12,7 +11,6 @@ vi.mock("../../src/services/export/download", () => ({
 
 async function setup() {
   const s = createServices();
-  registerTransferCommands(s.commands, () => s.workspace);
   await s.workspace.start();
   return s;
 }
@@ -26,7 +24,9 @@ describe("transfer commands", () => {
   it("appear in the File menu", async () => {
     const { commands } = await setup();
     const file = buildMenuModel(commands).find((m) => m.category === "File");
-    expect(file?.items.map((i) => i.title)).toEqual(["Import Files", "Export File", "Export Project (ZIP)"]);
+    expect(file?.items.map((i) => i.title)).toEqual(
+      expect.arrayContaining(["Import Files", "Export File", "Export Project (ZIP)"]),
+    );
   });
 
   it("Export File is disabled until a file is active, then downloads its exact text", async () => {
