@@ -32,7 +32,7 @@ describe("AppLayout desktop", () => {
     await user.click(screen.getByRole("button", { name: "Toggle Explorer" }));
     const sidebar = screen.getByRole("complementary", { name: "Explorer sidebar" });
     expect(within(sidebar).getByText("EXPLORER")).toBeInTheDocument();
-    expect(within(sidebar).getByText(/No project open/)).toBeInTheDocument();
+    expect(within(sidebar).getByRole("button", { name: "New File" })).toBeInTheDocument();
     const handle = screen.getByRole("separator", { name: "Resize Explorer" });
     handle.focus();
     await user.keyboard("{Home}");

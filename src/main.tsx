@@ -12,10 +12,9 @@ import "./styles/global.css";
 const store = createAppStore({ ...createInitialState(), layout: loadLayout(), settings: loadSettings() });
 startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe });
 startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe });
-const commands = new CommandRegistry({ store });
-registerCoreCommands(commands);
 const workspace = createWorkspaceServices(store);
-commands.attachWorkspace(workspace);
+const commands = new CommandRegistry({ store, workspace });
+registerCoreCommands(commands);
 void workspace.start();
 
 const rootElement = document.getElementById("root");

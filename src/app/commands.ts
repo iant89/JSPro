@@ -1,5 +1,6 @@
 import type { WorkspaceServices } from "../services/files/workspaceServices";
 import { registerEditCommands } from "./editCommands";
+import { registerFileCommands } from "./fileCommands";
 import { registerTabCommands } from "./tabCommands";
 import type { AppStore } from "./appStore";
 import type { BottomDockTab } from "../types/settings";
@@ -14,7 +15,7 @@ export type CommandArgs = Readonly<Record<string, unknown>>;
 
 export interface CommandContext {
   store: AppStore;
-  /** Set with `CommandRegistry.attachWorkspace` once the services exist. Commands that need it are disabled until then. */
+  /** Projects and files. Absent in tests that only exercise store-level commands. */
   workspace?: WorkspaceServices;
 }
 
@@ -35,10 +36,6 @@ export class CommandRegistry {
   private readonly commands = new Map<string, Command>();
 
   constructor(private readonly ctx: CommandContext) {}
-
-  attachWorkspace(workspace: WorkspaceServices): void {
-    this.ctx.workspace = workspace;
-  }
 
   register(command: Command): () => void {
     if (this.commands.has(command.id)) {
@@ -134,6 +131,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
     });
   }
   registerEditCommands(registry);
+  registerFileCommands(registry);
   registerTabCommands(registry);
   registry.register({
     id: "help.about",
