@@ -43,7 +43,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P3-03 — CodeMirror editor + per-tab EditorState cache** · P2-01 · FE/sonnet · *JS/TS/JSX/TSX/JSON/HTML/CSS; folding, brackets, search, line numbers; tab switch keeps content, cursor, scroll, history* · *RTL + E2E tab switching*
 - [ ] **P3-04 — Editor tabs with dirty indicators + unsaved-change guard** · P3-02, P3-03 · FE/sonnet · *`*` on dirty; never silently discard* · *RTL*
 - [ ] **P3-05 — Debounced autosave + restore on reload** · P3-02, P3-04 · DX/sonnet · *autosave setting + interval honored; reload restores projects, open tabs, active file* · *integration + E2E reload*
-- [ ] **P3-06 — Quick-Symbol Toolbar** · P3-03 · FE/sonnet · *above keyboard via visualViewport; insert without blurring; visibility setting (Auto/On/Off)* · *RTL insertion + E2E mobile*
+- [~] **P3-06 — Quick-Symbol Toolbar** · P3-03 · FE/sonnet · *above keyboard via visualViewport; insert without blurring; visibility setting (Auto/On/Off)* · *RTL insertion + E2E mobile*
 - [ ] **P3-07 — Explorer CRUD UI with touch action menus** · P2-03, P3-02 · FE/sonnet · *create/rename/delete files & folders; long-press/⋯ menu; confirmation dialogs* · *RTL + E2E*
 - [ ] **P3-08 — Import files + export file + export project ZIP** · P3-02 · EX/sonnet · *byte-exact round trip; JSZip* · *unit: import/export preserves source exactly*
 - [ ] **P3-09 — Edit commands (undo/redo/find/replace/select all/format)** · P3-03, P2-02 · FE/sonnet · *wired via registry + shortcuts; Format uses TS formatter in Compiler worker for JS/TS* · *RTL*
