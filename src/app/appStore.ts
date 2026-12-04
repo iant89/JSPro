@@ -1,5 +1,6 @@
 import type { ExecutionStatus } from "../types/execution";
 import type { FileId, ProjectId } from "../types/ids";
+import type { FileNode, FolderNode, Project } from "../types/project";
 import {
   DEFAULT_LAYOUT,
   DEFAULT_SETTINGS,
@@ -14,6 +15,30 @@ export interface WorkspaceSlice {
   openFileIds: FileId[];
   activeFileId: FileId | null;
   dirtyFileIds: FileId[];
+}
+
+/** A node without its content: keeps keystrokes out of the store. Content lives in FileService. */
+export type NodeMeta = Omit<FileNode, "content"> | FolderNode;
+
+export interface ProjectsSlice {
+  /** False until the first project is open (startup restore in progress). */
+  ready: boolean;
+  list: Project[];
+  /** Files and folders of the active project. */
+  nodes: NodeMeta[];
+}
+
+export type NotificationLevel = "error" | "warning" | "info";
+
+export interface AppNotification {
+  id: number;
+  level: NotificationLevel;
+  message: string;
+}
+
+export interface NotificationsSlice {
+  items: AppNotification[];
+  nextId: number;
 }
 
 export interface ExecutionSlice {
@@ -32,6 +57,8 @@ export interface UiSlice {
 
 export interface AppState {
   workspace: WorkspaceSlice;
+  projects: ProjectsSlice;
+  notifications: NotificationsSlice;
   layout: LayoutState;
   settings: AppSettings;
   execution: ExecutionSlice;
@@ -41,6 +68,8 @@ export interface AppState {
 export function createInitialState(): AppState {
   return {
     workspace: { activeProjectId: null, openFileIds: [], activeFileId: null, dirtyFileIds: [] },
+    projects: { ready: false, list: [], nodes: [] },
+    notifications: { items: [], nextId: 1 },
     layout: { ...DEFAULT_LAYOUT },
     settings: { ...DEFAULT_SETTINGS },
     execution: { status: "Idle", lastDurationMs: null },
@@ -150,6 +179,34 @@ export const workspaceActions = {
       const activeFileId = s.workspace.activeFileId ?? open[0] ?? null;
       return { ...s, workspace: { ...s.workspace, openFileIds: open, activeFileId } };
     }),
+  /** Switches project: tabs of the previous project are closed. */
+  setActiveProject: (store: AppStore, id: ProjectId | null) =>
+    store.setState((s) =>
+      s.workspace.activeProjectId === id
+        ? s
+        : { ...s, workspace: { ...s.workspace, activeProjectId: id, openFileIds: [], activeFileId: null } },
+    ),
+  /** Closes tabs for files that were deleted. The neighbouring tab becomes active. */
+  closeFiles: (store: AppStore, ids: readonly FileId[]) =>
+    store.setState((s) => {
+      const gone = new Set(ids);
+      const { openFileIds, activeFileId } = s.workspace;
+      if (!openFileIds.some((id) => gone.has(id))) return s;
+      const remaining = openFileIds.filter((id) => !gone.has(id));
+      let next = activeFileId;
+      if (activeFileId !== null && gone.has(activeFileId)) {
+        const at = openFileIds.indexOf(activeFileId);
+        next = openFileIds.slice(at + 1).find((id) => !gone.has(id)) ?? remaining[remaining.length - 1] ?? null;
+      }
+      return { ...s, workspace: { ...s.workspace, openFileIds: remaining, activeFileId: next } };
+    }),
+  setDirty: (store: AppStore, ids: readonly FileId[]) =>
+    store.setState((s) => {
+      const cur = s.workspace.dirtyFileIds;
+      return cur.length === ids.length && cur.every((id, i) => id === ids[i])
+        ? s
+        : { ...s, workspace: { ...s.workspace, dirtyFileIds: [...ids] } };
+    }),
   /** Activates an already-open file. */
   activate: (store: AppStore, id: FileId) =>
     store.setState((s) =>
@@ -157,4 +214,32 @@ export const workspaceActions = {
         ? s
         : { ...s, workspace: { ...s.workspace, activeFileId: id } },
     ),
+};
+
+export const MAX_NOTIFICATIONS = 5;
+
+export const notificationActions = {
+  /** Adds a notification. An identical message already showing is not repeated. */
+  push: (store: AppStore, level: NotificationLevel, message: string) =>
+    store.setState((s) => {
+      const { items, nextId } = s.notifications;
+      if (items.some((n) => n.level === level && n.message === message)) return s;
+      const next = [...items, { id: nextId, level, message }].slice(-MAX_NOTIFICATIONS);
+      return { ...s, notifications: { items: next, nextId: nextId + 1 } };
+    }),
+  dismiss: (store: AppStore, id: number) =>
+    store.setState((s) =>
+      s.notifications.items.some((n) => n.id === id)
+        ? { ...s, notifications: { ...s.notifications, items: s.notifications.items.filter((n) => n.id !== id) } }
+        : s,
+    ),
+};
+
+export const projectActions = {
+  setReady: (store: AppStore, ready: boolean) =>
+    store.setState((s) => (s.projects.ready === ready ? s : { ...s, projects: { ...s.projects, ready } })),
+  setList: (store: AppStore, list: Project[]) =>
+    store.setState((s) => ({ ...s, projects: { ...s.projects, list } })),
+  setNodes: (store: AppStore, nodes: NodeMeta[]) =>
+    store.setState((s) => ({ ...s, projects: { ...s.projects, nodes } })),
 };

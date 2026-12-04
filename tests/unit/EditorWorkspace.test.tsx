@@ -18,7 +18,9 @@ function setup() {
     { id: A, name: "a.ts", content: "const a: number = 1;\n" },
     { id: B, name: "b.json", content: '{ "b": 2 }\n' },
   ]);
-  const utils = renderWithServices(<EditorWorkspace documents={documents} />);
+  const utils = renderWithServices(<EditorWorkspace documents={documents} />, {
+    projects: { ready: true, list: [], nodes: [] },
+  });
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
   return { documents, view, ...utils };
 }
@@ -94,7 +96,9 @@ describe("EditorWorkspace", () => {
 
   it("shows an honest empty state when no file is open", () => {
     const documents = createInMemoryDocuments([]);
-    renderWithServices(<EditorWorkspace documents={documents} />);
+    renderWithServices(<EditorWorkspace documents={documents} />, {
+    projects: { ready: true, list: [], nodes: [] },
+  });
     const editor = screen.getByRole("main", { name: "Editor" });
     expect(within(editor).getByText("No file open.")).toBeInTheDocument();
     expect(within(editor).queryByTestId("code-editor")).toBeNull();

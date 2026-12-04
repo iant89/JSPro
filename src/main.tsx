@@ -4,6 +4,7 @@ import { App } from "./app/App";
 import { createAppStore, createInitialState } from "./app/appStore";
 import { CommandRegistry, registerCoreCommands } from "./app/commands";
 import { AppServicesProvider } from "./app/StoreContext";
+import { createWorkspaceServices } from "./services/files/workspaceServices";
 import { loadLayout, startLayoutPersistence } from "./services/layout/LayoutPersistence";
 import { loadSettings, startSettingsPersistence } from "./services/settings/SettingsPersistence";
 import "./styles/global.css";
@@ -13,13 +14,15 @@ startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: st
 startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe });
 const commands = new CommandRegistry({ store });
 registerCoreCommands(commands);
+const workspace = createWorkspaceServices(store);
+void workspace.start();
 
 const rootElement = document.getElementById("root");
 if (rootElement === null) throw new Error("Missing #root element");
 
 createRoot(rootElement).render(
   <StrictMode>
-    <AppServicesProvider value={{ store, commands }}>
+    <AppServicesProvider value={{ store, commands, workspace }}>
       <App />
     </AppServicesProvider>
   </StrictMode>,

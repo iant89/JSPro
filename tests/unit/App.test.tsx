@@ -1,15 +1,15 @@
 import { act, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { App } from "../../src/app/App";
-import { createAppStore, settingsActions } from "../../src/app/appStore";
-import { CommandRegistry } from "../../src/app/commands";
+import { settingsActions } from "../../src/app/appStore";
 import { AppServicesProvider } from "../../src/app/StoreContext";
+import { createServices } from "./testUtils";
 
 function renderApp() {
-  const store = createAppStore();
-  const commands = new CommandRegistry({ store });
+  const services = createServices();
+  const { store } = services;
   render(
-    <AppServicesProvider value={{ store, commands }}>
+    <AppServicesProvider value={services}>
       <App />
     </AppServicesProvider>,
   );
