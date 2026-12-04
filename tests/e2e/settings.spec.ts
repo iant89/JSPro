@@ -64,7 +64,7 @@ test.describe("settings drawer", () => {
     const drawer = await openSettings(page, mobile);
     await drawer.getByLabel("Editor font size (px)").fill("20");
     await page.keyboard.press("Escape");
-    const size = () => page.getByText("Editor arrives in Phase 3.").evaluate((el) => getComputedStyle(el).fontSize);
+    const size = () => page.locator(".cm-content").evaluate((el) => getComputedStyle(el).fontSize);
     await expect.poll(size).toBe("20px");
     await page.waitForTimeout(600);
     await page.reload();
@@ -78,7 +78,7 @@ test.describe("settings drawer", () => {
     await expect(drawer.getByRole("alert")).toContainText("16px");
     await page.keyboard.press("Escape");
     await expect
-      .poll(() => page.getByText("Editor arrives in Phase 3.").evaluate((el) => getComputedStyle(el).fontSize))
+      .poll(() => page.locator(".cm-content").evaluate((el) => getComputedStyle(el).fontSize))
       .toBe("16px");
   });
 

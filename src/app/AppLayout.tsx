@@ -2,7 +2,7 @@ import { useLayoutEffect, type CSSProperties } from "react";
 import { AboutDialog } from "../components/Dialogs/AboutDialog";
 import { Drawer } from "../components/Drawer/Drawer";
 import { BottomDock } from "../components/BottomDock/BottomDock";
-import { EditorPlaceholder } from "../components/Editor/EditorPlaceholder";
+import { EditorWorkspace } from "../components/Editor/EditorWorkspace";
 import { FileExplorer } from "../components/FileExplorer/FileExplorer";
 import { PreviewHandle, PreviewPanel } from "../components/PreviewPanel/PreviewPanel";
 import { ResizeHandle } from "../components/ResizeHandle/ResizeHandle";
@@ -62,7 +62,7 @@ export function AppLayout() {
               />
             </>
           )}
-          <EditorPlaceholder />
+          <EditorWorkspace />
           {!mobile && previewOpen && (
             <>
               <ResizeHandle

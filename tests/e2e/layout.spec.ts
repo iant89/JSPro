@@ -32,8 +32,8 @@ test.describe("layout shell", () => {
     expect(fits).toBe(true);
   });
 
-  test("shows the honest placeholders and no fake controls", async ({ page }) => {
-    await expect(page.getByText("Editor arrives in Phase 3")).toBeVisible();
+  test("shows the editor, honest placeholders and no fake controls", async ({ page }) => {
+    await expect(page.getByRole("main", { name: "Editor" }).locator(".cm-content")).toBeVisible();
     await expect(page.getByRole("button", { name: /^(run|stop)\b/i })).toHaveCount(0);
     await expect(page.getByText("Ready")).toBeVisible();
   });
