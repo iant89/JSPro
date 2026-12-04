@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import type { FileId } from "../../types/ids";
 import type { DocumentSource } from "./documents";
 import { EditorSession, type EditorOptions } from "./EditorSession";
+import { setEditorSession } from "./editorSessionRegistry";
 import styles from "./Editor.module.css";
 
 interface Props {
@@ -25,7 +26,9 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
     if (host === null) return;
     const session = new EditorSession(host, documents, optionsRef.current);
     sessionRef.current = session;
+    setEditorSession(session);
     return () => {
+      setEditorSession(null);
       session.destroy();
       sessionRef.current = null;
     };
