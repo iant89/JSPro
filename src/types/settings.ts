@@ -1,0 +1,64 @@
+export type ThemeId = "dark-graphite";
+export type QuickSymbolVisibility = "auto" | "always" | "never";
+export type BottomDockTab = "console" | "problems" | "statements" | "debugger" | "timeline";
+
+/** Minimum font size for inputs/editor on mobile to prevent iOS focus-zoom. */
+export const MOBILE_MIN_FONT_SIZE_PX = 16;
+/** Minimum touch target edge, per PROMPT.md section 4.1. */
+export const MIN_TOUCH_TARGET_PX = 44;
+
+export interface AppSettings {
+  theme: ThemeId;
+  editorFontSize: number;
+  editorFontFamily: string;
+  tabSize: number;
+  lineWrapping: boolean;
+  quickSymbolToolbar: QuickSymbolVisibility;
+  /** iOS Safari gesturestart lock. ON by default. */
+  blockPinchZoom: boolean;
+  autosaveEnabled: boolean;
+  autosaveDebounceMs: number;
+  diagnosticsDebounceMs: number;
+  timelineAutoRecord: boolean;
+  previewAutoRefresh: boolean;
+  preserveConsoleBetweenRuns: boolean;
+  debuggerStepLimit: number;
+}
+
+export const DEFAULT_SETTINGS: AppSettings = {
+  theme: "dark-graphite",
+  editorFontSize: 16,
+  editorFontFamily:
+    'ui-monospace, "SF Mono", "Cascadia Code", "JetBrains Mono", Menlo, Consolas, monospace',
+  tabSize: 2,
+  lineWrapping: false,
+  quickSymbolToolbar: "auto",
+  blockPinchZoom: true,
+  autosaveEnabled: true,
+  autosaveDebounceMs: 800,
+  diagnosticsDebounceMs: 400,
+  timelineAutoRecord: true,
+  previewAutoRefresh: true,
+  preserveConsoleBetweenRuns: false,
+  debuggerStepLimit: 10_000,
+};
+
+export interface LayoutState {
+  explorerOpen: boolean;
+  explorerWidth: number;
+  previewOpen: boolean;
+  previewWidth: number;
+  dockOpen: boolean;
+  dockHeight: number;
+  dockTab: BottomDockTab;
+}
+
+export const DEFAULT_LAYOUT: LayoutState = {
+  explorerOpen: false,
+  explorerWidth: 240,
+  previewOpen: false,
+  previewWidth: 380,
+  dockOpen: true,
+  dockHeight: 200,
+  dockTab: "console",
+};

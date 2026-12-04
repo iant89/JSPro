@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview, analyze and step through code on a phone, tablet or desktop, with everything running in the browser and hosted as a static site on GitHub Pages.
 
-> **Status: planning.** No application code yet. The architecture and roadmap are awaiting approval. See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+> **Status: Phase 1 (foundation).** Tooling, shared types, app store, command registry and the anti-zoom foundation are in place. The IDE workspace arrives in Phase 2. See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned features
 
@@ -22,20 +22,23 @@ Built for iOS Safari and Android Chrome first: 16px minimum input sizes and a co
 
 ## Development
 
-Commands become available after Phase 1 scaffolding:
+Requires Node 22+.
 
 ```bash
 npm ci
-npm run dev
-npm run typecheck
-npm test
-npm run test:e2e
-npm run build
+npm run dev          # http://localhost:5173/
+npm run typecheck    # tsc --noEmit
+npm test             # Vitest unit + integration
+npm run test:e2e     # Playwright against the production build at /JSPro/
+npm run build        # dist/
+npm run preview      # serve dist/ at http://localhost:4173/JSPro/
 ```
+
+E2E runs three projects: `desktop-chromium`, `mobile-iphone` (WebKit) and `mobile-pixel`. Install browsers with `npx playwright install --with-deps chromium webkit`, or run a subset with `PW_PROJECTS=desktop-chromium,mobile-pixel npm run test:e2e`.
 
 ## Deployment
 
-GitHub Actions builds, tests and deploys `main` to GitHub Pages. Repository Settings → Pages → Source must be set to "GitHub Actions".
+`.github/workflows/deploy.yml` typechecks, tests (Vitest + Playwright on all three profiles) and builds every pull request, and deploys `main` to GitHub Pages only when every step passes. Repository Settings → Pages → Source must be set to "GitHub Actions".
 
 ## Known limitations (by design)
 

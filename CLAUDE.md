@@ -10,7 +10,7 @@ A mobile-first, browser-only JavaScript/TypeScript IDE (inspired by RunJS), depl
 
 - React + TypeScript (strict) + Vite
 - CodeMirror 6 (`@codemirror/*` core packages + `lang-javascript`, `lang-html`, `lang-css`, `lang-json`)
-- TypeScript Compiler API (`typescript`) — **only inside the Compiler worker**, never on the main thread
+- TypeScript Compiler API (`typescript`, pinned to 6.0.x: 7.x is the native compiler with no in-browser API) — **only inside the Compiler worker**, never on the main thread
 - Web Workers (`type: "module"`), sandboxed `<iframe>` for preview
 - IndexedDB (primary persistence); `localStorage` only for tiny noncritical prefs
 - JSZip for ZIP export; Lucide React for icons; CSS Modules for styling
@@ -72,14 +72,14 @@ Every delegated task must state: **Task ID, classification, model alias, objecti
 
 ## Commands
 
-(Available after Phase 1 scaffolding.)
 
 ```bash
 npm ci
 npm run dev          # Vite dev server
 npm run typecheck    # tsc --noEmit
 npm run test         # Vitest (unit + integration)
-npm run test:e2e     # Playwright (desktop + mobile profiles)
+npm run test:e2e     # Playwright on the built site (desktop + mobile profiles)
+# Subset where WebKit isn't installed: PW_PROJECTS=desktop-chromium,mobile-pixel npm run test:e2e
 npm run build        # production build to dist/
 npm run preview      # serve dist/ with the GitHub Pages base path
 ```

@@ -1,6 +1,6 @@
 # JSPro Architecture (proposed)
 
-Status: **proposal for approval** (planning session, no application code yet). Requirements come from `PROMPT.md`; this document records how they will be met and the decisions that refine it.
+Status: **approved 2026-12-04**. Requirements come from `PROMPT.md`; this document records how they will be met and the decisions that refine it.
 
 ## 1. Runtime contexts
 
@@ -117,7 +117,7 @@ Documented limits: async callbacks and generators are recorded in the order they
 
 ## 10. Build and deploy
 
-- Vite `base: "/JSPro/"` (repo name, case-sensitive) via env so local dev uses `/`.
+- Vite `base: "/JSPro/"` (repo name, case-sensitive) for `vite build` and `vite preview`; the dev server uses `/`. Playwright runs against the built site under `/JSPro/`.
 - Workers via `new Worker(new URL("./x.worker.ts", import.meta.url), { type: "module" })` so Vite bundles them with hashed paths under the base.
 - Single-page app, no client routing, so refreshes never 404.
 - `deploy.yml`: checkout → setup Node (LTS) → `npm ci` → `tsc --noEmit` → Vitest → Playwright (Chromium + WebKit, desktop + mobile profiles) → `vite build` → `actions/upload-pages-artifact` → `actions/deploy-pages`. Deploy only on `main` and only if every step passes. Repository Settings → Pages must be set to "GitHub Actions" (one-time manual step).
@@ -133,3 +133,4 @@ Documented limits: async callbacks and generators are recorded in the order they
 | D5 | Debugger instrumentation as a TS transformer in the Compiler worker | Babel (extra multi-MB dependency) |
 | D6 | One `EditorView`, per-tab `EditorState` cache | One view per tab (memory, mobile perf) |
 | D7 | CSS Modules + CSS custom properties for theme tokens | CSS-in-JS / Tailwind |
+| D8 | Pin `typescript` to 6.0.x for the in-browser Compiler API | TypeScript 7.x: the native (Go) compiler ships no JS `transpileModule`/`LanguageService` that can run in a Web Worker |
