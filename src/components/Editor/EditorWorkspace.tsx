@@ -16,6 +16,7 @@ export function EditorWorkspace({ documents }: Props) {
   const { store, workspace } = useAppServices();
   const source = documents ?? workspace.files;
   const ready = useStoreSelector((s) => s.projects.ready);
+  const startupError = useStoreSelector((s) => s.projects.startupError);
   const activeProjectId = useStoreSelector((s) => s.workspace.activeProjectId);
   // Tab labels come from the source; re-render when files are renamed or removed.
   useStoreSelector((s) => s.projects.nodes);
@@ -57,7 +58,7 @@ export function EditorWorkspace({ documents }: Props) {
       {activeFileId !== null && source.get(activeFileId) !== undefined ? (
         <CodeMirrorEditor documents={source} fileId={activeFileId} options={options} openFileIds={openFileIds} />
       ) : (
-        <p className={styles.empty}>No file open.</p>
+        <p className={styles.empty}>{startupError ?? "No file open."}</p>
       )}
     </main>
   );

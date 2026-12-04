@@ -19,7 +19,7 @@ function setup() {
     { id: B, name: "b.json", content: '{ "b": 2 }\n' },
   ]);
   const utils = renderWithServices(<EditorWorkspace documents={documents} />, {
-    projects: { ready: true, list: [], nodes: [] },
+    projects: { ready: true, list: [], nodes: [], startupError: null },
   });
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
   return { documents, view, ...utils };
@@ -97,10 +97,20 @@ describe("EditorWorkspace", () => {
   it("shows an honest empty state when no file is open", () => {
     const documents = createInMemoryDocuments([]);
     renderWithServices(<EditorWorkspace documents={documents} />, {
-    projects: { ready: true, list: [], nodes: [] },
+    projects: { ready: true, list: [], nodes: [], startupError: null },
   });
     const editor = screen.getByRole("main", { name: "Editor" });
     expect(within(editor).getByText("No file open.")).toBeInTheDocument();
     expect(within(editor).queryByTestId("code-editor")).toBeNull();
+  });
+});
+
+describe("EditorWorkspace without storage", () => {
+  it("says storage is unavailable instead of 'No file open.'", () => {
+    renderWithServices(<EditorWorkspace />, {
+      projects: { ready: true, list: [], nodes: [], startupError: "Storage is unavailable, so projects can't be opened or saved in this browser." },
+    });
+    expect(screen.getByText(/Storage is unavailable/)).toBeInTheDocument();
+    expect(screen.queryByText("No file open.")).toBeNull();
   });
 });

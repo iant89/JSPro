@@ -4,6 +4,9 @@ import { FileService } from "./FileService";
 import { IndexedDBService } from "./IndexedDBService";
 import { ProjectService, type ProjectServiceOptions } from "./ProjectService";
 
+export const STORAGE_UNAVAILABLE_MESSAGE =
+  "Storage is unavailable, so projects can't be opened or saved in this browser.";
+
 export interface WorkspaceServices {
   db: IndexedDBService;
   files: FileService;
@@ -56,6 +59,30 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     }),
   ];
 
+  // Autosave arrives with P3-05. Until then, flush when the page is hidden or closing
+  // (pagehide/visibilitychange are the reliable signals on mobile) and warn if edits remain unsaved.
+  const flush = () => {
+    if (files.dirtyIds().length > 0) files.saveDirty().catch(() => undefined); // reported by db.onError
+  };
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") flush();
+  };
+  const onBeforeUnload = (event: BeforeUnloadEvent) => {
+    if (files.dirtyIds().length === 0) return;
+    event.preventDefault();
+    event.returnValue = "";
+  };
+  if (typeof window !== "undefined") {
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    unsubscribers.push(() => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+    });
+  }
+
   return {
     db,
     files,
@@ -69,6 +96,7 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
         if (!(error instanceof Error) || error.name !== "IndexedDBError") {
           notificationActions.push(store, "error", "JSPro could not open your projects.");
         }
+        projectActions.setStartupError(store, STORAGE_UNAVAILABLE_MESSAGE);
       } finally {
         projectActions.setReady(store, true);
       }

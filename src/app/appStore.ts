@@ -26,6 +26,8 @@ export interface ProjectsSlice {
   list: Project[];
   /** Files and folders of the active project. */
   nodes: NodeMeta[];
+  /** Set when startup could not open any project (storage unavailable). */
+  startupError: string | null;
 }
 
 export type NotificationLevel = "error" | "warning" | "info";
@@ -68,7 +70,7 @@ export interface AppState {
 export function createInitialState(): AppState {
   return {
     workspace: { activeProjectId: null, openFileIds: [], activeFileId: null, dirtyFileIds: [] },
-    projects: { ready: false, list: [], nodes: [] },
+    projects: { ready: false, list: [], nodes: [], startupError: null },
     notifications: { items: [], nextId: 1 },
     layout: { ...DEFAULT_LAYOUT },
     settings: { ...DEFAULT_SETTINGS },
@@ -240,6 +242,8 @@ export const projectActions = {
     store.setState((s) => (s.projects.ready === ready ? s : { ...s, projects: { ...s.projects, ready } })),
   setList: (store: AppStore, list: Project[]) =>
     store.setState((s) => ({ ...s, projects: { ...s.projects, list } })),
+  setStartupError: (store: AppStore, startupError: string | null) =>
+    store.setState((s) => ({ ...s, projects: { ...s.projects, startupError } })),
   setNodes: (store: AppStore, nodes: NodeMeta[]) =>
     store.setState((s) => ({ ...s, projects: { ...s.projects, nodes } })),
 };
