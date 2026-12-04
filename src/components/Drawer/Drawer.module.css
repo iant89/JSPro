@@ -1,0 +1,52 @@
+.root {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 55%);
+  animation: fade 150ms ease-out;
+}
+
+.panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: min(86vw, 340px);
+  display: flex;
+  flex-direction: column;
+  background: var(--color-surface);
+  border: 0 solid var(--color-border-strong);
+  outline: none;
+  min-height: 0;
+}
+
+.left {
+  left: 0;
+  border-right-width: 1px;
+  animation: slide-left 180ms ease-out;
+}
+
+.right {
+  right: 0;
+  border-left-width: 1px;
+  animation: slide-right 180ms ease-out;
+}
+
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slide-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slide-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}

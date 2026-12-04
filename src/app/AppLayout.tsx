@@ -1,0 +1,94 @@
+import { useLayoutEffect } from "react";
+import { AboutDialog } from "../components/Dialogs/AboutDialog";
+import { Drawer } from "../components/Drawer/Drawer";
+import { BottomDock } from "../components/BottomDock/BottomDock";
+import { EditorPlaceholder } from "../components/Editor/EditorPlaceholder";
+import { FileExplorer } from "../components/FileExplorer/FileExplorer";
+import { PreviewHandle, PreviewPanel } from "../components/PreviewPanel/PreviewPanel";
+import { ResizeHandle } from "../components/ResizeHandle/ResizeHandle";
+import { StatusBar } from "../components/StatusBar/StatusBar";
+import { MobileMenuDrawer } from "../components/TopBar/MobileMenuDrawer";
+import { TopBar } from "../components/TopBar/TopBar";
+import { useIsMobileLayout } from "../hooks/useMediaQuery";
+import { useStoreSelector } from "../hooks/useStoreSelector";
+import { useVisualViewport } from "../hooks/useVisualViewport";
+import { LAYOUT_LIMITS } from "../services/layout/LayoutPersistence";
+import { layoutActions, uiActions } from "./appStore";
+import { useAppServices } from "./StoreContext";
+import styles from "./AppLayout.module.css";
+
+export function AppLayout() {
+  const { store, commands } = useAppServices();
+  const mobile = useIsMobileLayout();
+  const viewport = useVisualViewport();
+  const explorerOpen = useStoreSelector((s) => s.layout.explorerOpen);
+  const explorerWidth = useStoreSelector((s) => s.layout.explorerWidth);
+  const previewOpen = useStoreSelector((s) => s.layout.previewOpen);
+  const previewWidth = useStoreSelector((s) => s.layout.previewWidth);
+
+  // Layout effect so the store knows the breakpoint before first paint.
+  useLayoutEffect(() => {
+    uiActions.setMobileLayout(store, mobile);
+  }, [store, mobile]);
+
+  const closeExplorer = () => void commands.execute("view.toggleExplorer");
+  const closePreview = () => void commands.execute("view.togglePreview");
+  const { explorerWidth: ew, previewWidth: pw } = LAYOUT_LIMITS;
+
+  return (
+    <div className={styles.shell} data-layout={mobile ? "mobile" : "desktop"}>
+      <TopBar mobile={mobile} />
+      <div className={styles.workspace}>
+        <div className={styles.main}>
+          {!mobile && explorerOpen && (
+            <>
+              <aside className={styles.sidebar} style={{ width: explorerWidth }} aria-label="Explorer sidebar">
+                <FileExplorer />
+              </aside>
+              <ResizeHandle
+                orientation="vertical"
+                label="Resize Explorer"
+                value={explorerWidth}
+                min={ew.min}
+                max={ew.max}
+                onChange={(value) => layoutActions.patch(store, { explorerWidth: value })}
+              />
+            </>
+          )}
+          <EditorPlaceholder />
+          {!mobile && previewOpen && (
+            <>
+              <ResizeHandle
+                orientation="vertical"
+                invert
+                label="Resize Preview"
+                value={previewWidth}
+                min={pw.min}
+                max={pw.max}
+                onChange={(value) => layoutActions.patch(store, { previewWidth: value })}
+              />
+              <aside className={styles.preview} style={{ width: previewWidth }} aria-label="Preview sidebar">
+                <PreviewPanel />
+              </aside>
+            </>
+          )}
+          {!mobile && !previewOpen && <PreviewHandle />}
+        </div>
+        <BottomDock availableHeight={viewport.height} />
+      </div>
+      <StatusBar />
+      {mobile && explorerOpen && (
+        <Drawer side="left" label="Explorer" onClose={closeExplorer}>
+          <FileExplorer />
+        </Drawer>
+      )}
+      {mobile && previewOpen && (
+        <Drawer side="right" label="Preview" onClose={closePreview}>
+          <PreviewPanel />
+        </Drawer>
+      )}
+      {mobile && <MobileMenuDrawer />}
+      <AboutDialog />
+    </div>
+  );
+}

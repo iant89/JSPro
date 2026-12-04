@@ -23,7 +23,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P1-04 — Shared domain types and protocol unions** · P1-01 · OR/opus · *`src/types/*` and `src/types/protocol/{compiler,execution,preview}.ts` per ARCHITECTURE; no `any`* · *typecheck*
 - [x] **P1-05 — AppStore + command registry skeleton** · P1-04 · OR/opus · *typed slices, `useStoreSelector`, registry with `id/title/shortcut/when/run`* · *unit tests for store and registry*
 - [x] **P1-06 — Anti-zoom foundation** · P1-01 · FE/sonnet · *viewport meta exact; global `touch-action`; 16px input floor CSS; safe-area vars; graphite theme tokens* · *E2E: meta + computed styles on mobile*
-- [~] **P1-07 — GitHub Actions CI + Pages deploy** · P1-02, P1-03 · TD/sonnet · *`deploy.yml` runs typecheck → Vitest → Playwright → build → deploy on `main` only* · *workflow green on PR; deploy verified after merge*
+- [x] **P1-07 — GitHub Actions CI + Pages deploy** · P1-02, P1-03 · TD/sonnet · *`deploy.yml` runs typecheck → Vitest → Playwright → build → deploy on `main` only* · *workflow green on PR; deploy verified after merge*
 
 ## Phase 2 — Mobile-first shell and settings
 
@@ -94,4 +94,4 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 
 - [x] **D-A** — Refinements in `docs/ARCHITECTURE.md` §11 approved 2026-12-04.
 - [x] **D-C** — `typescript` pinned to 6.0.x (last JS compiler release; 7.x is the native Go port with no in-browser Compiler API). See ARCHITECTURE D8.
-- [?] **D-B** — GitHub Pages: set repository Settings → Pages → Source to "GitHub Actions" before P1-07 merges (manual, one-time). P1-07 stays `[~]` until the first deploy from `main` is verified.
+- [x] **D-B** — GitHub Pages: set repository Settings → Pages → Source to "GitHub Actions" before P1-07 merges (manual, one-time). First deploy from `main` succeeded 2026-12-04.

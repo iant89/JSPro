@@ -1,0 +1,43 @@
+.handle {
+  position: relative;
+  flex: none;
+  background: var(--color-border);
+  /* Dragging must not scroll or pan the page. */
+  touch-action: none;
+  z-index: 2;
+}
+
+.handle:hover,
+.handle:focus-visible {
+  background: var(--color-accent);
+}
+
+.vertical {
+  width: 4px;
+  cursor: col-resize;
+}
+
+.horizontal {
+  height: 4px;
+  cursor: row-resize;
+}
+
+/* Visual bar is thin; the hit area is 44px so touch can grab it. */
+.handle::before {
+  content: "";
+  position: absolute;
+}
+
+.vertical::before {
+  top: 0;
+  bottom: 0;
+  left: -20px;
+  right: -20px;
+}
+
+.horizontal::before {
+  left: 0;
+  right: 0;
+  top: -28px;
+  bottom: -2px;
+}

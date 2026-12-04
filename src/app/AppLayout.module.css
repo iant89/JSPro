@@ -1,0 +1,40 @@
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-bg);
+  /* Keeps the top bar on screen if the browser scrolls the layout viewport for the keyboard. */
+  transform: translateY(var(--app-offset-top, 0px));
+}
+
+.workspace {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.sidebar,
+.preview {
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+}
+
+.sidebar {
+  max-width: 50%;
+  border-right: 1px solid var(--color-border);
+}
+
+.preview {
+  max-width: 70%;
+  border-left: 1px solid var(--color-border);
+}

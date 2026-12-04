@@ -1,4 +1,5 @@
 import type { AppStore } from "./appStore";
+import type { BottomDockTab } from "../types/settings";
 import { layoutActions, uiActions } from "./appStore";
 
 export type CommandCategory = "File" | "Edit" | "View" | "Debug" | "Help";
@@ -90,4 +91,30 @@ export function registerCoreCommands(registry: CommandRegistry): void {
     shortcut: "Mod+,",
     run: ({ store }) => uiActions.setSettingsOpen(store, true),
   });
+  const dockTabs: ReadonlyArray<[BottomDockTab, string]> = [
+    ["console", "Console"],
+    ["problems", "Problems"],
+    ["statements", "Statements"],
+    ["debugger", "Debugger"],
+    ["timeline", "Timeline"],
+  ];
+  for (const [tab, title] of dockTabs) {
+    registry.register({
+      id: dockTabCommandId(tab),
+      title: `Show ${title}`,
+      category: "View",
+      run: ({ store }) => layoutActions.showDockTab(store, tab),
+    });
+  }
+  registry.register({
+    id: "help.about",
+    title: "About JSPro",
+    category: "Help",
+    run: ({ store }) => uiActions.setAboutOpen(store, true),
+  });
+}
+
+/** Command id that reveals a bottom dock tab (e.g. "view.showConsole"). */
+export function dockTabCommandId(tab: BottomDockTab): string {
+  return `view.show${tab.charAt(0).toUpperCase()}${tab.slice(1)}`;
 }
