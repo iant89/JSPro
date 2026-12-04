@@ -1,0 +1,59 @@
+.host {
+  position: absolute;
+  left: var(--space-3);
+  right: var(--space-3);
+  bottom: calc(var(--space-3) + var(--safe-bottom));
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: center;
+  /* Only the toasts take taps; the editor underneath stays usable. */
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: min(100%, 520px);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  color: var(--color-text);
+}
+
+.error {
+  border-left-color: var(--color-error);
+}
+
+.warning {
+  border-left-color: var(--color-warning);
+}
+
+.info {
+  border-left-color: var(--color-info);
+}
+
+.message {
+  flex: 1;
+  margin: 0;
+  font-size: var(--font-size-ui);
+  line-height: 1.4;
+}
+
+.dismiss {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  background: transparent;
+  border: 0;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}

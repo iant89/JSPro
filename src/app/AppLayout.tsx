@@ -9,6 +9,7 @@ import { QuickSymbolToolbar } from "../components/QuickSymbolToolbar/QuickSymbol
 import { ResizeHandle } from "../components/ResizeHandle/ResizeHandle";
 import { SettingsDrawer } from "../components/Settings/SettingsDrawer";
 import { StatusBar } from "../components/StatusBar/StatusBar";
+import { ToastHost } from "../components/Toasts/ToastHost";
 import { MobileMenuDrawer } from "../components/TopBar/MobileMenuDrawer";
 import { TopBar } from "../components/TopBar/TopBar";
 import { useIsMobileLayout } from "../hooks/useMediaQuery";
@@ -99,6 +100,7 @@ export function AppLayout() {
       {mobile && <MobileMenuDrawer />}
       <SettingsDrawer />
       <AboutDialog />
+      <ToastHost />
     </div>
   );
 }

@@ -18,10 +18,10 @@ test.describe("editor", () => {
   test("shows line numbers, folding and syntax highlighting", async ({ page }) => {
     await expect(page.locator(".cm-lineNumbers")).toBeVisible();
     await expect(page.locator(".cm-foldGutter")).toBeVisible();
-    await tab(page, "math.ts").click();
+    await tab(page, "main.ts").click();
     // Highlighting wraps tokens in generated classes, so the text is split into several spans.
     await expect.poll(() => page.locator(".cm-line span").count()).toBeGreaterThan(3);
-    await expect(content(page)).toContainText("export function clamp");
+    await expect(content(page)).toContainText("Hello, JSPro!");
   });
 
   test("auto-closes brackets", async ({ page }, testInfo) => {
@@ -35,9 +35,13 @@ test.describe("editor", () => {
   test("tab switch keeps content, cursor, scroll and undo history", async ({ page }, testInfo) => {
     const m = mod(testInfo.project.name);
     await content(page).click();
+    // Make the file long enough to scroll, then let the undo group close before the next edit.
+    await page.keyboard.press(`${m}+End`);
+    await page.keyboard.insertText(Array.from({ length: 80 }, (_, i) => `// filler line ${i + 1}\n`).join(""));
+    await page.waitForTimeout(700);
     await page.keyboard.press(`${m}+Home`);
     await page.keyboard.type("// edited ");
-    await expect(page.locator(".cm-line").first()).toContainText("// edited // Scratch file");
+    await expect(page.locator(".cm-line").first()).toContainText("// edited // Welcome to JSPro");
 
     await scroller(page).evaluate((el) => {
       el.scrollTop = 800;
@@ -45,13 +49,13 @@ test.describe("editor", () => {
     await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(700);
     const scrolled = await scroller(page).evaluate((el) => el.scrollTop);
 
-    await tab(page, "math.ts").click();
-    await expect(tab(page, "math.ts")).toHaveAttribute("aria-selected", "true");
-    await expect(content(page)).toContainText("export function clamp");
+    await tab(page, "styles.css").click();
+    await expect(tab(page, "styles.css")).toHaveAttribute("aria-selected", "true");
+    await expect(content(page)).toContainText("font-family");
     await expect(content(page)).not.toContainText("// edited");
     await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBe(0);
 
-    await tab(page, "steps.js").click();
+    await tab(page, "main.ts").click();
     await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(scrolled - 60);
     await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeLessThan(scrolled + 60);
 
@@ -62,7 +66,7 @@ test.describe("editor", () => {
     });
     await content(page).click();
     await page.keyboard.press(`${m}+z`);
-    await expect(page.locator(".cm-line").first()).toHaveText("// Scratch file (in memory only)");
+    await expect(page.locator(".cm-line").first()).toHaveText("// Welcome to JSPro");
   });
 
   test("find opens the search panel with touch-sized controls", async ({ page }, testInfo) => {
@@ -84,7 +88,7 @@ test.describe("editor", () => {
     test.skip(!isMobile(testInfo.project.name), "mobile floor");
     const size = await content(page).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
     expect(size).toBeGreaterThanOrEqual(16);
-    const box = await tab(page, "steps.js").boundingBox();
+    const box = await tab(page, "main.ts").boundingBox();
     expect(box!.height).toBeGreaterThanOrEqual(44);
   });
 });
@@ -101,7 +105,7 @@ test.describe("edit commands", () => {
     const field = page.locator(".cm-panel.cm-search input[name=search]");
     await expect(field).toBeVisible();
     await expect(field).toBeFocused();
-    await field.pressSequentially("Scratch");
+    await field.pressSequentially("Welcome");
     await expect(page.locator(".cm-searchMatch").first()).toBeVisible();
   });
 
