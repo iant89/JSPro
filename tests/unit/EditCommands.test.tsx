@@ -12,7 +12,7 @@ const A = asFileId("a");
 
 function setup() {
   const documents = createInMemoryDocuments([{ id: A, name: "a.ts", content: "one two\nthree\n" }]);
-  const utils = renderWithServices(<EditorWorkspace documents={documents} />);
+  const utils = renderWithServices(<EditorWorkspace documents={documents} />, { projects: { ready: true, list: [], nodes: [], startupError: null } });
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
   const run = (id: string) => act(async () => void (await utils.commands.execute(id)));
   return { documents, view, run, ...utils };

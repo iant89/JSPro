@@ -30,6 +30,7 @@ function setup(touch = false, autoMode = false) {
       <EditorWorkspace documents={documents} />
       <QuickSymbolToolbar />
     </>,
+    { projects: { ready: true, list: [], nodes: [], startupError: null } },
   );
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
   if (!autoMode) act(() => settingsActions.patch(utils.store, { quickSymbolToolbar: "always" }));

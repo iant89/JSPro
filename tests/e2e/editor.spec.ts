@@ -105,7 +105,7 @@ test.describe("edit commands", () => {
     const field = page.locator(".cm-panel.cm-search input[name=search]");
     await expect(field).toBeVisible();
     await expect(field).toBeFocused();
-    await field.pressSequentially("Scratch");
+    await field.pressSequentially("Welcome");
     await expect(page.locator(".cm-searchMatch").first()).toBeVisible();
   });
 
