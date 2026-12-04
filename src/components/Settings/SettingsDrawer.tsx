@@ -4,6 +4,7 @@ import { layoutActions, settingsActions, uiActions } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { SETTINGS_LIMITS } from "../../services/settings/SettingsPersistence";
+import type { QuickSymbolVisibility } from "../../types/settings";
 import { effectiveEditorFontSize } from "../../utils/fontSize";
 import { Drawer } from "../Drawer/Drawer";
 import styles from "./SettingsDrawer.module.css";
@@ -56,6 +57,7 @@ function SettingsDrawerContent() {
             </button>
           </div>
           <FontSizeControl mobile={mobile} />
+          <QuickSymbolControl />
         </section>
 
         <section className={styles.group} aria-label="Reset">
@@ -154,6 +156,39 @@ function FontSizeControl({ mobile }: { mobile: boolean }) {
           Raised to {effective.size}px on mobile to prevent the browser from zooming when you tap the editor.
         </p>
       )}
+    </div>
+  );
+}
+
+const QUICK_SYMBOL_OPTIONS: ReadonlyArray<{ value: QuickSymbolVisibility; label: string }> = [
+  { value: "auto", label: "Auto on touch" },
+  { value: "always", label: "Always On" },
+  { value: "never", label: "Always Off" },
+];
+
+function QuickSymbolControl() {
+  const { store } = useAppServices();
+  const value = useStoreSelector((s) => s.settings.quickSymbolToolbar);
+  const labelId = useId();
+  return (
+    <div className={styles.field} role="radiogroup" aria-labelledby={labelId}>
+      <span id={labelId} className={styles.label}>
+        Quick-Symbol Toolbar
+      </span>
+      <div className={styles.confirmButtons}>
+        {QUICK_SYMBOL_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={value === option.value}
+            className={styles.choice}
+            onClick={() => settingsActions.patch(store, { quickSymbolToolbar: option.value })}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

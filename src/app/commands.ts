@@ -1,6 +1,9 @@
+import { registerEditCommands } from "./editCommands";
 import type { AppStore } from "./appStore";
 import type { BottomDockTab } from "../types/settings";
-import { layoutActions, uiActions } from "./appStore";
+import { getEditorSession } from "../components/Editor/editorSessionRegistry";
+import { isQuickSymbolToolbarVisible } from "../components/QuickSymbolToolbar/visibility";
+import { layoutActions, settingsActions, uiActions } from "./appStore";
 
 export type CommandCategory = "File" | "Edit" | "View" | "Debug" | "Help";
 
@@ -85,6 +88,17 @@ export function registerCoreCommands(registry: CommandRegistry): void {
     run: ({ store }) => layoutActions.toggleDock(store),
   });
   registry.register({
+    id: "view.toggleQuickSymbolToolbar",
+    title: "Toggle Quick-Symbol Toolbar",
+    category: "View",
+    run: ({ store }) => {
+      const touch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+      const focused = getEditorSession()?.view.hasFocus ?? false;
+      const visible = isQuickSymbolToolbarVisible(store.getState().settings.quickSymbolToolbar, touch, focused);
+      settingsActions.patch(store, { quickSymbolToolbar: visible ? "never" : "always" });
+    },
+  });
+  registry.register({
     id: "view.openSettings",
     title: "Application Settings",
     category: "View",
@@ -106,6 +120,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
       run: ({ store }) => layoutActions.showDockTab(store, tab),
     });
   }
+  registerEditCommands(registry);
   registry.register({
     id: "help.about",
     title: "About JSPro",

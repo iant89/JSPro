@@ -5,6 +5,7 @@ import { BottomDock } from "../components/BottomDock/BottomDock";
 import { EditorWorkspace } from "../components/Editor/EditorWorkspace";
 import { FileExplorer } from "../components/FileExplorer/FileExplorer";
 import { PreviewHandle, PreviewPanel } from "../components/PreviewPanel/PreviewPanel";
+import { QuickSymbolToolbar } from "../components/QuickSymbolToolbar/QuickSymbolToolbar";
 import { ResizeHandle } from "../components/ResizeHandle/ResizeHandle";
 import { SettingsDrawer } from "../components/Settings/SettingsDrawer";
 import { StatusBar } from "../components/StatusBar/StatusBar";
@@ -85,6 +86,7 @@ export function AppLayout() {
         <BottomDock availableHeight={viewport.height} />
       </div>
       <StatusBar />
+      <QuickSymbolToolbar />
       {mobile && explorerOpen && (
         <Drawer side="left" label="Explorer" onClose={closeExplorer}>
           <FileExplorer />
