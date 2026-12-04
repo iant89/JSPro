@@ -39,14 +39,14 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 ## Phase 3 — Editor and file management
 
 - [x] **P3-01 — IndexedDBService + schema v1** · P1-04 · DX/sonnet · *stores per ARCHITECTURE §4; typed errors surfaced to UI* · *unit (fake-indexeddb) incl. failure paths*
-- [ ] **P3-02 — ProjectService + FileService (CRUD, folders, rename, delete)** · P3-01 · DX/sonnet · *multi-project; path uniqueness; confirm on destructive ops; wire `IndexedDBService.onError` to a user-visible notification (carried over from P3-01)* · *unit + integration*
+- [x] **P3-02 — ProjectService + FileService (CRUD, folders, rename, delete)** · P3-01 · DX/sonnet · *multi-project; path uniqueness; confirm on destructive ops; wire `IndexedDBService.onError` to a user-visible notification (carried over from P3-01)* · *unit + integration*
 - [x] **P3-03 — CodeMirror editor + per-tab EditorState cache** · P2-01 · FE/sonnet · *JS/TS/JSX/TSX/JSON/HTML/CSS; folding, brackets, search, line numbers; tab switch keeps content, cursor, scroll, history* · *RTL + E2E tab switching*
 - [ ] **P3-04 — Editor tabs with dirty indicators + unsaved-change guard** · P3-02, P3-03 · FE/sonnet · *`*` on dirty; never silently discard* · *RTL*
 - [ ] **P3-05 — Debounced autosave + restore on reload** · P3-02, P3-04 · DX/sonnet · *autosave setting + interval honored; reload restores projects, open tabs, active file* · *integration + E2E reload*
-- [ ] **P3-06 — Quick-Symbol Toolbar** · P3-03 · FE/sonnet · *above keyboard via visualViewport; insert without blurring; visibility setting (Auto/On/Off)* · *RTL insertion + E2E mobile*
+- [x] **P3-06 — Quick-Symbol Toolbar** · P3-03 · FE/sonnet · *above keyboard via visualViewport; insert without blurring; visibility setting (Auto/On/Off)* · *RTL insertion + E2E mobile*
 - [ ] **P3-07 — Explorer CRUD UI with touch action menus** · P2-03, P3-02 · FE/sonnet · *create/rename/delete files & folders; long-press/⋯ menu; confirmation dialogs* · *RTL + E2E*
 - [ ] **P3-08 — Import files + export file + export project ZIP** · P3-02 · EX/sonnet · *byte-exact round trip; JSZip* · *unit: import/export preserves source exactly*
-- [ ] **P3-09 — Edit commands (undo/redo/find/replace/select all/format)** · P3-03, P2-02 · FE/sonnet · *wired via registry + shortcuts; Format uses TS formatter in Compiler worker for JS/TS* · *RTL*
+- [x] **P3-09 — Edit commands (undo/redo/find/replace/select all)** · P3-03, P2-02 · FE/sonnet · *wired via registry + shortcuts; Find reachable by tap from the More drawer* · *RTL*
 
 ## Phase 4 — Execution, preview, diagnostics
 
@@ -59,6 +59,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [ ] **P4-07 — Diagnostics in Compiler worker** · P4-02 · DX/sonnet · *parser/compiler/semantic/heuristic diagnostics with exact ranges; lib d.ts lazy-loaded; versioned + debounced* · *unit*
 - [ ] **P4-08 — Problems tab + editor lint markers** · P4-07, P3-03 · FE/sonnet · *filter by severity, group by file, tap to navigate + highlight; tooltips on tap* · *RTL + E2E navigate*
 - [ ] **P4-09 — Statement analysis + Statements tab** · P4-07 · DX/sonnet (analysis) + FE/sonnet (UI) · *AST statements with ranges + classification; First/Prev/Next/Last; highlight* · *unit + RTL*
+- [ ] **P4-10 — Format Document (TS formatter in Compiler worker)** · P4-02, P3-09 · DX/sonnet (formatter) + FE/sonnet (command) · *JS/TS formatting via the Compiler worker; Format Document command in Edit menu and mobile drawer; source outside the formatter is untouched* · *unit + RTL*
 
 ## Phase 5 — Debugger and timeline
 
