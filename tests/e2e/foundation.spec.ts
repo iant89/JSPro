@@ -66,11 +66,17 @@ test.describe("foundation", () => {
 
   test("gesturestart is cancelled by default", async ({ page }) => {
     await page.goto("./");
-    const prevented = await page.evaluate(() => {
-      const event = new Event("gesturestart", { cancelable: true });
-      document.dispatchEvent(event);
-      return event.defaultPrevented;
-    });
-    expect(prevented).toBe(true);
+    // The lock is attached in a React effect, which can run after the load event
+    // (seen on WebKit), so wait for the app to render and then poll.
+    await expect(page.getByRole("heading", { name: "JSPro" })).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const event = new Event("gesturestart", { cancelable: true });
+          document.dispatchEvent(event);
+          return event.defaultPrevented;
+        }),
+      )
+      .toBe(true);
   });
 });
