@@ -4,7 +4,7 @@ import { EditorSelection } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { undo } from "@codemirror/commands";
 import { describe, expect, it } from "vitest";
-import { settingsActions } from "../../src/app/appStore";
+import { settingsActions, workspaceActions } from "../../src/app/appStore";
 import { createInMemoryDocuments } from "../../src/components/Editor/documents";
 import { EditorWorkspace } from "../../src/components/Editor/EditorWorkspace";
 import { asFileId } from "../../src/types/ids";
@@ -21,12 +21,13 @@ function setup() {
   const utils = renderWithServices(<EditorWorkspace documents={documents} />, {
     projects: { ready: true, list: [], nodes: [], startupError: null },
   });
+  act(() => workspaceActions.openFiles(utils.store, [A, B]));
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
   return { documents, view, ...utils };
 }
 
 describe("EditorWorkspace", () => {
-  it("opens every available document as a tab and shows the first", () => {
+  it("shows the opened documents as tabs with the first active", () => {
     const { view, store } = setup();
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["a.ts", "b.json"]);
     expect(screen.getByRole("tab", { name: "a.ts" })).toHaveAttribute("aria-selected", "true");

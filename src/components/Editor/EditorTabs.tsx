@@ -1,0 +1,116 @@
+import { Plus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useAppServices } from "../../app/StoreContext";
+import { useStoreSelector } from "../../hooks/useStoreSelector";
+import type { FileId } from "../../types/ids";
+import type { DocumentSource } from "./documents";
+import styles from "./Editor.module.css";
+
+/** Open-file tabs. An unsaved tab shows `*`. Every action goes through the command registry. */
+export function EditorTabs({ source }: { source: DocumentSource }) {
+  const { commands } = useAppServices();
+  const openFileIds = useStoreSelector((s) => s.workspace.openFileIds);
+  const activeFileId = useStoreSelector((s) => s.workspace.activeFileId);
+  const dirtyFileIds = useStoreSelector((s) => s.workspace.dirtyFileIds);
+  // Names come from the source; re-render when files are renamed or removed.
+  useStoreSelector((s) => s.projects.nodes);
+
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const closedFiles = source.list().filter((d) => !openFileIds.includes(d.id));
+
+  useEffect(() => {
+    if (!pickerOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPickerOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [pickerOpen]);
+
+  const activate = (fileId: FileId) =>
+    void commands.execute("editor.activateTab", { fileId });
+  const close = (fileId: FileId) =>
+    void commands.execute("editor.closeTab", { fileId });
+
+  return (
+    <div className={styles.tabBar}>
+      <div className={styles.tabs} role="tablist" aria-label="Open files">
+        {openFileIds.map((id) => {
+          const doc = source.get(id);
+          if (doc === undefined) return null;
+          const selected = id === activeFileId;
+          const dirty = dirtyFileIds.includes(id);
+          return (
+            <div
+              key={id}
+              className={styles.tabItem}
+              data-selected={selected}
+              data-dirty={dirty}
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={selected}
+                aria-label={dirty ? `${doc.name} (unsaved)` : doc.name}
+                className={styles.tab}
+                onClick={() => activate(id)}
+              >
+                {doc.name}
+                {dirty ? (
+                  <span className={styles.dirty} aria-hidden="true">
+                    *
+                  </span>
+                ) : null}
+              </button>
+              <button
+                type="button"
+                className={styles.tabClose}
+                aria-label={`Close ${doc.name}`}
+                onClick={() => close(id)}
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+      <button
+        type="button"
+        className={styles.tabClose}
+        aria-label="Open file"
+        aria-expanded={pickerOpen}
+        onClick={() => setPickerOpen((o) => !o)}
+      >
+        <Plus size={18} aria-hidden="true" />
+      </button>
+      {pickerOpen ? (
+        <>
+          <div
+            className={styles.pickerScrim}
+            aria-hidden="true"
+            onClick={() => setPickerOpen(false)}
+          />
+          <ul className={styles.picker} aria-label="Files to open">
+            {closedFiles.length === 0 ? (
+              <li className={styles.pickerEmpty}>All files are open.</li>
+            ) : null}
+            {closedFiles.map((d) => (
+              <li key={d.id}>
+                <button
+                  type="button"
+                  className={styles.openFile}
+                  onClick={() => {
+                    setPickerOpen(false);
+                    void commands.execute("editor.openFile", { fileId: d.id });
+                  }}
+                >
+                  {d.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </div>
+  );
+}

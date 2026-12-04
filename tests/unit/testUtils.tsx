@@ -15,6 +15,7 @@ export function createServices(overrides: Partial<AppState> = {}) {
   registerCoreCommands(commands);
   // Each test gets its own fake-indexeddb database; it opens lazily, so tests that never save pay nothing.
   const workspace = createWorkspaceServices(store, { db: new IndexedDBService({ name: `jspro-ui-${++dbCount}` }) });
+  commands.attachWorkspace(workspace);
   return { store, commands, workspace };
 }
 

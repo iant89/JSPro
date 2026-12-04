@@ -1,7 +1,7 @@
-import { useEffect, useMemo } from "react";
-import { workspaceActions } from "../../app/appStore";
+import { useMemo } from "react";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
+import { EditorTabs } from "./EditorTabs";
 import { CodeMirrorEditor } from "./CodeMirrorEditor";
 import type { DocumentSource } from "./documents";
 import styles from "./Editor.module.css";
@@ -13,11 +13,9 @@ interface Props {
 
 /** The editor area: a file switcher over the shared CodeMirror editor. */
 export function EditorWorkspace({ documents }: Props) {
-  const { store, workspace } = useAppServices();
+  const { workspace } = useAppServices();
   const source = documents ?? workspace.files;
-  const ready = useStoreSelector((s) => s.projects.ready);
   const startupError = useStoreSelector((s) => s.projects.startupError);
-  const activeProjectId = useStoreSelector((s) => s.workspace.activeProjectId);
   // Tab labels come from the source; re-render when files are renamed or removed.
   useStoreSelector((s) => s.projects.nodes);
 
@@ -28,38 +26,42 @@ export function EditorWorkspace({ documents }: Props) {
   const fontFamily = useStoreSelector((s) => s.settings.editorFontFamily);
   const options = useMemo(() => ({ tabSize, lineWrapping, fontFamily }), [tabSize, lineWrapping, fontFamily]);
 
-  // Until editor tabs (P3-04) land, open every file of the project when it becomes active.
-  useEffect(() => {
-    if (!ready || store.getState().workspace.openFileIds.length > 0) return;
-    workspaceActions.openFiles(store, source.list().map((d) => d.id));
-  }, [store, source, ready, activeProjectId]);
-
   return (
     <main className={styles.area} aria-label="Editor">
-      <div className={styles.tabs} role="tablist" aria-label="Open files">
-        {openFileIds.map((id) => {
-          const doc = source.get(id);
-          if (doc === undefined) return null;
-          const selected = id === activeFileId;
-          return (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className={styles.tab}
-              onClick={() => workspaceActions.activate(store, id)}
-            >
-              {doc.name}
-            </button>
-          );
-        })}
-      </div>
+      <EditorTabs source={source} />
       {activeFileId !== null && source.get(activeFileId) !== undefined ? (
         <CodeMirrorEditor documents={source} fileId={activeFileId} options={options} openFileIds={openFileIds} />
       ) : (
-        <p className={styles.empty}>{startupError ?? "No file open."}</p>
+        <EmptyState source={source} message={startupError} />
       )}
     </main>
+  );
+}
+
+/** Nothing is open: say so, and offer the project's files so a tap path to opening one always exists. */
+function EmptyState({ source, message }: { source: DocumentSource; message: string | null }) {
+  const { commands } = useAppServices();
+  const ready = useStoreSelector((s) => s.projects.ready);
+  useStoreSelector((s) => s.projects.nodes);
+  const docs = ready && message === null ? source.list() : [];
+  return (
+    <div className={styles.emptyArea}>
+      <p className={styles.empty}>{message ?? (docs.length > 0 ? "Open a file to start editing." : "No file open.")}</p>
+      {docs.length > 0 ? (
+        <ul className={styles.openList} aria-label="Files">
+          {docs.map((d) => (
+            <li key={d.id}>
+              <button
+                type="button"
+                className={styles.openFile}
+                onClick={() => void commands.execute("editor.openFile", { fileId: d.id })}
+              >
+                {d.name}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
   );
 }

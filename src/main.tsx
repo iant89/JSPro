@@ -15,6 +15,7 @@ startSettingsPersistence({ getSettings: () => store.getState().settings, subscri
 const commands = new CommandRegistry({ store });
 registerCoreCommands(commands);
 const workspace = createWorkspaceServices(store);
+commands.attachWorkspace(workspace);
 void workspace.start();
 
 const rootElement = document.getElementById("root");

@@ -198,6 +198,14 @@ export class FileService implements DocumentSource {
     if (this.get(id)?.content === node.content) this.markClean(id);
   }
 
+  /** Throws away unsaved edits: the cached file goes back to what is stored. */
+  async revert(id: FileId): Promise<void> {
+    if (!this.dirty.has(id)) return;
+    const stored = await this.db.getFile(id);
+    if (stored !== undefined && this.nodes.has(id)) this.nodes.set(id, stored);
+    this.markClean(id);
+  }
+
   async saveDirty(): Promise<void> {
     const results = await Promise.allSettled(this.dirtyIds().map((id) => this.save(id)));
     const failed = results.find((r) => r.status === "rejected");
