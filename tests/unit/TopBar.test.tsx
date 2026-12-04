@@ -17,9 +17,8 @@ describe("TopBar (desktop)", () => {
     const names = within(bar)
       .getAllByRole("menuitem")
       .map((el) => el.textContent);
-    expect(names).toEqual(["View", "Help"]);
+    expect(names).toEqual(["Edit", "View", "Help"]);
     expect(screen.queryByRole("menuitem", { name: "File" })).toBeNull();
-    expect(screen.queryByRole("menuitem", { name: "Edit" })).toBeNull();
     expect(screen.queryByRole("menuitem", { name: "Debug" })).toBeNull();
   });
 

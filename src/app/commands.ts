@@ -1,6 +1,7 @@
 import type { AppStore } from "./appStore";
 import type { BottomDockTab } from "../types/settings";
 import { layoutActions, uiActions } from "./appStore";
+import { registerEditCommands } from "./editCommands";
 
 export type CommandCategory = "File" | "Edit" | "View" | "Debug" | "Help";
 
@@ -106,6 +107,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
       run: ({ store }) => layoutActions.showDockTab(store, tab),
     });
   }
+  registerEditCommands(registry);
   registry.register({
     id: "help.about",
     title: "About JSPro",
