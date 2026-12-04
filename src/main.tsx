@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
 import { createAppStore, createInitialState } from "./app/appStore";
 import { CommandRegistry, registerCoreCommands } from "./app/commands";
+import { registerTransferCommands } from "./app/transferCommands";
 import { AppServicesProvider } from "./app/StoreContext";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
 import { loadLayout, startLayoutPersistence } from "./services/layout/LayoutPersistence";
@@ -15,6 +16,7 @@ startSettingsPersistence({ getSettings: () => store.getState().settings, subscri
 const commands = new CommandRegistry({ store });
 registerCoreCommands(commands);
 const workspace = createWorkspaceServices(store);
+registerTransferCommands(commands, () => workspace);
 void workspace.start();
 
 const rootElement = document.getElementById("root");

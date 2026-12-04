@@ -1,0 +1,47 @@
+import { expect, test, type Page } from "@playwright/test";
+import JSZip from "jszip";
+import { readFile } from "node:fs/promises";
+
+const isMobile = (projectName: string) => projectName.startsWith("mobile-");
+
+async function runFileCommand(page: Page, projectName: string, title: string): Promise<void> {
+  if (isMobile(projectName)) {
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: new RegExp(title) }).click();
+  } else {
+    await page.getByRole("menuitem", { name: "File" }).click();
+    await page.getByRole("menuitem", { name: new RegExp(title) }).click();
+  }
+}
+
+// BOM + CRLF + trailing spaces + no final newline: nothing here may change.
+const SOURCE = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from("const   x = 1 ;  \r\nconst y = '😀'\r\n\r\nx+y")]);
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("./");
+  await expect(page.locator(".cm-content")).toBeVisible();
+});
+
+test("imports a file and exports it back byte for byte, alone and in the project ZIP", async ({ page }, testInfo) => {
+  const name = testInfo.project.name;
+  const chooser = page.waitForEvent("filechooser");
+  await runFileCommand(page, name, "Import Files");
+  await (await chooser).setFiles({ name: "round trip.js", mimeType: "text/javascript", buffer: SOURCE });
+  await expect(page.getByText("Imported 1 file.")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "round trip.js", exact: true })).toBeVisible();
+
+  // The imported file is now the active tab.
+  const single = page.waitForEvent("download");
+  await runFileCommand(page, name, "Export File");
+  const fileDownload = await single;
+  expect(fileDownload.suggestedFilename()).toBe("round trip.js");
+  expect(Buffer.compare(await readFile((await fileDownload.path())!), SOURCE)).toBe(0);
+
+  const zipEvent = page.waitForEvent("download");
+  await runFileCommand(page, name, "Export Project");
+  const zipDownload = await zipEvent;
+  expect(zipDownload.suggestedFilename()).toBe("My First Project.zip");
+  const zip = await JSZip.loadAsync(await readFile((await zipDownload.path())!));
+  const inZip = Buffer.from(await zip.file("round trip.js")!.async("uint8array"));
+  expect(Buffer.compare(inZip, SOURCE)).toBe(0);
+});
