@@ -13,7 +13,7 @@ import { renderWithServices } from "./testUtils";
 
 const A = asFileId("a");
 
-function setup(touch = false) {
+function setup(touch = false, autoMode = false) {
   vi.stubGlobal(
     "matchMedia",
     (query: string) =>
@@ -32,6 +32,7 @@ function setup(touch = false) {
     </>,
   );
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
+  if (!autoMode) act(() => settingsActions.patch(utils.store, { quickSymbolToolbar: "always" }));
   return { view, ...utils };
 }
 
@@ -73,7 +74,7 @@ describe("QuickSymbolToolbar", () => {
   });
 
   it("follows the visibility setting", () => {
-    const { store } = setup(false);
+    const { store } = setup(false, true);
     expect(screen.queryByRole("toolbar", { name: "Quick symbols" })).toBeNull();
     act(() => settingsActions.patch(store, { quickSymbolToolbar: "always" }));
     expect(screen.getByRole("toolbar", { name: "Quick symbols" })).toBeInTheDocument();
@@ -81,8 +82,29 @@ describe("QuickSymbolToolbar", () => {
     expect(screen.queryByRole("toolbar", { name: "Quick symbols" })).toBeNull();
   });
 
-  it("shows in auto mode only on touch devices", () => {
-    setup(true);
-    expect(screen.getByRole("toolbar", { name: "Quick symbols" })).toBeInTheDocument();
+  it("auto mode shows only on touch AND while the editor is focused", () => {
+    const { view } = setup(true, true);
+    const query = () => screen.queryByRole("toolbar", { name: "Quick symbols" });
+    expect(query()).toBeNull();
+    act(() => view().focus());
+    expect(query()).not.toBeNull();
+    act(() => view().contentDOM.blur());
+    expect(query()).toBeNull();
+  });
+
+  it("auto mode stays hidden on non-touch devices even when focused", () => {
+    const { view } = setup(false, true);
+    act(() => view().focus());
+    expect(screen.queryByRole("toolbar", { name: "Quick symbols" })).toBeNull();
+  });
+
+  it("view.toggleQuickSymbolToolbar flips between always and never from the effective state", async () => {
+    const { store, commands } = setup(false, true);
+    await act(() => commands.execute("view.toggleQuickSymbolToolbar"));
+    expect(store.getState().settings.quickSymbolToolbar).toBe("always");
+    await act(() => commands.execute("view.toggleQuickSymbolToolbar"));
+    expect(store.getState().settings.quickSymbolToolbar).toBe("never");
+    await act(() => commands.execute("view.toggleQuickSymbolToolbar"));
+    expect(store.getState().settings.quickSymbolToolbar).toBe("always");
   });
 });

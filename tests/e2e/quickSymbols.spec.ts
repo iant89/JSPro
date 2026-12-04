@@ -10,8 +10,10 @@ test.describe("quick-symbol toolbar", () => {
     await expect(page.locator(".cm-content")).toBeVisible();
   });
 
-  test("mobile: shown by default, docked at the bottom, targets >= 44px, scrolls horizontally", async ({ page }, testInfo) => {
+  test("mobile: shown only while the editor is focused, docked at the bottom, targets >= 44px, scrolls horizontally", async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), "touch-only default");
+    await expect(toolbar(page)).toHaveCount(0);
+    await page.locator(".cm-content").tap();
     await expect(toolbar(page)).toBeVisible();
     const box = (await toolbar(page).boundingBox())!;
     const viewportHeight = await page.evaluate(() => window.visualViewport!.height);

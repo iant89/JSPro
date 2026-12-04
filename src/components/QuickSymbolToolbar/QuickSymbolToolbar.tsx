@@ -4,6 +4,8 @@ import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { getEditorSession, subscribeEditorSession } from "../Editor/editorSessionRegistry";
 import { insertQuickSymbol } from "./insertSymbol";
 import { QUICK_SYMBOLS } from "./symbols";
+import { useEditorFocus } from "./useEditorFocus";
+import { isQuickSymbolToolbarVisible } from "./visibility";
 import styles from "./QuickSymbolToolbar.module.css";
 
 export const TOUCH_QUERY = "(pointer: coarse)";
@@ -19,7 +21,9 @@ export function QuickSymbolToolbar() {
   const touch = useMediaQuery(TOUCH_QUERY);
   const session = useSyncExternalStore(subscribeEditorSession, getEditorSession, () => null);
 
-  const visible = visibility === "always" || (visibility === "auto" && touch);
+  const focused = useEditorFocus(session?.view ?? null);
+
+  const visible = isQuickSymbolToolbarVisible(visibility, touch, focused);
   if (!visible) return null;
 
   return (
