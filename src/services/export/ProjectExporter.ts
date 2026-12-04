@@ -1,4 +1,3 @@
-import JSZip from "jszip";
 import type { FileId } from "../../types/ids";
 import type { ProjectNode } from "../../types/project";
 import { encodeSource } from "./sourceCodec";
@@ -48,6 +47,8 @@ export async function buildProjectZip(nodes: readonly ProjectNode[]): Promise<Bl
     }
     return parts.join("/");
   };
+  // Loaded on demand so the editor bundle does not carry it.
+  const { default: JSZip } = await import("jszip");
   const zip = new JSZip();
   const ordered = [...nodes].sort((a, b) => a.createdAt - b.createdAt || a.name.localeCompare(b.name));
   for (const node of ordered) {

@@ -30,12 +30,19 @@ test("imports a file and exports it back byte for byte, alone and in the project
   await expect(page.getByText("Imported 1 file.")).toBeVisible();
   await expect(page.getByRole("tab", { name: "round-trip.js", exact: true })).toBeVisible();
 
+  // Editing must not rewrite line endings or the BOM: type at the very start and export the edited file.
+  const mod = name === "mobile-iphone" ? "Meta" : "Control";
+  await page.locator(".cm-content").click();
+  await page.keyboard.press(`${mod}+Home`);
+  await page.keyboard.type("//");
+  const EDITED = Buffer.concat([Buffer.from("//"), SOURCE]);
+
   // The imported file is now the active tab.
   const single = page.waitForEvent("download");
   await runFileCommand(page, name, "Export File");
   const fileDownload = await single;
   expect(fileDownload.suggestedFilename()).toBe("round-trip.js");
-  expect(Buffer.compare(await readFile((await fileDownload.path())!), SOURCE)).toBe(0);
+  expect(Buffer.compare(await readFile((await fileDownload.path())!), EDITED)).toBe(0);
 
   const zipEvent = page.waitForEvent("download");
   await runFileCommand(page, name, "Export Project");
@@ -44,5 +51,5 @@ test("imports a file and exports it back byte for byte, alone and in the project
   expect(zipDownload.suggestedFilename().replace(/[ _]/g, "")).toBe("MyFirstProject.zip");
   const zip = await JSZip.loadAsync(await readFile((await zipDownload.path())!));
   const inZip = Buffer.from(await zip.file("round-trip.js")!.async("uint8array"));
-  expect(Buffer.compare(inZip, SOURCE)).toBe(0);
+  expect(Buffer.compare(inZip, EDITED)).toBe(0);
 });

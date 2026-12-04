@@ -8,7 +8,10 @@ import { IMPORT_ACCEPT } from "./ImportService";
  */
 export function pickFiles(): Promise<PickedFile[]> {
   return new Promise((resolve, reject) => {
+    // Clean up an input left behind by a cancelled picker on browsers without the cancel event.
+    document.querySelectorAll("input[data-jspro-import]").forEach((el) => el.remove());
     const input = document.createElement("input");
+    input.setAttribute("data-jspro-import", "");
     input.type = "file";
     input.multiple = true;
     input.accept = IMPORT_ACCEPT;
