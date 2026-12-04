@@ -1,0 +1,48 @@
+import { useSyncExternalStore } from "react";
+import { useStoreSelector } from "../../hooks/useStoreSelector";
+import { useMediaQuery } from "../../hooks/useMediaQuery";
+import { getEditorSession, subscribeEditorSession } from "../Editor/editorSessionRegistry";
+import { insertQuickSymbol } from "./insertSymbol";
+import { QUICK_SYMBOLS } from "./symbols";
+import styles from "./QuickSymbolToolbar.module.css";
+
+export const TOUCH_QUERY = "(pointer: coarse)";
+
+/**
+ * Row of code symbols docked at the bottom of the app shell. The shell height follows
+ * `visualViewport` (useVisualViewport), so this sits directly above the virtual keyboard.
+ * Buttons cancel `pointerdown`/`mousedown` default so the editor never loses focus.
+ */
+export function QuickSymbolToolbar() {
+  const visibility = useStoreSelector((s) => s.settings.quickSymbolToolbar);
+  const touch = useMediaQuery(TOUCH_QUERY);
+  const session = useSyncExternalStore(subscribeEditorSession, getEditorSession, () => null);
+
+  const visible = visibility === "always" || (visibility === "auto" && touch);
+  if (!visible) return null;
+
+  return (
+    <div className={styles.toolbar} role="toolbar" aria-label="Quick symbols" data-scroll-container>
+      {QUICK_SYMBOLS.map((symbol) => (
+        <button
+          key={symbol.name}
+          type="button"
+          className={styles.key}
+          aria-label={symbol.name}
+          disabled={session === null}
+          // Keeps the editor focused (and the keyboard open): taps never move focus to the button.
+          onPointerDown={(event) => event.preventDefault()}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            const view = getEditorSession()?.view;
+            if (view === undefined) return;
+            insertQuickSymbol(view, symbol);
+            if (!view.hasFocus) view.focus();
+          }}
+        >
+          {symbol.label}
+        </button>
+      ))}
+    </div>
+  );
+}

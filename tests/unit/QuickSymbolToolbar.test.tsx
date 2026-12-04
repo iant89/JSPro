@@ -1,0 +1,89 @@
+import { act, fireEvent, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { EditorSelection } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
+import { describe, expect, it, vi } from "vitest";
+import { settingsActions } from "../../src/app/appStore";
+import { createInMemoryDocuments } from "../../src/components/Editor/documents";
+import { EditorWorkspace } from "../../src/components/Editor/EditorWorkspace";
+import { QuickSymbolToolbar } from "../../src/components/QuickSymbolToolbar/QuickSymbolToolbar";
+import { QUICK_SYMBOLS } from "../../src/components/QuickSymbolToolbar/symbols";
+import { asFileId } from "../../src/types/ids";
+import { renderWithServices } from "./testUtils";
+
+const A = asFileId("a");
+
+function setup(touch = false) {
+  vi.stubGlobal(
+    "matchMedia",
+    (query: string) =>
+      ({
+        matches: query.includes("pointer: coarse") ? touch : false,
+        media: query,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+      }) as unknown as MediaQueryList,
+  );
+  const documents = createInMemoryDocuments([{ id: A, name: "a.ts", content: "ab" }]);
+  const utils = renderWithServices(
+    <>
+      <EditorWorkspace documents={documents} />
+      <QuickSymbolToolbar />
+    </>,
+  );
+  const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
+  return { view, ...utils };
+}
+
+describe("QuickSymbolToolbar", () => {
+  it("offers every required symbol and Tab", () => {
+    setup(true);
+    const labels = QUICK_SYMBOLS.map((s) => s.label);
+    for (const l of ["{", "}", "(", ")", "[", "]", ";", ":", "=>", '"', "'", "`", ".", ",", "=", "!", "?", "&", "|", "<", ">", "/", "\\", "Tab"]) {
+      expect(labels).toContain(l);
+    }
+  });
+
+  it("inserts at the cursor and replaces a selection", async () => {
+    const user = userEvent.setup();
+    const { view } = setup(true);
+    act(() => view().dispatch({ selection: EditorSelection.cursor(1) }));
+    await user.click(screen.getByRole("button", { name: "Left brace" }));
+    expect(view().state.doc.toString()).toBe("a{b");
+    expect(view().state.selection.main.head).toBe(2);
+    await user.click(screen.getByRole("button", { name: "Arrow" }));
+    expect(view().state.doc.toString()).toBe("a{=>b");
+    act(() => view().dispatch({ selection: EditorSelection.range(0, 5) }));
+    await user.click(screen.getByRole("button", { name: "Semicolon" }));
+    expect(view().state.doc.toString()).toBe(";");
+  });
+
+  it("inserts an indent unit for Tab", async () => {
+    const user = userEvent.setup();
+    const { view } = setup(true);
+    await user.click(screen.getByRole("button", { name: "Tab" }));
+    expect(view().state.doc.toString()).toBe("  ab");
+  });
+
+  it("cancels pointerdown so the editor keeps focus", () => {
+    setup(true);
+    const button = screen.getByRole("button", { name: "Comma" });
+    const notPrevented = fireEvent.pointerDown(button);
+    expect(notPrevented).toBe(false);
+    expect(fireEvent.mouseDown(button)).toBe(false);
+  });
+
+  it("follows the visibility setting", () => {
+    const { store } = setup(false);
+    expect(screen.queryByRole("toolbar", { name: "Quick symbols" })).toBeNull();
+    act(() => settingsActions.patch(store, { quickSymbolToolbar: "always" }));
+    expect(screen.getByRole("toolbar", { name: "Quick symbols" })).toBeInTheDocument();
+    act(() => settingsActions.patch(store, { quickSymbolToolbar: "never" }));
+    expect(screen.queryByRole("toolbar", { name: "Quick symbols" })).toBeNull();
+  });
+
+  it("shows in auto mode only on touch devices", () => {
+    setup(true);
+    expect(screen.getByRole("toolbar", { name: "Quick symbols" })).toBeInTheDocument();
+  });
+});
