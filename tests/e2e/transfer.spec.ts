@@ -19,7 +19,8 @@ const SOURCE = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from("cons
 
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
-  await expect(page.locator(".cm-content")).toBeVisible();
+  // Since P3-04 no file opens by itself: wait for the project to be ready (empty-state file list).
+  await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
 });
 
 test("imports a file and exports it back byte for byte, alone and in the project ZIP", async ({ page }, testInfo) => {
