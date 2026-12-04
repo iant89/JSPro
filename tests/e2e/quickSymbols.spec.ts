@@ -30,9 +30,9 @@ test.describe("quick-symbol toolbar", () => {
     const content = page.locator(".cm-content");
     await content.tap();
     const before = await content.innerText();
-    await toolbar(page).getByRole("button", { name: "Arrow" }).tap();
+    await toolbar(page).getByRole("button", { name: "Left brace" }).tap();
     await expect.poll(() => content.innerText()).not.toBe(before);
-    await expect(content).toContainText("=>");
+    await expect(content).toContainText("{");
     const focusInEditor = await page.evaluate(() => document.activeElement?.closest(".cm-content") !== null);
     expect(focusInEditor).toBe(true);
   });
