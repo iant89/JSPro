@@ -1,6 +1,7 @@
+import type { WorkspaceServices } from "../services/files/workspaceServices";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
-import type { WorkspaceServices } from "../services/files/workspaceServices";
+import { registerTabCommands } from "./tabCommands";
 import type { AppStore } from "./appStore";
 import type { BottomDockTab } from "../types/settings";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
@@ -8,6 +9,9 @@ import { isQuickSymbolToolbarVisible } from "../components/QuickSymbolToolbar/vi
 import { layoutActions, settingsActions, uiActions } from "./appStore";
 
 export type CommandCategory = "File" | "Edit" | "View" | "Debug" | "Help";
+
+/** Optional arguments for commands that act on a specific target (e.g. a file id). */
+export type CommandArgs = Readonly<Record<string, unknown>>;
 
 export interface CommandContext {
   store: AppStore;
@@ -22,8 +26,10 @@ export interface Command {
   /** e.g. "Mod+S", "Mod+Shift+P", "F5". "Mod" is Cmd on Apple platforms, Ctrl elsewhere. */
   shortcut?: string;
   /** When false the command renders disabled; it is never shown as working while broken. */
-  when?: (ctx: CommandContext) => boolean;
-  run: (ctx: CommandContext) => void | Promise<void>;
+  when?: (ctx: CommandContext, args?: CommandArgs) => boolean;
+  /** True for commands that need arguments (invoked by UI controls, not listed in menus). */
+  hidden?: boolean;
+  run: (ctx: CommandContext, args?: CommandArgs) => void | Promise<void>;
 }
 
 export class CommandRegistry {
@@ -50,17 +56,17 @@ export class CommandRegistry {
     return category === undefined ? all : all.filter((c) => c.category === category);
   }
 
-  isEnabled(id: string): boolean {
+  isEnabled(id: string, args?: CommandArgs): boolean {
     const command = this.commands.get(id);
     if (command === undefined) return false;
-    return command.when?.(this.ctx) ?? true;
+    return command.when?.(this.ctx, args) ?? true;
   }
 
   /** Runs a command. Returns false if it is unknown or disabled. */
-  async execute(id: string): Promise<boolean> {
+  async execute(id: string, args?: CommandArgs): Promise<boolean> {
     const command = this.commands.get(id);
-    if (command === undefined || !this.isEnabled(id)) return false;
-    await command.run(this.ctx);
+    if (command === undefined || !this.isEnabled(id, args)) return false;
+    await (args === undefined ? command.run(this.ctx) : command.run(this.ctx, args));
     return true;
   }
 }
@@ -126,6 +132,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   }
   registerEditCommands(registry);
   registerFileCommands(registry);
+  registerTabCommands(registry);
   registry.register({
     id: "help.about",
     title: "About JSPro",

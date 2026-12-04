@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight, File as FileIcon, FilePlus, Folder, FolderPlus, MoreHorizontal, PanelLeftClose } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { explorerActions, workspaceActions, type NodeMeta } from "../../app/appStore";
+import { explorerActions, type NodeMeta } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import type { FileId } from "../../types/ids";
@@ -93,11 +93,10 @@ export function FileExplorer() {
       explorerActions.select(store, node.id);
       if (node.kind === "folder") toggle(node.id);
       else {
-        workspaceActions.openFiles(store, [node.id]);
-        workspaceActions.activate(store, node.id);
+        void commands.execute("editor.openFile", { fileId: node.id });
       }
     },
-    [store, toggle],
+    [store, commands, toggle],
   );
 
   const openMenu = useCallback((node: NodeMeta, opener: HTMLElement | null) => {

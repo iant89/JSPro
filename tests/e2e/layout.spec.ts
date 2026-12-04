@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFile } from "./helpers";
 
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
@@ -33,6 +34,7 @@ test.describe("layout shell", () => {
   });
 
   test("shows the editor, honest placeholders and no fake controls", async ({ page }) => {
+    await openFile(page, "main.ts");
     await expect(page.getByRole("main", { name: "Editor" }).locator(".cm-content")).toBeVisible();
     await expect(page.getByRole("button", { name: /^(run|stop)\b/i })).toHaveCount(0);
     await expect(page.getByText("Ready")).toBeVisible();

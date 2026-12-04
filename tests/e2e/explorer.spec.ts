@@ -19,7 +19,6 @@ const item = (page: Page, name: string) => page.getByRole("treeitem", { name, ex
 test.describe("explorer file actions", () => {
   test.beforeEach(async ({ page }, testInfo) => {
     await page.goto("./");
-    await expect(page.locator(".cm-content")).toBeVisible();
     await openExplorer(page, testInfo.project.name);
   });
 
@@ -111,7 +110,6 @@ test.describe("explorer file actions", () => {
     await page.getByRole("textbox", { name: "File name" }).press("Enter");
     await expect(item(page, "kept.js")).toBeVisible();
     await page.reload();
-    await expect(page.locator(".cm-content")).toBeVisible();
     await openExplorer(page, testInfo.project.name);
     await expect(item(page, "kept.js")).toBeVisible();
   });

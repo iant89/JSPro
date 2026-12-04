@@ -1,5 +1,5 @@
 import type { CommandContext, CommandRegistry } from "./commands";
-import { explorerActions, notificationActions, workspaceActions, type NamePrompt } from "./appStore";
+import { explorerActions, notificationActions, type NamePrompt } from "./appStore";
 import { FileServiceError } from "../services/files/FileService";
 import type { FileId } from "../types/ids";
 
@@ -35,8 +35,7 @@ export async function submitNamePrompt(ctx: CommandContext, prompt: NamePrompt, 
     } else if (prompt.mode === "new-file") {
       const node = await files.createFile(projectId, prompt.parentId, name);
       explorerActions.select(ctx.store, node.id);
-      workspaceActions.openFiles(ctx.store, [node.id]);
-      workspaceActions.activate(ctx.store, node.id);
+      ctx.workspace?.tabs.open(node.id);
     } else {
       const node = await files.createFolder(projectId, prompt.parentId, name);
       explorerActions.select(ctx.store, node.id);

@@ -2,6 +2,8 @@ import { notificationActions, projectActions, workspaceActions, type AppStore, t
 import { ConfirmationGate } from "./confirm";
 import { FileService } from "./FileService";
 import { IndexedDBService } from "./IndexedDBService";
+import { ChoiceGate } from "../workspace/ChoiceGate";
+import { TabService } from "../workspace/TabService";
 import { ProjectService, type ProjectServiceOptions } from "./ProjectService";
 
 export const STORAGE_UNAVAILABLE_MESSAGE =
@@ -13,6 +15,10 @@ export interface WorkspaceServices {
   projects: ProjectService;
   /** The Explorer registers its confirmation dialog here (P3-07). Until then deletes are declined. */
   confirmations: ConfirmationGate;
+  /** Multi-way questions (e.g. unsaved changes). The UI registers its dialog here. */
+  choices: ChoiceGate;
+  /** Editor tabs: open, activate, close (with the unsaved guard) and save. */
+  tabs: TabService;
   /** Opens the last/first project and marks the store ready. Failures are reported as notifications. */
   start(): Promise<void>;
   dispose(): void;
@@ -33,6 +39,9 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
   const confirmations = new ConfirmationGate();
   const files = new FileService(db, { confirm: confirmations.confirm });
   const projects = new ProjectService(db, files, { ...options.project, confirm: confirmations.confirm });
+
+  const choices = new ChoiceGate();
+  const tabs = new TabService(store, files, choices.choose);
 
   const syncNodes = () => {
     const nodes: NodeMeta[] = files.nodesOf(files.activeProjectId).map((n) => {
@@ -88,6 +97,8 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     files,
     projects,
     confirmations,
+    choices,
+    tabs,
     async start() {
       try {
         await projects.init();
