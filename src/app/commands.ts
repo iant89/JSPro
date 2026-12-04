@@ -1,7 +1,7 @@
+import { registerEditCommands } from "./editCommands";
 import type { AppStore } from "./appStore";
 import type { BottomDockTab } from "../types/settings";
 import { layoutActions, uiActions } from "./appStore";
-import { registerEditCommands } from "./editCommands";
 
 export type CommandCategory = "File" | "Edit" | "View" | "Debug" | "Help";
 
