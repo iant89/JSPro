@@ -219,6 +219,28 @@ export class IndexedDBService {
   }
 
   /**
+   * Starts a transaction. If the cached connection was closed without a `close` event
+   * (iOS Safari drops it while the tab is backgrounded; a racing `versionchange`), the
+   * browser throws InvalidStateError: reopen once and retry. Safe because nothing was issued yet.
+   */
+  private async begin(operation: string, storeNames: StoreName[], mode: IDBTransactionMode): Promise<IDBTransaction> {
+    const db = await this.connection();
+    try {
+      return db.transaction(storeNames, mode);
+    } catch (e) {
+      if (errorName(e) !== "InvalidStateError") throw this.report(toIndexedDBError(e, operation));
+      db.close();
+      if (this.db === db) this.db = null;
+    }
+    const fresh = await this.connection();
+    try {
+      return fresh.transaction(storeNames, mode);
+    } catch (e) {
+      throw this.report(toIndexedDBError(e, operation));
+    }
+  }
+
+  /**
    * Runs `work` in one transaction. `work` issues requests synchronously and returns a thunk
    * that reads results; the thunk runs only after the transaction committed.
    */
@@ -228,14 +250,11 @@ export class IndexedDBService {
     mode: IDBTransactionMode,
     work: (stores: Stores, tx: IDBTransaction) => () => T,
   ): Promise<T> {
-    const db = await this.connection();
+    const transaction = await this.begin(operation, storeNames, mode);
     return new Promise<T>((resolve, reject) => {
-      let tx: IDBTransaction | undefined;
       let read: () => T;
       const fail = (e: unknown) => reject(this.report(toIndexedDBError(e, operation)));
       try {
-        const transaction = db.transaction(storeNames, mode);
-        tx = transaction;
         const stores: Stores = {};
         for (const n of storeNames) stores[n] = transaction.objectStore(n);
         transaction.oncomplete = () => {
@@ -252,7 +271,7 @@ export class IndexedDBService {
         read = work(stores, transaction);
       } catch (e) {
         try {
-          tx?.abort();
+          transaction.abort();
         } catch {
           /* already finished */
         }

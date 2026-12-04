@@ -207,7 +207,7 @@ describe("IndexedDBService failure paths", () => {
     expect(await svc.listFiles(P1)).toEqual([]);
   });
 
-  it("quota error delivered through a request/transaction abort is also typed", async () => {
+  it("an asynchronous abort with no error is typed as aborted", async () => {
     const svc = make();
     await svc.open();
     const real = IDBTransaction.prototype.objectStore;
@@ -226,7 +226,38 @@ describe("IndexedDBService failure paths", () => {
     expect(await svc.getProject(P1)).toBeUndefined();
   });
 
-  it("reports a blocked upgrade, then opens once the other connection closes", async () => {
+  it("a quota error delivered asynchronously via transaction.error is typed (Chromium/WebKit path)", async () => {
+    const svc = make();
+    await svc.open();
+    const seen: IndexedDBError[] = [];
+    svc.onError((e) => seen.push(e));
+    const quota = new DOMException("full", "QuotaExceededError");
+    const real = IDBTransaction.prototype.objectStore;
+    vi.spyOn(IDBTransaction.prototype, "objectStore").mockImplementationOnce(function (this: IDBTransaction, name: string) {
+      const store = real.call(this, name);
+      Object.defineProperty(this, "error", { configurable: true, get: () => quota, set: () => {} });
+      queueMicrotask(() => this.abort());
+      return store;
+    });
+    await expect(svc.putProject(project())).rejects.toMatchObject({ code: "quota-exceeded", operation: "putProject" });
+    vi.restoreAllMocks();
+    expect(seen.map((e) => e.code)).toEqual(["quota-exceeded"]);
+    expect(await svc.getProject(P1)).toBeUndefined();
+  });
+
+  it("reopens once when the cached connection was closed without a close event", async () => {
+    const svc = make();
+    await svc.putProject(project());
+    const seen: IndexedDBError[] = [];
+    svc.onError((e) => seen.push(e));
+    // Simulate iOS dropping the connection: close() fires no "close" event, so the cache is stale.
+    (svc as unknown as { db: IDBDatabase }).db.close();
+    await svc.putProject(project(P2));
+    expect((await svc.listProjects()).map((p) => p.id).sort()).toEqual([P1, P2]);
+    expect(seen).toEqual([]);
+  });
+
+  it("reports blocked upgrade, then opens once the other connection closes", async () => {
     const name = "jspro-blocked";
     // An "old tab" holding v1 open and refusing to close.
     const old = await new Promise<IDBDatabase>((res) => {
