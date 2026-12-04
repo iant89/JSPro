@@ -1,0 +1,96 @@
+# JSPro Roadmap
+
+Source of truth for requirements: `PROMPT.md`. Design: `docs/ARCHITECTURE.md`. Update a task's status in the same PR that changes it.
+
+Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked · `[?]` needs decision
+
+Agents: **FE** frontend-editor-developer (`sonnet`) · **DX** diagnostics-engineer (`sonnet`) · **EX** execution-debugger-engineer (`sonnet`) · **TD** testing-deployment-engineer (`sonnet`) · **QF** quick-fix-engineer (`haiku`) · **OR** orchestrator (`opus`)
+
+Each task line: **ID — title** · deps · agent/model · *acceptance* · *tests*
+
+---
+
+## Phase 0 — Planning (this PR)
+
+- [x] **P0-01 — Inspect repo, add planning docs** · — · OR/opus · *`PROMPT.md` in root; `CLAUDE.md`, `ROADMAP.md`, `README.md`, `docs/ARCHITECTURE.md`, 5 agents in `.claude/agents/`* · *n/a (docs only)*
+- [?] **P0-02 — Approval gate** · P0-01 · Ian · *explicit approval of architecture + roadmap before any scaffolding* · —
+
+## Phase 1 — Foundation
+
+- [ ] **P1-01 — Vite + React + strict TS scaffold** · P0-02 · TD/sonnet · *`npm run dev/build/typecheck` work; `base` `/JSPro/` in prod; folder layout from ARCHITECTURE §2* · *typecheck + build run*
+- [ ] **P1-02 — Vitest + RTL + fake-indexeddb setup** · P1-01 · TD/sonnet · *`npm test` runs a smoke test in jsdom* · *smoke test passes*
+- [ ] **P1-03 — Playwright with Desktop, iPhone/WebKit, Pixel/Chromium** · P1-01 · TD/sonnet · *`npm run test:e2e` loads the app in all 3 projects* · *smoke E2E in 3 profiles*
+- [ ] **P1-04 — Shared domain types and protocol unions** · P1-01 · OR/opus · *`src/types/*` and `src/types/protocol/{compiler,execution,preview}.ts` per ARCHITECTURE; no `any`* · *typecheck*
+- [ ] **P1-05 — AppStore + command registry skeleton** · P1-04 · OR/opus · *typed slices, `useStoreSelector`, registry with `id/title/shortcut/when/run`* · *unit tests for store and registry*
+- [ ] **P1-06 — Anti-zoom foundation** · P1-01 · FE/sonnet · *viewport meta exact; global `touch-action`; 16px input floor CSS; safe-area vars; graphite theme tokens* · *E2E: meta + computed styles on mobile*
+- [ ] **P1-07 — GitHub Actions CI + Pages deploy** · P1-02, P1-03 · TD/sonnet · *`deploy.yml` runs typecheck → Vitest → Playwright → build → deploy on `main` only* · *workflow green on PR; deploy verified after merge*
+
+## Phase 2 — Mobile-first shell and settings
+
+- [ ] **P2-01 — `100dvh` AppLayout + `useVisualViewport`** · P1-06 · FE/sonnet · *no outer page scroll; panels scroll internally; keyboard does not push top bar away* · *E2E mobile scroll + RTL*
+- [ ] **P2-02 — TopBar, desktop menu bar, mobile action drawer from registry** · P1-05, P2-01 · FE/sonnet · *all items come from commands; disabled when `when` false* · *RTL: menu items dispatch commands*
+- [ ] **P2-03 — Explorer shell (slide-over mobile, sidebar desktop)** · P2-01 · FE/sonnet · *open/close/resize; state persisted* · *E2E open/close/persist on mobile + desktop*
+- [ ] **P2-04 — Right-side Preview Panel shell** · P2-01 · FE/sonnet · *collapsible with `PREVIEW` handle (desktop) / header toggle (mobile); width + state persisted* · *E2E*
+- [ ] **P2-05 — Bottom Dock shell with 5 tabs + drag resize** · P2-01 · FE/sonnet · *title bar visible when collapsed; touch + mouse resize; height persisted; badge slot* · *RTL + E2E resize*
+- [ ] **P2-06 — SettingsService + Settings drawer** · P1-05 · FE/sonnet · *only settings with implemented effect are shown; persisted; font-size clamp ≥16px on mobile with warning* · *unit + RTL*
+- [ ] **P2-07 — `useGestureLock` wired to setting (default ON)** · P2-06 · FE/sonnet · *toggle adds/removes `gesturestart` listener live* · *E2E toggle on WebKit*
+- [ ] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL*
+
+## Phase 3 — Editor and file management
+
+- [ ] **P3-01 — IndexedDBService + schema v1** · P1-04 · DX/sonnet · *stores per ARCHITECTURE §4; typed errors surfaced to UI* · *unit (fake-indexeddb) incl. failure paths*
+- [ ] **P3-02 — ProjectService + FileService (CRUD, folders, rename, delete)** · P3-01 · DX/sonnet · *multi-project; path uniqueness; confirm on destructive ops* · *unit + integration*
+- [ ] **P3-03 — CodeMirror editor + per-tab EditorState cache** · P2-01 · FE/sonnet · *JS/TS/JSX/TSX/JSON/HTML/CSS; folding, brackets, search, line numbers; tab switch keeps content, cursor, scroll, history* · *RTL + E2E tab switching*
+- [ ] **P3-04 — Editor tabs with dirty indicators + unsaved-change guard** · P3-02, P3-03 · FE/sonnet · *`*` on dirty; never silently discard* · *RTL*
+- [ ] **P3-05 — Debounced autosave + restore on reload** · P3-02, P3-04 · DX/sonnet · *autosave setting + interval honored; reload restores projects, open tabs, active file* · *integration + E2E reload*
+- [ ] **P3-06 — Quick-Symbol Toolbar** · P3-03 · FE/sonnet · *above keyboard via visualViewport; insert without blurring; visibility setting (Auto/On/Off)* · *RTL insertion + E2E mobile*
+- [ ] **P3-07 — Explorer CRUD UI with touch action menus** · P2-03, P3-02 · FE/sonnet · *create/rename/delete files & folders; long-press/⋯ menu; confirmation dialogs* · *RTL + E2E*
+- [ ] **P3-08 — Import files + export file + export project ZIP** · P3-02 · EX/sonnet · *byte-exact round trip; JSZip* · *unit: import/export preserves source exactly*
+- [ ] **P3-09 — Edit commands (undo/redo/find/replace/select all/format)** · P3-03, P2-02 · FE/sonnet · *wired via registry + shortcuts; Format uses TS formatter in Compiler worker for JS/TS* · *RTL*
+
+## Phase 4 — Execution, preview, diagnostics
+
+- [ ] **P4-01 — Spike: opaque-origin preview with data-URL import map** · P1-04 · EX/sonnet · *works on iPhone/WebKit + Chromium, or fallback chosen and ARCHITECTURE §6 updated* · *E2E proof on all 3 profiles*
+- [ ] **P4-02 — Compiler worker host + transpile endpoint** · P1-04 · EX/sonnet · *`transpileModule` for ts/tsx/jsx; returns JS + import specifiers + source maps* · *unit*
+- [ ] **P4-03 — Execution worker + Blob module graph** · P4-02 · EX/sonnet · *relative imports across folders; cycle detection; Blob URLs revoked on finish/stop* · *unit + E2E multi-file run*
+- [ ] **P4-04 — ExecutionService lifecycle + Run/Stop commands** · P4-03, P2-02 · EX/sonnet · *Idle/Starting/Running/Stopping/Completed/Failed; duration; clean re-runs; entry file setting* · *unit + E2E stop infinite loop*
+- [ ] **P4-05 — Console bridge, serializer, Console tab** · P4-04, P2-05 · EX/sonnet (bridge) + FE/sonnet (UI) · *all listed console methods, errors, rejections; expandable values; preserve-between-runs setting; error badge* · *unit serializer + RTL*
+- [ ] **P4-06 — PreviewService + live preview** · P4-01, P2-04 · EX/sonnet · *renders HTML/CSS/transpiled JS; manual + debounced auto refresh; console forwarding; "no index.html" state with one-tap create* · *E2E*
+- [ ] **P4-07 — Diagnostics in Compiler worker** · P4-02 · DX/sonnet · *parser/compiler/semantic/heuristic diagnostics with exact ranges; lib d.ts lazy-loaded; versioned + debounced* · *unit*
+- [ ] **P4-08 — Problems tab + editor lint markers** · P4-07, P3-03 · FE/sonnet · *filter by severity, group by file, tap to navigate + highlight; tooltips on tap* · *RTL + E2E navigate*
+- [ ] **P4-09 — Statement analysis + Statements tab** · P4-07 · DX/sonnet (analysis) + FE/sonnet (UI) · *AST statements with ranges + classification; First/Prev/Next/Last; highlight* · *unit + RTL*
+
+## Phase 5 — Debugger and timeline
+
+- [ ] **P5-01 — Instrumentation transformer** · P4-02 · EX/sonnet · *step/enter/exit hooks; scope-aware locals with TDZ safety; source positions preserved* · *unit snapshot of transformed output*
+- [ ] **P5-02 — Trace runtime + step cap** · P5-01, P4-03 · EX/sonnet · *records frames, stack, locals; cap from setting halts infinite loops; partial trace on exception* · *unit*
+- [ ] **P5-03 — BreakpointManager + gutter** · P3-03 · EX/sonnet + FE/sonnet · *tap gutter toggles; persisted per file; survives edits by line mapping* · *unit + RTL*
+- [ ] **P5-04 — TracePlayer + Debugger tab** · P5-02, P5-03, P2-05 · EX/sonnet + FE/sonnet · *Forward/Back/Over/Into/Out, next/prev breakpoint, call stack, variables, exception; editor highlight* · *unit navigation + E2E record & step*
+- [ ] **P5-05 — Fingerprinting + DiagnosticTimelineService** · P4-07, P3-01 · DX/sonnet · *all 7 event types; debounced, deduped; persisted per project; auto-record setting* · *unit fingerprint stability + diffing*
+- [ ] **P5-06 — Timeline tab** · P5-05, P2-05 · FE/sonnet · *filter by severity/type/file/time; tap to navigate with "location shifted" note; clear* · *RTL*
+
+## Phase 6 — Userscripts
+
+- [ ] **P6-01 — Metadata parser/serializer** · P1-04 · EX/sonnet · *all listed directives, multiples, unknown directives preserved, round-trip exact* · *unit round-trip*
+- [ ] **P6-02 — Userscript Editor UI** · P6-01, P2-01 · FE/sonnet · *edit metadata fields + preview header; modal/slide-over* · *RTL*
+- [ ] **P6-03 — Userscript exports** · P6-01 · EX/sonnet · *Export JS, `.user.js`, Open in New Tab (Blob `text/javascript;charset=utf-8`, popup-blocker handling, delayed revoke), Copy, Export without metadata, ZIP* · *unit exact bytes + MIME; E2E download*
+
+## Phase 7 — Integration and mobile polish
+
+- [ ] **P7-01 — Command coverage audit** · Phases 2–6 · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
+- [ ] **P7-02 — Mobile audit suite** · Phases 2–6 · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
+- [ ] **P7-03 — Fix audit findings** · P7-02 · QF/haiku (reviewed by OR) · *all audit failures resolved* · *re-run failing audit cases*
+- [ ] **P7-04 — Cross-panel navigation + a11y + perf pass** · Phases 3–6 · OR/opus + FE/sonnet · *diagnostic/statement/frame selection activates tab, scrolls, selects, highlights; keyboard operable; no main-thread TS* · *E2E flows*
+
+## Phase 8 — Final verification and deployment
+
+- [ ] **P8-01 — Full verification run** · Phase 7 · TD/sonnet · *typecheck, Vitest, Playwright (3 profiles), build — all actually executed* · *full suite*
+- [ ] **P8-02 — Pages deploy verification** · P8-01 · TD/sonnet · *live site: assets, workers, hard refresh, mobile load* · *E2E against deployed URL*
+- [ ] **P8-03 — README limitations + final report** · P8-02 · OR/opus · *README matches reality; report per PROMPT §23* · —
+
+---
+
+## Open decisions
+
+- [?] **D-A** — Accept the refinements in `docs/ARCHITECTURE.md` §11 (single Compiler worker, no state library, raw IndexedDB wrapper, data-URL preview strategy, TS-transformer instrumentation).
+- [?] **D-B** — GitHub Pages: set repository Settings → Pages → Source to "GitHub Actions" before P1-07 merges (manual, one-time).
