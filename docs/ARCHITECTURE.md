@@ -73,6 +73,8 @@ Dependency direction: `components → app (store, commands) → services → typ
 
 All writes go through `IndexedDBService`. Failures reject with a typed `IndexedDBError` (`quota-exceeded`, `blocked`, `unavailable`, `version-mismatch`, `aborted`, `unknown`) and are also reported once through `onError`, which the app wires to a toast/notification slice; callers should not show their own toast for the same error, and fire-and-forget callers (autosave) must still catch. Autosave is debounced per file; dirty state is tracked separately from saved state so nothing is silently dropped.
 
+**FileService (`src/services/files/`)** keeps a synchronous in-memory cache in front of IndexedDB and implements the editor's `DocumentSource`, so editor reads never wait on IndexedDB. Edits mark files dirty; `save`/`saveDirty` persist them. Until debounced autosave (P3-05) lands, edits persist only on save, rename or project switch. Delete operations (file, folder, project) go through a `ConfirmationGate`; with no handler registered they are declined, and the Explorer dialog (P3-07) registers the handler. The first run creates a starter project (`main.ts`, `index.html`, `styles.css`). Names are unique per folder and case-insensitive, and files need a supported extension.
+
 ## 5. Execution pipeline
 
 1. `ExecutionService.run(entryFileId)` snapshots the project's files.
@@ -113,7 +115,7 @@ Documented limits: async callbacks and generators are recorded in the order they
 
 ## 9. Command registry
 
-`commands.ts` exports a typed registry: `{ id, title, category, shortcut?, when?(state), run(ctx) }`. Desktop menu bar, mobile action drawer, toolbars, Quick-Symbol Toolbar actions, and keybindings are all generated from it. A command whose `when` is false renders disabled, never hidden-but-broken.
+`commands.ts` exports a typed registry: `{ id, title, category, shortcut?, when?(state), run(ctx) }`. Desktop menu bar, mobile action drawer, toolbars, the Quick-Symbol Toolbar visibility toggle, and keybindings are all generated from it. A command whose `when` is false renders disabled, never hidden-but-broken. Quick-Symbol insertion is editor text input (like a keystroke) and goes straight to the active `EditorView` via `insertQuickSymbol`, not through the registry.
 
 ## 10. Build and deploy
 

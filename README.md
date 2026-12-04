@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview, analyze and step through code on a phone, tablet or desktop, with everything running in the browser and hosted as a static site on GitHub Pages.
 
-> **Status: Phase 2 (mobile-first shell).** The responsive workspace shell is in place: top bar and menus, slide-over/sidebar Explorer, right-side Preview Panel, resizable Bottom Dock, status bar, and a persisted Settings drawer (pinch-zoom lock, editor font size). The CodeMirror 6 editor (P3-03) is live with a minimal file switcher over in-memory scratch files that are not saved; real files, tabs and persistence follow in Phase 3, run/preview/diagnostics in Phase 4. See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+> **Status: Phase 3 (editor and files), in progress.** The responsive workspace shell is in place: top bar and menus, slide-over/sidebar Explorer, right-side Preview Panel, resizable Bottom Dock, status bar, and a persisted Settings drawer (pinch-zoom lock, editor font size). The CodeMirror 6 editor is live with per-tab undo history. A Quick-Symbol Toolbar sits above the on-screen keyboard; its visibility (Auto on touch, Always On, Always Off) is set in Settings. The Edit menu (Undo, Redo, Find, Find and Replace, Select All) is also in the mobile More drawer. Projects and files are stored in IndexedDB when you save; autosave, editor tabs with unsaved markers, and Explorer file actions are still to come in Phase 3. Run, preview and diagnostics follow in Phase 4, where Format Document also lands. See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned features
 
@@ -46,6 +46,7 @@ E2E runs three projects: `desktop-chromium`, `mobile-iphone` (WebKit) and `mobil
 - Code runs in a Web Worker, which is **not** a full security sandbox; it can make network requests and an infinite loop runs until you press Stop.
 - Bare npm imports (`import x from "lodash"`) are not resolved; relative imports and full `https://` URLs are.
 - The debugger records a trace and replays it; it cannot pause live code (GitHub Pages cannot enable `SharedArrayBuffer`).
+- The Quick-Symbol Toolbar's docking above the on-screen keyboard depends on `visualViewport` geometry and is not covered by end-to-end tests; the iPhone/WebKit profile runs only in CI.
 
 ## Project docs
 
