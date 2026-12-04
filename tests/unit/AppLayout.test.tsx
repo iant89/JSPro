@@ -12,9 +12,11 @@ afterEach(() => {
 describe("AppLayout desktop", () => {
   it("renders the regions with honest placeholders and no fake file items", async () => {
     mockMatchMedia(false);
+    const user = userEvent.setup();
     const { workspace } = renderWithServices(<App />);
     await act(() => workspace.start());
     const editor = screen.getByRole("main", { name: "Editor" });
+    await user.click(await within(editor).findByRole("button", { name: "main.ts" }));
     expect(await within(editor).findByRole("tab", { name: "main.ts", selected: true })).toBeInTheDocument();
     expect(within(editor).getByTestId("code-editor")).toBeInTheDocument();
     expect(screen.getByRole("contentinfo", { name: "Status bar" })).toHaveTextContent("Ready");

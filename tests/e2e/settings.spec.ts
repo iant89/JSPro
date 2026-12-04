@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFile } from "./helpers";
 
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
@@ -61,6 +62,7 @@ test.describe("settings drawer", () => {
 
   test("editor font size is applied to the editor area and persists", async ({ page }, testInfo) => {
     const mobile = isMobile(testInfo.project.name);
+    await openFile(page, "main.ts");
     const drawer = await openSettings(page, mobile);
     await drawer.getByLabel("Editor font size (px)").fill("20");
     await page.keyboard.press("Escape");
@@ -68,11 +70,13 @@ test.describe("settings drawer", () => {
     await expect.poll(size).toBe("20px");
     await page.waitForTimeout(600);
     await page.reload();
+    await openFile(page, "main.ts"); // tab restore on reload arrives with P3-05
     await expect.poll(size).toBe("20px");
   });
 
   test("mobile: font size below 16 is clamped with a warning", async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), "mobile floor");
+    await openFile(page, "main.ts");
     const drawer = await openSettings(page, true);
     await drawer.getByLabel("Editor font size (px)").fill("12");
     await expect(drawer.getByRole("alert")).toContainText("16px");

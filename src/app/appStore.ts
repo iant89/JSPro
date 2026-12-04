@@ -181,6 +181,14 @@ export const workspaceActions = {
       const activeFileId = s.workspace.activeFileId ?? open[0] ?? null;
       return { ...s, workspace: { ...s.workspace, openFileIds: open, activeFileId } };
     }),
+  /** Opens one file as a tab (if not already open) and makes it the active tab. */
+  openFile: (store: AppStore, id: FileId) =>
+    store.setState((s) => {
+      const { openFileIds, activeFileId } = s.workspace;
+      if (openFileIds.includes(id) && activeFileId === id) return s;
+      const open = openFileIds.includes(id) ? openFileIds : [...openFileIds, id];
+      return { ...s, workspace: { ...s.workspace, openFileIds: open, activeFileId: id } };
+    }),
   /** Switches project: tabs of the previous project are closed. */
   setActiveProject: (store: AppStore, id: ProjectId | null) =>
     store.setState((s) =>

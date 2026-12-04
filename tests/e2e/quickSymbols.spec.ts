@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openFile } from "./helpers";
 
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
@@ -7,6 +8,7 @@ const toolbar = (page: import("@playwright/test").Page) => page.getByRole("toolb
 test.describe("quick-symbol toolbar", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("./");
+    await openFile(page, "main.ts");
     await expect(page.locator(".cm-content")).toBeVisible();
   });
 

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openFile } from "./helpers";
 
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
@@ -7,10 +8,15 @@ const mod = (projectName: string) => (projectName === "mobile-iphone" ? "Meta" :
 
 const content = (page: Page) => page.locator(".cm-content");
 const scroller = (page: Page) => page.locator(".cm-scroller");
-const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
+// An edited tab is named "<file> (unsaved)", so match with or without that suffix.
+const tab = (page: Page, name: string) =>
+  page.getByRole("tab", { name: new RegExp(`^${name.replace(".", "\\.")}( \\(unsaved\\))?$`) });
 
 test.beforeEach(async ({ page }) => {
   await page.goto("./");
+  await openFile(page, "main.ts");
+  await openFile(page, "styles.css");
+  await tab(page, "main.ts").click();
   await expect(content(page)).toBeVisible();
 });
 
@@ -115,5 +121,40 @@ test.describe("edit commands", () => {
     await page.keyboard.type("zz");
     await page.keyboard.press(`${m}+z`);
     await expect(content(page)).not.toContainText("zz");
+  });
+});
+
+test.describe("tabs and unsaved guard", () => {
+  test("an edited tab shows *, closing it asks, Cancel keeps the edits, Don't save discards them", async ({ page }) => {
+    await content(page).click();
+    await page.keyboard.type("// unsaved ");
+    await expect(page.getByRole("tab", { name: "main.ts (unsaved)", exact: true })).toContainText("*");
+
+    await page.getByRole("button", { name: "Close main.ts", exact: true }).click();
+    const dialog = page.getByRole("alertdialog", { name: "Unsaved changes" });
+    await expect(dialog).toBeVisible();
+    for (const button of await dialog.getByRole("button").all()) {
+      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    }
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(content(page)).toContainText("// unsaved");
+
+    await page.getByRole("button", { name: "Close main.ts", exact: true }).click();
+    await dialog.getByRole("button", { name: "Don't save" }).click();
+    await expect(tab(page, "main.ts")).toHaveCount(0);
+    await openFile(page, "main.ts");
+    await expect(content(page)).not.toContainText("// unsaved");
+  });
+
+  test("Save writes the edit, which survives a reload", async ({ page }) => {
+    await content(page).click();
+    await page.keyboard.type("// persisted ");
+    await page.getByRole("button", { name: "Close main.ts", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(tab(page, "main.ts")).toHaveCount(0);
+    await page.reload();
+    await openFile(page, "main.ts");
+    await expect(content(page)).toContainText("// persisted");
   });
 });
