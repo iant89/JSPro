@@ -27,14 +27,14 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 
 ## Phase 2 — Mobile-first shell and settings
 
-- [ ] **P2-01 — `100dvh` AppLayout + `useVisualViewport`** · P1-06 · FE/sonnet · *no outer page scroll; panels scroll internally; keyboard does not push top bar away* · *E2E mobile scroll + RTL*
-- [ ] **P2-02 — TopBar, desktop menu bar, mobile action drawer from registry** · P1-05, P2-01 · FE/sonnet · *all items come from commands; disabled when `when` false* · *RTL: menu items dispatch commands*
-- [ ] **P2-03 — Explorer shell (slide-over mobile, sidebar desktop)** · P2-01 · FE/sonnet · *open/close/resize; state persisted* · *E2E open/close/persist on mobile + desktop*
-- [ ] **P2-04 — Right-side Preview Panel shell** · P2-01 · FE/sonnet · *collapsible with `PREVIEW` handle (desktop) / header toggle (mobile); width + state persisted* · *E2E*
-- [ ] **P2-05 — Bottom Dock shell with 5 tabs + drag resize** · P2-01 · FE/sonnet · *title bar visible when collapsed; touch + mouse resize; height persisted; badge slot* · *RTL + E2E resize*
-- [ ] **P2-06 — SettingsService + Settings drawer** · P1-05 · FE/sonnet · *only settings with implemented effect are shown; persisted; font-size clamp ≥16px on mobile with warning* · *unit + RTL*
-- [ ] **P2-07 — `useGestureLock` wired to setting (default ON)** · P2-06 · FE/sonnet · *toggle adds/removes `gesturestart` listener live* · *E2E toggle on WebKit*
-- [ ] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL*
+- [x] **P2-01 — `100dvh` AppLayout + `useVisualViewport`** · P1-06 · FE/sonnet · *no outer page scroll; panels scroll internally; keyboard does not push top bar away* · *E2E mobile scroll + RTL*
+- [x] **P2-02 — TopBar, desktop menu bar, mobile action drawer from registry** · P1-05, P2-01 · FE/sonnet · *all items come from commands; disabled when `when` false* · *RTL: menu items dispatch commands*
+- [x] **P2-03 — Explorer shell (slide-over mobile, sidebar desktop)** · P2-01 · FE/sonnet · *open/close/resize; state persisted* · *E2E open/close/persist on mobile + desktop*
+- [x] **P2-04 — Right-side Preview Panel shell** · P2-01 · FE/sonnet · *collapsible with `PREVIEW` handle (desktop) / header toggle (mobile); width + state persisted* · *E2E*
+- [x] **P2-05 — Bottom Dock shell with 5 tabs + drag resize** · P2-01 · FE/sonnet · *title bar visible when collapsed; touch + mouse resize; height persisted; badge slot* · *RTL + E2E resize*
+- [x] **P2-06 — SettingsService + Settings drawer** · P1-05 · FE/sonnet · *only settings with implemented effect are shown; persisted; font-size clamp ≥16px on mobile with warning* · *unit + RTL*
+- [x] **P2-07 — `useGestureLock` wired to setting (default ON)** · P2-06 · FE/sonnet · *toggle adds/removes `gesturestart` listener live* · *E2E toggle on WebKit*
+- [x] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL*
 
 ## Phase 3 — Editor and file management
 

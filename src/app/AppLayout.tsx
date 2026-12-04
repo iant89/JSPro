@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, type CSSProperties } from "react";
 import { AboutDialog } from "../components/Dialogs/AboutDialog";
 import { Drawer } from "../components/Drawer/Drawer";
 import { BottomDock } from "../components/BottomDock/BottomDock";
@@ -6,12 +6,14 @@ import { EditorPlaceholder } from "../components/Editor/EditorPlaceholder";
 import { FileExplorer } from "../components/FileExplorer/FileExplorer";
 import { PreviewHandle, PreviewPanel } from "../components/PreviewPanel/PreviewPanel";
 import { ResizeHandle } from "../components/ResizeHandle/ResizeHandle";
+import { SettingsDrawer } from "../components/Settings/SettingsDrawer";
 import { StatusBar } from "../components/StatusBar/StatusBar";
 import { MobileMenuDrawer } from "../components/TopBar/MobileMenuDrawer";
 import { TopBar } from "../components/TopBar/TopBar";
 import { useIsMobileLayout } from "../hooks/useMediaQuery";
 import { useStoreSelector } from "../hooks/useStoreSelector";
 import { useVisualViewport } from "../hooks/useVisualViewport";
+import { effectiveEditorFontSize } from "../utils/fontSize";
 import { LAYOUT_LIMITS } from "../services/layout/LayoutPersistence";
 import { layoutActions, uiActions } from "./appStore";
 import { useAppServices } from "./StoreContext";
@@ -26,6 +28,9 @@ export function AppLayout() {
   const previewOpen = useStoreSelector((s) => s.layout.previewOpen);
   const previewWidth = useStoreSelector((s) => s.layout.previewWidth);
 
+  const editorFontSize = useStoreSelector((s) => s.settings.editorFontSize);
+  const effectiveFontSize = effectiveEditorFontSize(editorFontSize, mobile).size;
+
   // Layout effect so the store knows the breakpoint before first paint.
   useLayoutEffect(() => {
     uiActions.setMobileLayout(store, mobile);
@@ -36,7 +41,9 @@ export function AppLayout() {
   const { explorerWidth: ew, previewWidth: pw } = LAYOUT_LIMITS;
 
   return (
-    <div className={styles.shell} data-layout={mobile ? "mobile" : "desktop"}>
+    <div className={styles.shell} data-layout={mobile ? "mobile" : "desktop"}
+      style={{ "--editor-font-size": `${effectiveFontSize}px` } as CSSProperties}
+    >
       <TopBar mobile={mobile} />
       <div className={styles.workspace}>
         <div className={styles.main}>
@@ -88,6 +95,7 @@ export function AppLayout() {
         </Drawer>
       )}
       {mobile && <MobileMenuDrawer />}
+      <SettingsDrawer />
       <AboutDialog />
     </div>
   );

@@ -5,10 +5,12 @@ import { createAppStore, createInitialState } from "./app/appStore";
 import { CommandRegistry, registerCoreCommands } from "./app/commands";
 import { AppServicesProvider } from "./app/StoreContext";
 import { loadLayout, startLayoutPersistence } from "./services/layout/LayoutPersistence";
+import { loadSettings, startSettingsPersistence } from "./services/settings/SettingsPersistence";
 import "./styles/global.css";
 
-const store = createAppStore({ ...createInitialState(), layout: loadLayout() });
+const store = createAppStore({ ...createInitialState(), layout: loadLayout(), settings: loadSettings() });
 startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe });
+startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe });
 const commands = new CommandRegistry({ store });
 registerCoreCommands(commands);
 

@@ -1,0 +1,159 @@
+import { X } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { layoutActions, settingsActions, uiActions } from "../../app/appStore";
+import { useAppServices } from "../../app/StoreContext";
+import { useStoreSelector } from "../../hooks/useStoreSelector";
+import { SETTINGS_LIMITS } from "../../services/settings/SettingsPersistence";
+import { effectiveEditorFontSize } from "../../utils/fontSize";
+import { Drawer } from "../Drawer/Drawer";
+import styles from "./SettingsDrawer.module.css";
+
+/** Application settings. Open state is `ui.settingsOpen`; only settings with a live effect are listed. */
+export function SettingsDrawer() {
+  const open = useStoreSelector((s) => s.ui.settingsOpen);
+  return open ? <SettingsDrawerContent /> : null;
+}
+
+function SettingsDrawerContent() {
+  const { store } = useAppServices();
+  const close = () => uiActions.setSettingsOpen(store, false);
+  const blockPinchZoom = useStoreSelector((s) => s.settings.blockPinchZoom);
+  const mobile = useStoreSelector((s) => s.ui.mobileLayout);
+  const [confirmingReset, setConfirmingReset] = useState(false);
+  const [layoutReset, setLayoutReset] = useState(false);
+  const pinchLabelId = useId();
+  const pinchHintId = useId();
+
+  return (
+    <Drawer side="right" label="Settings" onClose={close}>
+      <header className={styles.header}>
+        <h2 className={styles.title}>SETTINGS</h2>
+        <button type="button" className={styles.iconButton} aria-label="Close settings" onClick={close}>
+          <X size={20} aria-hidden="true" />
+        </button>
+      </header>
+      <div className={styles.body} data-scroll-container>
+        <section className={styles.group} aria-label="Display">
+          <div className={styles.row}>
+            <div className={styles.text}>
+              <span id={pinchLabelId} className={styles.label}>
+                Block Pinch-to-Zoom
+              </span>
+              <span id={pinchHintId} className={styles.hint}>
+                Stops iOS Safari pinch gestures from zooming the page.
+              </span>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={blockPinchZoom}
+              aria-labelledby={pinchLabelId}
+              aria-describedby={pinchHintId}
+              className={styles.switch}
+              onClick={() => settingsActions.patch(store, { blockPinchZoom: !blockPinchZoom })}
+            >
+              <span className={styles.knob} aria-hidden="true" />
+            </button>
+          </div>
+          <FontSizeControl mobile={mobile} />
+        </section>
+
+        <section className={styles.group} aria-label="Reset">
+          <button
+            type="button"
+            className={styles.action}
+            onClick={() => {
+              layoutActions.reset(store);
+              setLayoutReset(true);
+            }}
+          >
+            Reset layout
+          </button>
+          {layoutReset && (
+            <p className={styles.status} role="status">
+              Layout reset to defaults.
+            </p>
+          )}
+          {confirmingReset ? (
+            <div className={styles.confirm} role="alertdialog" aria-label="Confirm reset all settings">
+              <p className={styles.confirmText}>Reset every setting to its default?</p>
+              <div className={styles.confirmButtons}>
+                <button
+                  type="button"
+                  className={styles.danger}
+                  onClick={() => {
+                    settingsActions.reset(store);
+                    setConfirmingReset(false);
+                  }}
+                >
+                  Confirm reset
+                </button>
+                <button type="button" className={styles.action} autoFocus onClick={() => setConfirmingReset(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className={styles.action} onClick={() => setConfirmingReset(true)}>
+              Reset all settings
+            </button>
+          )}
+        </section>
+
+        <p className={styles.note}>More settings appear as features land.</p>
+      </div>
+    </Drawer>
+  );
+}
+
+function FontSizeControl({ mobile }: { mobile: boolean }) {
+  const { store } = useAppServices();
+  const size = useStoreSelector((s) => s.settings.editorFontSize);
+  const { min, max } = SETTINGS_LIMITS.editorFontSize;
+  const inputId = useId();
+  const hintId = useId();
+  const [draft, setDraft] = useState(String(size));
+  const effective = effectiveEditorFontSize(size, mobile);
+
+  // Follow external changes (reset all, another tab of code) while not mid-edit.
+  useEffect(() => {
+    setDraft(String(size));
+  }, [size]);
+
+  const commit = (text: string) => {
+    setDraft(text);
+    const n = Number(text);
+    if (text.trim() !== "" && Number.isInteger(n) && n >= min && n <= max) {
+      settingsActions.patch(store, { editorFontSize: n });
+    }
+  };
+
+  return (
+    <div className={styles.field}>
+      <label htmlFor={inputId} className={styles.label}>
+        Editor font size (px)
+      </label>
+      <input
+        id={inputId}
+        className={styles.number}
+        type="number"
+        inputMode="numeric"
+        min={min}
+        max={max}
+        step={1}
+        value={draft}
+        aria-describedby={hintId}
+        onChange={(event) => commit(event.target.value)}
+        onBlur={() => setDraft(String(size))}
+      />
+      <span id={hintId} className={styles.hint}>
+        Allowed {min}-{max}. {mobile ? `Applied size on this screen: ${effective.size}px.` : `Applied size: ${effective.size}px.`}
+      </span>
+      {effective.clamped && (
+        <p className={styles.warning} role="alert">
+          Raised to {effective.size}px on mobile to prevent the browser from zooming when you tap the editor.
+        </p>
+      )}
+    </div>
+  );
+}

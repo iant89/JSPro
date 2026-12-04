@@ -13,4 +13,7 @@
 .text {
   margin: 0;
   color: var(--color-text-muted);
+  /* Visible effect of the Editor font size setting until the CodeMirror editor lands. */
+  font-family: var(--font-mono);
+  font-size: var(--editor-font-size, 16px);
 }

@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview, analyze and step through code on a phone, tablet or desktop, with everything running in the browser and hosted as a static site on GitHub Pages.
 
-> **Status: Phase 1 (foundation).** Tooling, shared types, app store, command registry and the anti-zoom foundation are in place. The IDE workspace arrives in Phase 2. See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+> **Status: Phase 2 (mobile-first shell).** The responsive workspace shell is in place: top bar and menus, slide-over/sidebar Explorer, right-side Preview Panel, resizable Bottom Dock, status bar, and a persisted Settings drawer (pinch-zoom lock, editor font size). Panels show honest empty states until their features land (editor and files in Phase 3, run/preview/diagnostics in Phase 4). See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned features
 

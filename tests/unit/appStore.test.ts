@@ -94,3 +94,30 @@ describe("mobile slide-over exclusion", () => {
     expect(store.getState().ui.aboutOpen).toBe(true);
   });
 });
+
+describe("settings slide-over exclusivity (mobile)", () => {
+  it("opening settings closes the explorer, preview and menu; opening them closes settings", () => {
+    const store = createAppStore();
+    uiActions.setMobileLayout(store, true);
+    uiActions.setMobileMenuOpen(store, true);
+    layoutActions.setExplorerOpen(store, true);
+    expect(store.getState().ui.mobileMenuOpen).toBe(false);
+    uiActions.setSettingsOpen(store, true);
+    expect(store.getState().ui.settingsOpen).toBe(true);
+    expect(store.getState().layout.explorerOpen).toBe(false);
+    layoutActions.setPreviewOpen(store, true);
+    expect(store.getState().ui.settingsOpen).toBe(false);
+    uiActions.setSettingsOpen(store, true);
+    uiActions.setMobileMenuOpen(store, true);
+    expect(store.getState().ui.settingsOpen).toBe(false);
+    expect(store.getState().layout.previewOpen).toBe(false);
+  });
+
+  it("does not enforce exclusivity on desktop", () => {
+    const store = createAppStore();
+    layoutActions.setExplorerOpen(store, true);
+    uiActions.setSettingsOpen(store, true);
+    expect(store.getState().layout.explorerOpen).toBe(true);
+    expect(store.getState().ui.settingsOpen).toBe(true);
+  });
+});

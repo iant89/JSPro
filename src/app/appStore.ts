@@ -60,7 +60,7 @@ export function createAppStore(initial: AppState = createInitialState()): AppSto
  * On the mobile layout the explorer, preview and menu are slide-overs and only
  * one may be open at a time. Opening one closes the others.
  */
-function openExclusive(state: AppState, which: "explorer" | "preview" | "menu"): AppState {
+function openExclusive(state: AppState, which: "explorer" | "preview" | "menu" | "settings"): AppState {
   if (!state.ui.mobileLayout) return state;
   return {
     ...state,
@@ -69,7 +69,7 @@ function openExclusive(state: AppState, which: "explorer" | "preview" | "menu"):
       explorerOpen: which === "explorer",
       previewOpen: which === "preview",
     },
-    ui: { ...state.ui, mobileMenuOpen: which === "menu" },
+    ui: { ...state.ui, mobileMenuOpen: which === "menu", settingsOpen: which === "settings" },
   };
 }
 
@@ -96,18 +96,24 @@ export const layoutActions = {
     store.setState((s) => ({ ...s, layout: { ...s.layout, dockOpen: true, dockTab: tab } })),
   patch: (store: AppStore, patch: Partial<LayoutState>) =>
     store.setState((s) => ({ ...s, layout: { ...s.layout, ...patch } })),
+  /** Restores every layout field to `DEFAULT_LAYOUT`. */
+  reset: (store: AppStore) => store.setState((s) => ({ ...s, layout: { ...DEFAULT_LAYOUT } })),
 };
 
 export const settingsActions = {
   patch: (store: AppStore, patch: Partial<AppSettings>) =>
     store.setState((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
+  /** Restores every setting to `DEFAULT_SETTINGS`. */
+  reset: (store: AppStore) => store.setState((s) => ({ ...s, settings: { ...DEFAULT_SETTINGS } })),
 };
 
 export const uiActions = {
   setSettingsOpen: (store: AppStore, open: boolean) =>
-    store.setState((s) =>
-      s.ui.settingsOpen === open ? s : { ...s, ui: { ...s.ui, settingsOpen: open } },
-    ),
+    store.setState((s) => {
+      if (s.ui.settingsOpen === open) return s;
+      const next = { ...s, ui: { ...s.ui, settingsOpen: open } };
+      return open ? openExclusive(next, "settings") : next;
+    }),
   setMobileMenuOpen: (store: AppStore, open: boolean) =>
     store.setState((s) => {
       if (s.ui.mobileMenuOpen === open) return s;
