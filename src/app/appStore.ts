@@ -140,3 +140,21 @@ export const uiActions = {
       return { ...s, ui: { ...s.ui, mobileLayout: false, mobileMenuOpen: false } };
     }),
 };
+
+export const workspaceActions = {
+  /** Opens files as tabs (skipping ones already open) and activates the first if nothing is active. */
+  openFiles: (store: AppStore, ids: readonly FileId[]) =>
+    store.setState((s) => {
+      const open = [...s.workspace.openFileIds];
+      for (const id of ids) if (!open.includes(id)) open.push(id);
+      const activeFileId = s.workspace.activeFileId ?? open[0] ?? null;
+      return { ...s, workspace: { ...s.workspace, openFileIds: open, activeFileId } };
+    }),
+  /** Activates an already-open file. */
+  activate: (store: AppStore, id: FileId) =>
+    store.setState((s) =>
+      s.workspace.activeFileId === id || !s.workspace.openFileIds.includes(id)
+        ? s
+        : { ...s, workspace: { ...s.workspace, activeFileId: id } },
+    ),
+};

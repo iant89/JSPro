@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview, analyze and step through code on a phone, tablet or desktop, with everything running in the browser and hosted as a static site on GitHub Pages.
 
-> **Status: Phase 2 (mobile-first shell).** The responsive workspace shell is in place: top bar and menus, slide-over/sidebar Explorer, right-side Preview Panel, resizable Bottom Dock, status bar, and a persisted Settings drawer (pinch-zoom lock, editor font size). Panels show honest empty states until their features land (editor and files in Phase 3, run/preview/diagnostics in Phase 4). See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+> **Status: Phase 2 (mobile-first shell).** The responsive workspace shell is in place: top bar and menus, slide-over/sidebar Explorer, right-side Preview Panel, resizable Bottom Dock, status bar, and a persisted Settings drawer (pinch-zoom lock, editor font size). The CodeMirror 6 editor (P3-03) is live with a minimal file switcher over in-memory scratch files that are not saved; real files, tabs and persistence follow in Phase 3, run/preview/diagnostics in Phase 4. See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned features
 

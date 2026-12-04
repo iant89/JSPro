@@ -13,10 +13,12 @@ describe("AppLayout desktop", () => {
   it("renders the regions with honest placeholders and no fake file items", () => {
     mockMatchMedia(false);
     renderWithServices(<App />);
-    expect(screen.getByRole("main", { name: "Editor" })).toHaveTextContent("Editor arrives in Phase 3");
+    const editor = screen.getByRole("main", { name: "Editor" });
+    expect(within(editor).getByRole("tab", { name: "steps.js", selected: true })).toBeInTheDocument();
+    expect(within(editor).getByTestId("code-editor")).toBeInTheDocument();
     expect(screen.getByRole("contentinfo", { name: "Status bar" })).toHaveTextContent("Ready");
     expect(screen.getByRole("button", { name: "Open Preview" })).toBeInTheDocument();
-    expect(screen.getByRole("tablist")).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "Bottom dock tabs" })).toBeInTheDocument();
   });
 
   it("shows the explorer sidebar and resizes it within 180-480", async () => {

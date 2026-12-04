@@ -40,7 +40,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 
 - [x] **P3-01 — IndexedDBService + schema v1** · P1-04 · DX/sonnet · *stores per ARCHITECTURE §4; typed errors surfaced to UI* · *unit (fake-indexeddb) incl. failure paths*
 - [ ] **P3-02 — ProjectService + FileService (CRUD, folders, rename, delete)** · P3-01 · DX/sonnet · *multi-project; path uniqueness; confirm on destructive ops; wire `IndexedDBService.onError` to a user-visible notification (carried over from P3-01)* · *unit + integration*
-- [ ] **P3-03 — CodeMirror editor + per-tab EditorState cache** · P2-01 · FE/sonnet · *JS/TS/JSX/TSX/JSON/HTML/CSS; folding, brackets, search, line numbers; tab switch keeps content, cursor, scroll, history* · *RTL + E2E tab switching*
+- [x] **P3-03 — CodeMirror editor + per-tab EditorState cache** · P2-01 · FE/sonnet · *JS/TS/JSX/TSX/JSON/HTML/CSS; folding, brackets, search, line numbers; tab switch keeps content, cursor, scroll, history* · *RTL + E2E tab switching*
 - [ ] **P3-04 — Editor tabs with dirty indicators + unsaved-change guard** · P3-02, P3-03 · FE/sonnet · *`*` on dirty; never silently discard* · *RTL*
 - [ ] **P3-05 — Debounced autosave + restore on reload** · P3-02, P3-04 · DX/sonnet · *autosave setting + interval honored; reload restores projects, open tabs, active file* · *integration + E2E reload*
 - [ ] **P3-06 — Quick-Symbol Toolbar** · P3-03 · FE/sonnet · *above keyboard via visualViewport; insert without blurring; visibility setting (Auto/On/Off)* · *RTL insertion + E2E mobile*

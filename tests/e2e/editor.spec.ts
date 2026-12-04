@@ -1,0 +1,90 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const isMobile = (projectName: string) => projectName.startsWith("mobile-");
+
+// CodeMirror treats iPhone as a Mac, so its "Mod" key is Meta there and Control elsewhere.
+const mod = (projectName: string) => (projectName === "mobile-iphone" ? "Meta" : "Control");
+
+const content = (page: Page) => page.locator(".cm-content");
+const scroller = (page: Page) => page.locator(".cm-scroller");
+const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
+
+test.beforeEach(async ({ page }) => {
+  await page.goto("./");
+  await expect(content(page)).toBeVisible();
+});
+
+test.describe("editor", () => {
+  test("shows line numbers, folding and syntax highlighting", async ({ page }) => {
+    await expect(page.locator(".cm-lineNumbers")).toBeVisible();
+    await expect(page.locator(".cm-foldGutter")).toBeVisible();
+    await tab(page, "math.ts").click();
+    // Highlighting wraps tokens in generated classes, so the text is split into several spans.
+    await expect.poll(() => page.locator(".cm-line span").count()).toBeGreaterThan(3);
+    await expect(content(page)).toContainText("export function clamp");
+  });
+
+  test("auto-closes brackets", async ({ page }, testInfo) => {
+    const m = mod(testInfo.project.name);
+    await content(page).click();
+    await page.keyboard.press(`${m}+End`);
+    await page.keyboard.type("(");
+    await expect(page.locator(".cm-activeLine")).toContainText("()");
+  });
+
+  test("tab switch keeps content, cursor, scroll and undo history", async ({ page }, testInfo) => {
+    const m = mod(testInfo.project.name);
+    await content(page).click();
+    await page.keyboard.press(`${m}+Home`);
+    await page.keyboard.type("// edited ");
+    await expect(page.locator(".cm-line").first()).toContainText("// edited // Scratch file");
+
+    await scroller(page).evaluate((el) => {
+      el.scrollTop = 800;
+    });
+    await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(700);
+    const scrolled = await scroller(page).evaluate((el) => el.scrollTop);
+
+    await tab(page, "math.ts").click();
+    await expect(tab(page, "math.ts")).toHaveAttribute("aria-selected", "true");
+    await expect(content(page)).toContainText("export function clamp");
+    await expect(content(page)).not.toContainText("// edited");
+    await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBe(0);
+
+    await tab(page, "steps.js").click();
+    await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeGreaterThan(scrolled - 60);
+    await expect.poll(() => scroller(page).evaluate((el) => el.scrollTop)).toBeLessThan(scrolled + 60);
+
+    // Undo history survived the round trip. (Cursor restoration is asserted in the
+    // component test: a programmatic DOM focus lets the browser pick its own caret.)
+    await scroller(page).evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    await content(page).click();
+    await page.keyboard.press(`${m}+z`);
+    await expect(page.locator(".cm-line").first()).toHaveText("// Scratch file (in memory only)");
+  });
+
+  test("find opens the search panel with touch-sized controls", async ({ page }, testInfo) => {
+    const m = mod(testInfo.project.name);
+    await content(page).click();
+    await page.keyboard.press(`${m}+f`);
+    const panel = page.locator(".cm-panel.cm-search");
+    await expect(panel).toBeVisible();
+    const metrics = await panel.evaluate((el) => {
+      const input = el.querySelector<HTMLInputElement>("input[name=search]")!;
+      const box = input.getBoundingClientRect();
+      return { font: parseFloat(getComputedStyle(input).fontSize), height: box.height };
+    });
+    expect(metrics.font).toBeGreaterThanOrEqual(16);
+    expect(metrics.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test("mobile: editor surface computes to at least 16px and tabs are 44px tall", async ({ page }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), "mobile floor");
+    const size = await content(page).evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    expect(size).toBeGreaterThanOrEqual(16);
+    const box = await tab(page, "steps.js").boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  });
+});
