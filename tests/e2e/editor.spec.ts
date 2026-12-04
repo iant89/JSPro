@@ -2,6 +2,9 @@ import { expect, test, type Page } from "@playwright/test";
 
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
+// CodeMirror treats iPhone as a Mac, so its "Mod" key is Meta there and Control elsewhere.
+const mod = (projectName: string) => (projectName === "mobile-iphone" ? "Meta" : "Control");
+
 const content = (page: Page) => page.locator(".cm-content");
 const scroller = (page: Page) => page.locator(".cm-scroller");
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
@@ -21,16 +24,18 @@ test.describe("editor", () => {
     await expect(content(page)).toContainText("export function clamp");
   });
 
-  test("auto-closes brackets", async ({ page }) => {
+  test("auto-closes brackets", async ({ page }, testInfo) => {
+    const m = mod(testInfo.project.name);
     await content(page).click();
-    await page.keyboard.press("Control+End");
+    await page.keyboard.press(`${m}+End`);
     await page.keyboard.type("(");
     await expect(page.locator(".cm-activeLine")).toContainText("()");
   });
 
-  test("tab switch keeps content, cursor, scroll and undo history", async ({ page }) => {
+  test("tab switch keeps content, cursor, scroll and undo history", async ({ page }, testInfo) => {
+    const m = mod(testInfo.project.name);
     await content(page).click();
-    await page.keyboard.press("Control+Home");
+    await page.keyboard.press(`${m}+Home`);
     await page.keyboard.type("// edited ");
     await expect(page.locator(".cm-line").first()).toContainText("// edited // Scratch file");
 
@@ -59,14 +64,15 @@ test.describe("editor", () => {
     await expect(page.locator(".cm-line").first()).toContainText("// edited !// Scratch file");
 
     // Undo history survived: two undos remove the "!" and the earlier typing.
-    await page.keyboard.press("Control+z");
-    await page.keyboard.press("Control+z");
+    await page.keyboard.press(`${m}+z`);
+    await page.keyboard.press(`${m}+z`);
     await expect(page.locator(".cm-line").first()).toHaveText("// Scratch file (in memory only)");
   });
 
-  test("find opens the search panel with touch-sized controls", async ({ page }) => {
+  test("find opens the search panel with touch-sized controls", async ({ page }, testInfo) => {
+    const m = mod(testInfo.project.name);
     await content(page).click();
-    await page.keyboard.press("Control+f");
+    await page.keyboard.press(`${m}+f`);
     const panel = page.locator(".cm-panel.cm-search");
     await expect(panel).toBeVisible();
     const metrics = await panel.evaluate((el) => {
