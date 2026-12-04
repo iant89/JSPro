@@ -1,0 +1,64 @@
+import type { FileId, ProjectId } from "./ids";
+
+export type FileLanguage =
+  | "javascript"
+  | "typescript"
+  | "jsx"
+  | "tsx"
+  | "json"
+  | "html"
+  | "css"
+  | "plaintext";
+
+/** Extensions JSPro can open, per PROMPT.md section 7. */
+export const SUPPORTED_EXTENSIONS = [
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".tsx",
+  ".jsx",
+  ".html",
+  ".css",
+  ".json",
+] as const;
+export type SupportedExtension = (typeof SUPPORTED_EXTENSIONS)[number];
+
+interface NodeBase {
+  id: FileId;
+  projectId: ProjectId;
+  /** null for nodes at the project root. */
+  parentId: FileId | null;
+  name: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface FolderNode extends NodeBase {
+  kind: "folder";
+}
+
+export interface FileNode extends NodeBase {
+  kind: "file";
+  /** Exact source text. Never reformatted by JSPro. */
+  content: string;
+}
+
+export type ProjectNode = FileNode | FolderNode;
+
+export interface Project {
+  id: ProjectId;
+  name: string;
+  /** File run by "Run" when the active file is not executable. */
+  entryFileId: FileId | null;
+  createdAt: number;
+  updatedAt: number;
+}
+
+/** Persisted per-file editor view state (undo history is session-only). */
+export interface EditorViewSnapshot {
+  fileId: FileId;
+  selectionAnchor: number;
+  selectionHead: number;
+  scrollTop: number;
+}

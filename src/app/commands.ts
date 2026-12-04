@@ -1,0 +1,93 @@
+import type { AppStore } from "./appStore";
+import { layoutActions, uiActions } from "./appStore";
+
+export type CommandCategory = "File" | "Edit" | "View" | "Debug" | "Help";
+
+export interface CommandContext {
+  store: AppStore;
+}
+
+export interface Command {
+  id: string;
+  title: string;
+  category: CommandCategory;
+  /** e.g. "Mod+S", "Mod+Shift+P", "F5". "Mod" is Cmd on Apple platforms, Ctrl elsewhere. */
+  shortcut?: string;
+  /** When false the command renders disabled; it is never shown as working while broken. */
+  when?: (ctx: CommandContext) => boolean;
+  run: (ctx: CommandContext) => void | Promise<void>;
+}
+
+export class CommandRegistry {
+  private readonly commands = new Map<string, Command>();
+
+  constructor(private readonly ctx: CommandContext) {}
+
+  register(command: Command): () => void {
+    if (this.commands.has(command.id)) {
+      throw new Error(`Command already registered: ${command.id}`);
+    }
+    this.commands.set(command.id, command);
+    return () => {
+      this.commands.delete(command.id);
+    };
+  }
+
+  get(id: string): Command | undefined {
+    return this.commands.get(id);
+  }
+
+  list(category?: CommandCategory): Command[] {
+    const all = [...this.commands.values()];
+    return category === undefined ? all : all.filter((c) => c.category === category);
+  }
+
+  isEnabled(id: string): boolean {
+    const command = this.commands.get(id);
+    if (command === undefined) return false;
+    return command.when?.(this.ctx) ?? true;
+  }
+
+  /** Runs a command. Returns false if it is unknown or disabled. */
+  async execute(id: string): Promise<boolean> {
+    const command = this.commands.get(id);
+    if (command === undefined || !this.isEnabled(id)) return false;
+    await command.run(this.ctx);
+    return true;
+  }
+}
+
+/**
+ * Commands implemented so far. Every PROMPT.md section 5 menu item is added
+ * here as its feature lands (see ROADMAP P7-01), never as a placeholder.
+ */
+export function registerCoreCommands(registry: CommandRegistry): void {
+  registry.register({
+    id: "view.toggleExplorer",
+    title: "Toggle Explorer",
+    category: "View",
+    shortcut: "Mod+B",
+    run: ({ store }) => layoutActions.toggleExplorer(store),
+  });
+  registry.register({
+    id: "view.togglePreview",
+    title: "Toggle Preview Panel",
+    category: "View",
+    shortcut: "Mod+Shift+V",
+    run: ({ store }) => layoutActions.togglePreview(store),
+  });
+  registry.register({
+    id: "view.toggleDock",
+    title: "Toggle Bottom Dock",
+    category: "View",
+    shortcut: "Mod+J",
+    run: ({ store }) => layoutActions.toggleDock(store),
+  });
+  registry.register({
+    id: "view.openSettings",
+    title: "Application Settings",
+    category: "View",
+    shortcut: "Mod+,",
+    run: ({ store }) => uiActions.setSettingsOpen(store, true),
+  });
+}

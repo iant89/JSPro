@@ -1,0 +1,136 @@
+# JSPro Architecture (proposed)
+
+Status: **approved 2026-12-04**. Requirements come from `PROMPT.md`; this document records how they will be met and the decisions that refine it.
+
+## 1. Runtime contexts
+
+```
+┌──────────────────────────── Main thread ────────────────────────────┐
+│ React UI (components, hooks)                                        │
+│   │ selectors            ▲ store updates                            │
+│   ▼                      │                                          │
+│ AppStore (typed, useSyncExternalStore)  ◄──  CommandRegistry        │
+│   ▲                                           ▲ menus/toolbar/keys  │
+│   │                                                                 │
+│ Services: ProjectService · FileService · IndexedDBService            │
+│           DiagnosticService · DiagnosticTimelineService             │
+│           ExecutionService · DebuggerService · BreakpointManager    │
+│           PreviewService · Exporters · SettingsService              │
+└─────┬─────────────────────────┬─────────────────────────┬───────────┘
+      │ compiler protocol       │ execution protocol      │ preview protocol
+      ▼                         ▼                         ▼
+┌──────────────────┐   ┌───────────────────────┐   ┌──────────────────────┐
+│ Compiler worker  │   │ Execution worker      │   │ Preview iframe       │
+│ long-lived       │   │ one per run, killed   │   │ sandbox=allow-scripts│
+│ owns `typescript`│   │ on Stop / completion  │   │ allow-modals         │
+│ • diagnostics    │   │ • builds Blob module  │   │ allow-forms          │
+│ • statements     │   │   graph from JS       │   │ • srcdoc document    │
+│ • transpile      │   │ • console bridge      │   │ • console bridge     │
+│ • instrument     │   │ • error capture       │   │   (postMessage)      │
+└──────────────────┘   └───────────────────────┘   └──────────────────────┘
+```
+
+### Refinement: one TypeScript-owning worker
+
+`PROMPT.md` allows transpilation "in the worker or diagnostics worker". The plan puts **all TypeScript work in a single long-lived Compiler worker** (diagnostics, statements, `transpileModule`, and debugger instrumentation). The Execution worker receives plain JavaScript only.
+
+Why: `typescript` is several MB. Loading it once keeps cold runs fast, keeps the execution worker cheap to create and destroy on every Run/Stop, and means terminating a runaway script never costs a TS reload. The Compiler worker is still off the main thread, so the UI never blocks.
+
+## 2. Module boundaries
+
+| Module | Owns | Must not |
+| :--- | :--- | :--- |
+| `src/app/` | `App`, `AppLayout`, `appStore`, `commands` registry, keybindings | contain feature logic |
+| `src/components/*` | rendering, local UI state (open menus, drag state) | call `indexedDB`, `postMessage` to workers, or `typescript` |
+| `src/services/files/` | projects, folders, files, autosave, IndexedDB schema/migrations | know about React |
+| `src/services/diagnostics/` | `DiagnosticService` (main-thread client), `compiler.worker.ts`, `ASTAnalyzer`, `StatementAnalyzer`, `DiagnosticFingerprint` | run TS on the main thread |
+| `src/services/timeline/` | diffing diagnostic snapshots into timeline events, persistence | parse code |
+| `src/services/execution/` | `ExecutionService`, `execution.worker.ts`, `moduleResolver`, `consoleBridge`, value serializer | import `typescript` |
+| `src/services/debugger/` | `DebuggerService`, `BreakpointManager`, `InstrumentationService` (worker-side transformer), `TracePlayer` | invent frames or values |
+| `src/services/preview/` | building the preview `srcdoc`, refresh/debounce, console forwarding | share origin with the app |
+| `src/services/export/` | `JavaScriptExporter`, `UserscriptExporter` (+ metadata parser), `ProjectExporter` (JSZip) | reformat source |
+| `src/hooks/` | `useVisualViewport`, `useGestureLock`, `useMediaQuery`, `useStoreSelector` | hold business rules |
+| `src/types/` | domain types (`Project`, `FileNode`, `Diagnostic`, `TraceFrame`, …) and `protocol/*` message unions | import runtime code |
+
+Dependency direction: `components → app (store, commands) → services → types`. Services never import components. Workers import only `types` and their own module's pure helpers.
+
+## 3. State
+
+- **AppStore**: one typed store split into slices (`workspace`, `editor`, `layout`, `execution`, `diagnostics`, `debugger`, `timeline`, `settings`). Exposed through `useStoreSelector(selector)`; updates go through slice actions, which services call.
+- **Editor state**: one CodeMirror `EditorState` per open tab, held in an `EditorStateCache` outside React (keyed by file ID). Switching tabs swaps state on a single `EditorView`, preserving content, selection, scroll and history.
+- **Layout and settings**: persisted in IndexedDB (`settings` store); a tiny `localStorage` mirror of layout lets the first paint avoid a flash before IndexedDB answers.
+
+## 4. Persistence (IndexedDB `jspro`, v1)
+
+| Store | Key | Notes |
+| :--- | :--- | :--- |
+| `projects` | `id` | name, entry file, timestamps, project settings |
+| `files` | `id`, index `projectId` | path, kind (`file`/`folder`), content, parentId |
+| `editorState` | `fileId` | selection, scroll (history is session-only) |
+| `timeline` | `id`, index `projectId,timestamp` | `DiagnosticTimelineEvent` |
+| `breakpoints` | `fileId` | line list |
+| `settings` | `"app"` | app-wide settings |
+
+All writes go through `IndexedDBService`, which returns typed results and surfaces errors (quota, blocked upgrade, private mode) to a toast/notification slice. Autosave is debounced per file; dirty state is tracked separately from saved state so nothing is silently dropped.
+
+## 5. Execution pipeline
+
+1. `ExecutionService.run(entryFileId)` snapshots the project's files.
+2. The Compiler worker transpiles every reachable `.ts/.tsx/.jsx/.js/.mjs` with `transpileModule` (target ES2022, ES modules). JSX/TSX uses the classic transform (`React.createElement`, overridable with a `/** @jsx h */` pragma); since there is no bundled React at runtime, the user supplies the factory, for example by importing React from a CDN URL. It also returns each file's relative import specifiers.
+3. A fresh Execution worker receives the JS map, resolves `./` and `../` specifiers against virtual paths, and builds Blob URLs **leaf-first** (topological order), rewriting specifiers to Blob URLs, then `import()`s the entry.
+4. `consoleBridge` patches `console.*` and serializes values into a structured, depth/size-limited tree (handles cycles, Maps, Sets, Errors, class instances, functions as summaries).
+5. Lifecycle: `Idle → Starting → Running → Completed | Failed`, `Stopping` on user stop. Stop = `worker.terminate()`, then the service revokes all Blob URLs it issued.
+
+Known limits (documented in README): bare npm specifiers unsupported offline (absolute `https://` URL imports work if the network allows); **circular relative imports are not supported** by the Blob strategy; workers have no DOM; infinite loops are stopped only by Stop (the debugger path has a step cap); a worker is not a security sandbox and can make network requests.
+
+## 6. Preview pipeline
+
+The preview iframe is sandboxed **without** `allow-same-origin`, so it has an opaque origin and cannot load Blob URLs created by the app. `PreviewService` therefore builds a self-contained `srcdoc`:
+
+- Linked project CSS (`<link href="styles.css">`) is inlined as `<style>`.
+- Project scripts are transpiled by the Compiler worker and delivered through an **import map whose entries are `data:` URLs**, so relative imports between project files work inside the opaque origin.
+- A small injected bridge forwards `console.*` and errors to the parent via `postMessage`, tagged with a per-render token that the parent checks.
+
+This is the highest technical risk in the plan, so Phase 4 starts with a spike (task P4-01) on iOS Safari/WebKit and Chromium before committing to it. Fallback: bundle preview scripts into a single inline module.
+
+## 7. Diagnostics and statements
+
+- The Compiler worker keeps a `LanguageService` over an in-memory virtual file system of the project, with lib `.d.ts` files (ES2022 + DOM) loaded lazily as raw assets and cached.
+- Results: syntactic diagnostics (`source: "parser"`), semantic (`"compiler"`/`"semantic"`), and AST heuristics (unused locals, unreachable code, empty blocks: `"heuristic"`). JS files are checked with `checkJs` so undefined identifiers are reported.
+- Requests are debounced on the main thread (setting) and versioned; stale responses are dropped.
+- Statement analysis walks the AST and emits statements (not lines) with exact ranges and a classification (`Parsed Successfully`, `Contains Syntax Error`, `Contains Warning`, `Cannot Confidently Classify`).
+- `DiagnosticFingerprint` = hash of category + code + file ID + normalized message + normalized source text of the enclosing node + coarse location bucket. Line numbers alone never decide identity.
+
+## 8. Record-and-replay debugger
+
+No `SharedArrayBuffer` (GitHub Pages cannot send COOP/COEP), so no live pausing.
+
+1. The Compiler worker applies a TypeScript **custom transformer** before emit that inserts `__jspro.step(fileId, start, end, () => ({ ...locals }))` before each statement and `__jspro.enter/exit` around function bodies. Locals are taken from AST scope analysis; each read is wrapped to tolerate TDZ.
+2. The trace runtime runs in a fresh Execution worker, records frames (location, call-stack depth and frames, serialized locals), and throws a sentinel when the step cap (setting, default 10,000) is hit.
+3. The trace (or partial trace + exception) goes to `DebuggerService`; `TracePlayer` implements Step Forward/Back, Over/Into/Out (by recorded depth), and jump to next/previous breakpoint hit.
+
+Documented limits: async callbacks and generators are recorded in the order they actually ran, so call depth across `await` reflects real execution, not source nesting; closures capture only variables declared in the instrumented scope chain; functions, DOM-like objects and very large values are summarized.
+
+## 9. Command registry
+
+`commands.ts` exports a typed registry: `{ id, title, category, shortcut?, when?(state), run(ctx) }`. Desktop menu bar, mobile action drawer, toolbars, Quick-Symbol Toolbar actions, and keybindings are all generated from it. A command whose `when` is false renders disabled, never hidden-but-broken.
+
+## 10. Build and deploy
+
+- Vite `base: "/JSPro/"` (repo name, case-sensitive) for `vite build` and `vite preview`; the dev server uses `/`. Playwright runs against the built site under `/JSPro/`.
+- Workers via `new Worker(new URL("./x.worker.ts", import.meta.url), { type: "module" })` so Vite bundles them with hashed paths under the base.
+- Single-page app, no client routing, so refreshes never 404.
+- `deploy.yml`: checkout → setup Node (LTS) → `npm ci` → `tsc --noEmit` → Vitest → Playwright (Chromium + WebKit, desktop + mobile profiles) → `vite build` → `actions/upload-pages-artifact` → `actions/deploy-pages`. Deploy only on `main` and only if every step passes. Repository Settings → Pages must be set to "GitHub Actions" (one-time manual step).
+
+## 11. Decisions made in this proposal
+
+| # | Decision | Alternative rejected |
+| :--- | :--- | :--- |
+| D1 | Single Compiler worker owns all TypeScript work | Load TS in both workers (slower runs, double memory) |
+| D2 | Custom store over `useSyncExternalStore` | Zustand/Redux (extra dependency) |
+| D3 | Thin promise wrapper over raw IndexedDB; `fake-indexeddb` in tests | `idb` / Dexie |
+| D4 | Preview via `srcdoc` + data-URL import map (spike first) | Blob URLs (blocked by opaque origin) or `allow-same-origin` (unsafe) |
+| D5 | Debugger instrumentation as a TS transformer in the Compiler worker | Babel (extra multi-MB dependency) |
+| D6 | One `EditorView`, per-tab `EditorState` cache | One view per tab (memory, mobile perf) |
+| D7 | CSS Modules + CSS custom properties for theme tokens | CSS-in-JS / Tailwind |
+| D8 | Pin `typescript` to 6.0.x for the in-browser Compiler API | TypeScript 7.x: the native (Go) compiler ships no JS `transpileModule`/`LanguageService` that can run in a Web Worker |

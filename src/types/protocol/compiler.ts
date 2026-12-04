@@ -1,0 +1,64 @@
+import type { Diagnostic, StatementInfo } from "../diagnostics";
+import type { ProtocolError, ProtocolMessage, VirtualFile } from "./common";
+
+/**
+ * Main thread <-> Compiler worker. The Compiler worker is long-lived and the
+ * only context that loads `typescript`.
+ */
+
+export interface SyncFilesRequest extends ProtocolMessage<"syncFiles"> {
+  /** Full replacement of the worker's virtual file system for the project. */
+  files: VirtualFile[];
+  /** Monotonic version; responses for older versions are discarded. */
+  version: number;
+}
+
+export interface AnalyzeRequest extends ProtocolMessage<"analyze"> {
+  version: number;
+  fileIds: string[];
+  includeStatements: boolean;
+}
+
+export interface TranspileRequest extends ProtocolMessage<"transpile"> {
+  files: VirtualFile[];
+  entryPath: string;
+  /** When true, apply debugger instrumentation before emit. */
+  instrument: boolean;
+}
+
+export interface FormatRequest extends ProtocolMessage<"format"> {
+  file: VirtualFile;
+  tabSize: number;
+}
+
+export type CompilerRequest = SyncFilesRequest | AnalyzeRequest | TranspileRequest | FormatRequest;
+
+export interface AnalyzeResult extends ProtocolMessage<"analyzeResult"> {
+  version: number;
+  diagnostics: Diagnostic[];
+  statements: StatementInfo[];
+  durationMs: number;
+}
+
+export interface TranspiledModule {
+  path: string;
+  code: string;
+  /** Relative specifiers exactly as written in the source, e.g. "./utils". */
+  relativeImports: string[];
+  sourceMap?: string;
+}
+
+export interface TranspileResult extends ProtocolMessage<"transpileResult"> {
+  modules: TranspiledModule[];
+  diagnostics: Diagnostic[];
+}
+
+export interface FormatResult extends ProtocolMessage<"formatResult"> {
+  content: string;
+}
+
+export interface CompilerFailure extends ProtocolMessage<"compilerError"> {
+  error: ProtocolError;
+}
+
+export type CompilerResponse = AnalyzeResult | TranspileResult | FormatResult | CompilerFailure;
