@@ -88,3 +88,28 @@ test.describe("editor", () => {
     expect(box!.height).toBeGreaterThanOrEqual(44);
   });
 });
+
+test.describe("edit commands", () => {
+  test("Find is reachable by tap from the menu and finds text", async ({ page }, testInfo) => {
+    if (isMobile(testInfo.project.name)) {
+      await page.getByRole("button", { name: "More" }).click();
+      await page.getByRole("button", { name: "Find", exact: true }).click();
+    } else {
+      await page.getByRole("menuitem", { name: "Edit" }).click();
+      await page.getByRole("menuitem", { name: /^Find(?! and)/ }).click();
+    }
+    const field = page.locator(".cm-panel.cm-search input[name=search]");
+    await expect(field).toBeVisible();
+    await expect(field).toBeFocused();
+    await field.pressSequentially("Scratch");
+    await expect(page.locator(".cm-searchMatch").first()).toBeVisible();
+  });
+
+  test("Undo works from the keyboard", async ({ page }, testInfo) => {
+    const m = mod(testInfo.project.name);
+    await content(page).click();
+    await page.keyboard.type("zz");
+    await page.keyboard.press(`${m}+z`);
+    await expect(content(page)).not.toContainText("zz");
+  });
+});

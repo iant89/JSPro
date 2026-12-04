@@ -19,7 +19,8 @@ export function Drawer({ side, label, onClose, children }: DrawerProps) {
 
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    panelRef.current?.focus({ preventScroll: true });
+    const panel = panelRef.current;
+    panel?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -29,7 +30,10 @@ export function Drawer({ side, label, onClose, children }: DrawerProps) {
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
-      if (opener !== null && opener.isConnected) opener.focus({ preventScroll: true });
+      // Do not steal focus back if a command run from the drawer already moved it elsewhere.
+      const active = document.activeElement;
+      const focusMoved = active !== null && active !== document.body && active !== panel && !panel?.contains(active);
+      if (!focusMoved && opener !== null && opener.isConnected) opener.focus({ preventScroll: true });
     };
   }, []);
 

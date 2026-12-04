@@ -1,3 +1,4 @@
+import { registerEditCommands } from "./editCommands";
 import type { AppStore } from "./appStore";
 import type { BottomDockTab } from "../types/settings";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
@@ -119,6 +120,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
       run: ({ store }) => layoutActions.showDockTab(store, tab),
     });
   }
+  registerEditCommands(registry);
   registry.register({
     id: "help.about",
     title: "About JSPro",
