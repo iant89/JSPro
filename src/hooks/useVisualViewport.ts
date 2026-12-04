@@ -1,0 +1,66 @@
+import { useEffect, useLayoutEffect, useState } from "react";
+
+export interface ViewportMetrics {
+  width: number;
+  /** Height of the area actually visible (shrinks when the virtual keyboard opens). */
+  height: number;
+  /** How far the visual viewport is scrolled down inside the layout viewport. */
+  offsetTop: number;
+  /** Estimated height covered by the virtual keyboard (0 when closed or unknown). */
+  keyboardInset: number;
+}
+
+export function readViewport(win: Window = window): ViewportMetrics {
+  const vv = win.visualViewport;
+  if (vv === null || vv === undefined) {
+    return { width: win.innerWidth, height: win.innerHeight, offsetTop: 0, keyboardInset: 0 };
+  }
+  return {
+    width: vv.width,
+    height: vv.height,
+    offsetTop: vv.offsetTop,
+    keyboardInset: Math.max(0, Math.round(win.innerHeight - vv.height - vv.offsetTop)),
+  };
+}
+
+function sameMetrics(a: ViewportMetrics, b: ViewportMetrics): boolean {
+  return a.width === b.width && a.height === b.height && a.offsetTop === b.offsetTop && a.keyboardInset === b.keyboardInset;
+}
+
+/**
+ * Tracks `window.visualViewport` (falling back to `innerHeight`) and publishes
+ * `--app-height` and `--app-offset-top` on the document element so the layout
+ * always matches the visible area and the top bar stays on screen when the
+ * virtual keyboard opens. Listeners are removed on unmount.
+ */
+export function useVisualViewport(): ViewportMetrics {
+  const [metrics, setMetrics] = useState<ViewportMetrics>(() => readViewport());
+
+  useEffect(() => {
+    const update = () => {
+      const next = readViewport();
+      setMetrics((prev) => (sameMetrics(prev, next) ? prev : next));
+    };
+    const vv = window.visualViewport ?? null;
+    window.addEventListener("resize", update);
+    window.addEventListener("orientationchange", update);
+    vv?.addEventListener("resize", update);
+    vv?.addEventListener("scroll", update);
+    update();
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("orientationchange", update);
+      vv?.removeEventListener("resize", update);
+      vv?.removeEventListener("scroll", update);
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--app-height", `${metrics.height}px`);
+    root.style.setProperty("--app-offset-top", `${metrics.offsetTop}px`);
+    root.style.setProperty("--keyboard-inset", `${metrics.keyboardInset}px`);
+  }, [metrics]);
+
+  return metrics;
+}

@@ -4,7 +4,7 @@ Source of truth for requirements: `PROMPT.md`. Design: `docs/ARCHITECTURE.md`. U
 
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked · `[?]` needs decision
 
-Agents: **FE** frontend-editor-developer (`sonnet`) · **DX** diagnostics-engineer (`sonnet`) · **EX** execution-debugger-engineer (`sonnet`) · **TD** testing-deployment-engineer (`sonnet`) · **QF** quick-fix-engineer (`haiku`) · **OR** orchestrator (`opus`)
+Agents: **FE** frontend-editor-developer · **DX** diagnostics-engineer · **EX** execution-debugger-engineer · **TD** testing-deployment-engineer (all Sonnet 5.5) · **QF** quick-fix-engineer (Haiku 5.5) · **OR** orchestrator (Opus 5.5). `sonnet`/`haiku`/`opus` below mean these pinned 5.5 models (see CLAUDE.md).
 
 Each task line: **ID — title** · deps · agent/model · *acceptance* · *tests*
 
@@ -23,18 +23,18 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P1-04 — Shared domain types and protocol unions** · P1-01 · OR/opus · *`src/types/*` and `src/types/protocol/{compiler,execution,preview}.ts` per ARCHITECTURE; no `any`* · *typecheck*
 - [x] **P1-05 — AppStore + command registry skeleton** · P1-04 · OR/opus · *typed slices, `useStoreSelector`, registry with `id/title/shortcut/when/run`* · *unit tests for store and registry*
 - [x] **P1-06 — Anti-zoom foundation** · P1-01 · FE/sonnet · *viewport meta exact; global `touch-action`; 16px input floor CSS; safe-area vars; graphite theme tokens* · *E2E: meta + computed styles on mobile*
-- [~] **P1-07 — GitHub Actions CI + Pages deploy** · P1-02, P1-03 · TD/sonnet · *`deploy.yml` runs typecheck → Vitest → Playwright → build → deploy on `main` only* · *workflow green on PR; deploy verified after merge*
+- [x] **P1-07 — GitHub Actions CI + Pages deploy** · P1-02, P1-03 · TD/sonnet · *`deploy.yml` runs typecheck → Vitest → Playwright → build → deploy on `main` only* · *workflow green on PR; deploy verified after merge*
 
 ## Phase 2 — Mobile-first shell and settings
 
-- [ ] **P2-01 — `100dvh` AppLayout + `useVisualViewport`** · P1-06 · FE/sonnet · *no outer page scroll; panels scroll internally; keyboard does not push top bar away* · *E2E mobile scroll + RTL*
-- [ ] **P2-02 — TopBar, desktop menu bar, mobile action drawer from registry** · P1-05, P2-01 · FE/sonnet · *all items come from commands; disabled when `when` false* · *RTL: menu items dispatch commands*
-- [ ] **P2-03 — Explorer shell (slide-over mobile, sidebar desktop)** · P2-01 · FE/sonnet · *open/close/resize; state persisted* · *E2E open/close/persist on mobile + desktop*
-- [ ] **P2-04 — Right-side Preview Panel shell** · P2-01 · FE/sonnet · *collapsible with `PREVIEW` handle (desktop) / header toggle (mobile); width + state persisted* · *E2E*
-- [ ] **P2-05 — Bottom Dock shell with 5 tabs + drag resize** · P2-01 · FE/sonnet · *title bar visible when collapsed; touch + mouse resize; height persisted; badge slot* · *RTL + E2E resize*
-- [ ] **P2-06 — SettingsService + Settings drawer** · P1-05 · FE/sonnet · *only settings with implemented effect are shown; persisted; font-size clamp ≥16px on mobile with warning* · *unit + RTL*
-- [ ] **P2-07 — `useGestureLock` wired to setting (default ON)** · P2-06 · FE/sonnet · *toggle adds/removes `gesturestart` listener live* · *E2E toggle on WebKit*
-- [ ] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL*
+- [x] **P2-01 — `100dvh` AppLayout + `useVisualViewport`** · P1-06 · FE/sonnet · *no outer page scroll; panels scroll internally; keyboard does not push top bar away* · *E2E mobile scroll + RTL*
+- [x] **P2-02 — TopBar, desktop menu bar, mobile action drawer from registry** · P1-05, P2-01 · FE/sonnet · *all items come from commands; disabled when `when` false* · *RTL: menu items dispatch commands*
+- [x] **P2-03 — Explorer shell (slide-over mobile, sidebar desktop)** · P2-01 · FE/sonnet · *open/close/resize; state persisted* · *E2E open/close/persist on mobile + desktop*
+- [x] **P2-04 — Right-side Preview Panel shell** · P2-01 · FE/sonnet · *collapsible with `PREVIEW` handle (desktop) / header toggle (mobile); width + state persisted* · *E2E*
+- [x] **P2-05 — Bottom Dock shell with 5 tabs + drag resize** · P2-01 · FE/sonnet · *title bar visible when collapsed; touch + mouse resize; height persisted; badge slot* · *RTL + E2E resize*
+- [x] **P2-06 — SettingsService + Settings drawer** · P1-05 · FE/sonnet · *only settings with implemented effect are shown; persisted; font-size clamp ≥16px on mobile with warning* · *unit + RTL*
+- [x] **P2-07 — `useGestureLock` wired to setting (default ON)** · P2-06 · FE/sonnet · *toggle adds/removes `gesturestart` listener live* · *E2E toggle on WebKit*
+- [x] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL*
 
 ## Phase 3 — Editor and file management
 
@@ -94,4 +94,4 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 
 - [x] **D-A** — Refinements in `docs/ARCHITECTURE.md` §11 approved 2026-12-04.
 - [x] **D-C** — `typescript` pinned to 6.0.x (last JS compiler release; 7.x is the native Go port with no in-browser Compiler API). See ARCHITECTURE D8.
-- [?] **D-B** — GitHub Pages: set repository Settings → Pages → Source to "GitHub Actions" before P1-07 merges (manual, one-time). P1-07 stays `[~]` until the first deploy from `main` is verified.
+- [x] **D-B** — GitHub Pages: set repository Settings → Pages → Source to "GitHub Actions" before P1-07 merges (manual, one-time). First deploy from `main` succeeded 2026-12-04.

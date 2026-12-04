@@ -64,4 +64,31 @@ describe("CommandRegistry", () => {
     expect(after.layout.dockOpen).toBe(!before.dockOpen);
     expect(after.ui.settingsOpen).toBe(true);
   });
+
+  it("dock tab commands reveal the tab and expand a collapsed dock", async () => {
+    const { store, registry } = setup();
+    registerCoreCommands(registry);
+    store.setState((s) => ({ ...s, layout: { ...s.layout, dockOpen: false } }));
+    const expected = {
+      "view.showConsole": "console",
+      "view.showProblems": "problems",
+      "view.showStatements": "statements",
+      "view.showDebugger": "debugger",
+      "view.showTimeline": "timeline",
+    } as const;
+    for (const [id, tab] of Object.entries(expected)) {
+      store.setState((s) => ({ ...s, layout: { ...s.layout, dockOpen: false } }));
+      await registry.execute(id);
+      expect(store.getState().layout).toMatchObject({ dockOpen: true, dockTab: tab });
+    }
+  });
+
+  it("help.about opens the About dialog state", async () => {
+    const { store, registry } = setup();
+    registerCoreCommands(registry);
+    expect(registry.list("Help").map((c) => c.id)).toEqual(["help.about"]);
+    await registry.execute("help.about");
+    expect(store.getState().ui.aboutOpen).toBe(true);
+  });
 });
+

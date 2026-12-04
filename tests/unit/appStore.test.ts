@@ -42,3 +42,82 @@ describe("appStore", () => {
     expect(store.getState()).toBe(before);
   });
 });
+
+describe("mobile slide-over exclusion", () => {
+  function mobileStore() {
+    const store = createAppStore();
+    uiActions.setMobileLayout(store, true);
+    return store;
+  }
+
+  it("opening one slide-over closes the others on mobile", () => {
+    const store = mobileStore();
+    layoutActions.toggleExplorer(store);
+    expect(store.getState().layout.explorerOpen).toBe(true);
+    layoutActions.togglePreview(store);
+    expect(store.getState().layout).toMatchObject({ explorerOpen: false, previewOpen: true });
+    uiActions.setMobileMenuOpen(store, true);
+    expect(store.getState().layout).toMatchObject({ explorerOpen: false, previewOpen: false });
+    expect(store.getState().ui.mobileMenuOpen).toBe(true);
+    layoutActions.toggleExplorer(store);
+    expect(store.getState().ui.mobileMenuOpen).toBe(false);
+    expect(store.getState().layout.explorerOpen).toBe(true);
+  });
+
+  it("closing does not open anything else", () => {
+    const store = mobileStore();
+    layoutActions.toggleExplorer(store);
+    layoutActions.toggleExplorer(store);
+    expect(store.getState().layout).toMatchObject({ explorerOpen: false, previewOpen: false });
+  });
+
+  it("panels are independent on the desktop layout", () => {
+    const store = createAppStore();
+    layoutActions.toggleExplorer(store);
+    layoutActions.togglePreview(store);
+    expect(store.getState().layout).toMatchObject({ explorerOpen: true, previewOpen: true });
+  });
+
+  it("entering mobile closes drawers; leaving it closes the menu", () => {
+    const store = createAppStore();
+    layoutActions.patch(store, { explorerOpen: true, previewOpen: true });
+    uiActions.setMobileLayout(store, true);
+    expect(store.getState().layout).toMatchObject({ explorerOpen: false, previewOpen: false });
+    uiActions.setMobileMenuOpen(store, true);
+    uiActions.setMobileLayout(store, false);
+    expect(store.getState().ui.mobileMenuOpen).toBe(false);
+  });
+
+  it("about dialog state toggles", () => {
+    const store = createAppStore();
+    uiActions.setAboutOpen(store, true);
+    expect(store.getState().ui.aboutOpen).toBe(true);
+  });
+});
+
+describe("settings slide-over exclusivity (mobile)", () => {
+  it("opening settings closes the explorer, preview and menu; opening them closes settings", () => {
+    const store = createAppStore();
+    uiActions.setMobileLayout(store, true);
+    uiActions.setMobileMenuOpen(store, true);
+    layoutActions.setExplorerOpen(store, true);
+    expect(store.getState().ui.mobileMenuOpen).toBe(false);
+    uiActions.setSettingsOpen(store, true);
+    expect(store.getState().ui.settingsOpen).toBe(true);
+    expect(store.getState().layout.explorerOpen).toBe(false);
+    layoutActions.setPreviewOpen(store, true);
+    expect(store.getState().ui.settingsOpen).toBe(false);
+    uiActions.setSettingsOpen(store, true);
+    uiActions.setMobileMenuOpen(store, true);
+    expect(store.getState().ui.settingsOpen).toBe(false);
+    expect(store.getState().layout.previewOpen).toBe(false);
+  });
+
+  it("does not enforce exclusivity on desktop", () => {
+    const store = createAppStore();
+    layoutActions.setExplorerOpen(store, true);
+    uiActions.setSettingsOpen(store, true);
+    expect(store.getState().layout.explorerOpen).toBe(true);
+    expect(store.getState().ui.settingsOpen).toBe(true);
+  });
+});

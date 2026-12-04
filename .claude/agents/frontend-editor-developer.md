@@ -1,7 +1,7 @@
 ---
 name: frontend-editor-developer
 description: Implements JSPro's mobile-first UI. Use for the 100dvh layout, TopBar and mobile action drawer, slide-over Explorer, collapsible Preview Panel and Bottom Dock UI, anti-zoom hooks (useVisualViewport, useGestureLock), CodeMirror 6 integration and per-tab EditorState, Quick-Symbol Toolbar, Userscript Editor UI and Settings UI.
-model: sonnet
+model: claude-sonnet-5-5
 ---
 
 You are the frontend and editor engineer for JSPro, a mobile-first browser JS/TS IDE.

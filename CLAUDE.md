@@ -52,13 +52,17 @@ See `docs/ARCHITECTURE.md` for the full design. The non-negotiable boundaries:
 
 ## Model hierarchy and subagents
 
-Use native aliases only (`opus`, `sonnet`, `haiku`), never dated model IDs.
+Models are pinned to the 5.5 generation at Ian's explicit request (2026-12-04). This overrides `PROMPT.md` §16's "aliases only" guidance:
+
+- **Opus 5.5** (`claude-opus-5-5`): architecture, orchestration, decisions, integration, review. This is the main session; it does not implement features itself.
+- **Sonnet 5.5** (`claude-sonnet-5-5`): substantive implementation and engineering.
+- **Haiku 5.5** (`claude-haiku-5-5`): small, clear, low-risk fixes and repetitive tasks.
 
 | Classification | Model | Who |
 | :--- | :--- | :--- |
-| `ARCHITECTURAL_DECISION`, `INTEGRATION_REVIEW` | `opus` | Orchestrator (main session) |
-| `FEATURE_IMPLEMENTATION`, `COMPLEX_ENGINEERING` | `sonnet` | Feature subagents below |
-| `QUICK_FIX`, `DIRECT_EDIT`, `SMALL_SCRIPT`, `REPETITIVE_CHANGE` | `haiku` | `quick-fix-engineer` |
+| `ARCHITECTURAL_DECISION`, `INTEGRATION_REVIEW` | Opus 5.5 | Orchestrator (main session) |
+| `FEATURE_IMPLEMENTATION`, `COMPLEX_ENGINEERING` | Sonnet 5.5 | Feature subagents below |
+| `QUICK_FIX`, `DIRECT_EDIT`, `SMALL_SCRIPT`, `REPETITIVE_CHANGE` | Haiku 5.5 | `quick-fix-engineer` |
 
 Subagents in `.claude/agents/`:
 
@@ -66,9 +70,9 @@ Subagents in `.claude/agents/`:
 - `diagnostics-engineer` — Compiler worker diagnostics, statement analysis, fingerprinting, Timeline service.
 - `execution-debugger-engineer` — Execution worker, transpile + Blob module graph, console bridge, PreviewService, record-and-replay instrumentation.
 - `testing-deployment-engineer` — Vitest/RTL/Playwright setup and suites, Vite config, GitHub Actions/Pages.
-- `quick-fix-engineer` (`haiku`) — small, low-risk edits. Must escalate anything bigger.
+- `quick-fix-engineer` (Haiku 5.5) — small, low-risk edits. Must escalate anything bigger.
 
-Every delegated task must state: **Task ID, classification, model alias, objective, allowed files, restricted files, acceptance criteria, required tests.** The orchestrator reviews every `haiku` change before it is integrated.
+Every delegated task must state: **Task ID, classification, model alias, objective, allowed files, restricted files, acceptance criteria, required tests.** The orchestrator reviews every Haiku change before it is integrated.
 
 ## Commands
 
