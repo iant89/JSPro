@@ -71,7 +71,7 @@ Dependency direction: `components → app (store, commands) → services → typ
 | `breakpoints` | `fileId` | line list |
 | `settings` | `"app"` | app-wide settings |
 
-All writes go through `IndexedDBService`, which returns typed results and surfaces errors (quota, blocked upgrade, private mode) to a toast/notification slice. Autosave is debounced per file; dirty state is tracked separately from saved state so nothing is silently dropped.
+All writes go through `IndexedDBService`. Failures reject with a typed `IndexedDBError` (`quota-exceeded`, `blocked`, `unavailable`, `version-mismatch`, `aborted`, `unknown`) and are also reported once through `onError`, which the app wires to a toast/notification slice; callers should not show their own toast for the same error, and fire-and-forget callers (autosave) must still catch. Autosave is debounced per file; dirty state is tracked separately from saved state so nothing is silently dropped.
 
 ## 5. Execution pipeline
 
