@@ -1,9 +1,10 @@
-import { screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TopBar } from "../../src/components/TopBar/TopBar";
 import { MobileMenuDrawer } from "../../src/components/TopBar/MobileMenuDrawer";
-import { renderWithServices } from "./testUtils";
+import { AppServicesProvider } from "../../src/app/StoreContext";
+import { createServices, renderWithServices } from "./testUtils";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -51,9 +52,15 @@ describe("TopBar (desktop)", () => {
 
   it("renders disabled items when the command is disabled and does not run them", async () => {
     const user = userEvent.setup();
-    const { store, commands } = renderWithServices(<TopBar mobile={false} />);
+    const services = createServices();
+    const { store, commands } = services;
     const run = vi.fn();
     commands.register({ id: "edit.test", title: "Disabled Thing", category: "Edit", when: () => false, run });
+    render(
+      <AppServicesProvider value={services}>
+        <TopBar mobile={false} />
+      </AppServicesProvider>,
+    );
     await user.click(screen.getByRole("menuitem", { name: "Edit" }));
     const item = screen.getByRole("menuitem", { name: "Disabled Thing" });
     expect(item).toBeDisabled();

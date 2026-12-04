@@ -1,0 +1,140 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const isMobile = (projectName: string) => projectName.startsWith("mobile-");
+
+async function noDocumentScroll(page: Page) {
+  const result = await page.evaluate(() => {
+    window.scrollTo(0, 400);
+    const de = document.documentElement;
+    return {
+      scrollY: window.scrollY,
+      overflowY: de.scrollHeight - de.clientHeight,
+      overflowX: de.scrollWidth - de.clientWidth,
+    };
+  });
+  expect(result.scrollY).toBe(0);
+  expect(result.overflowY).toBeLessThanOrEqual(0);
+  expect(result.overflowX).toBeLessThanOrEqual(0);
+}
+
+test.describe("layout shell", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("./");
+    await expect(page.getByRole("heading", { name: "JSPro" })).toBeVisible();
+  });
+
+  test("document does not scroll and fills the app height", async ({ page }) => {
+    await noDocumentScroll(page);
+    const fits = await page.evaluate(() => {
+      const shell = document.querySelector<HTMLElement>("[data-layout]");
+      return shell !== null && shell.getBoundingClientRect().bottom <= window.innerHeight + 1;
+    });
+    expect(fits).toBe(true);
+  });
+
+  test("shows the honest placeholders and no fake controls", async ({ page }) => {
+    await expect(page.getByText("Editor arrives in Phase 3")).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(run|stop)\b/i })).toHaveCount(0);
+    await expect(page.getByText("Ready")).toBeVisible();
+  });
+
+  test("bottom dock collapses and expands, keeping the tab bar", async ({ page }) => {
+    const tablist = page.getByRole("tablist", { name: "Bottom dock tabs" });
+    await expect(tablist).toBeVisible();
+    await expect(page.getByRole("tabpanel")).toBeVisible();
+    await page.getByRole("button", { name: "Collapse bottom dock" }).click();
+    await expect(page.getByRole("tabpanel")).toHaveCount(0);
+    await expect(tablist).toBeVisible();
+    await page.getByRole("tab", { name: "Problems" }).click();
+    await expect(page.getByRole("tab", { name: "Problems" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("tabpanel")).toBeVisible();
+    await page.getByRole("button", { name: "Collapse bottom dock" }).click();
+    await page.getByRole("button", { name: "Expand bottom dock" }).click();
+    await expect(page.getByRole("tabpanel")).toBeVisible();
+  });
+
+  test("touch targets are at least 44x44 on mobile", async ({ page }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), "44px floor is a mobile requirement");
+    const small = await page.evaluate(() => {
+      const els = document.querySelectorAll<HTMLElement>(
+        'button, [role=tab], [role=separator], a, input, select, textarea',
+      );
+      const bad: string[] = [];
+      for (const el of els) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        if (r.width < 43.5 || r.height < 43.5) {
+          bad.push(`${el.tagName} ${el.getAttribute("aria-label") ?? el.textContent ?? ""} ${r.width}x${r.height}`);
+        }
+      }
+      return bad;
+    });
+    expect(small).toEqual([]);
+  });
+
+  test("mobile: explorer, preview and menu slide-overs open and close", async ({ page }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), "slide-overs are the mobile layout");
+    const explorer = page.getByRole("dialog", { name: "Explorer" });
+    await page.getByRole("button", { name: "Toggle Explorer" }).click();
+    await expect(explorer).toBeVisible();
+    await expect(explorer.getByText("No project open. File management arrives in Phase 3.")).toBeVisible();
+    await page.getByTestId("drawer-scrim").click({ position: { x: 360, y: 300 } });
+    await expect(explorer).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Toggle Explorer" }).click();
+    await expect(explorer).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(explorer).toHaveCount(0);
+
+    const preview = page.getByRole("dialog", { name: "Preview" });
+    await page.getByRole("button", { name: "Toggle Preview Panel" }).click();
+    await expect(preview).toBeVisible();
+    await expect(preview.getByText("Live preview arrives in Phase 4.")).toBeVisible();
+    await preview.getByRole("button", { name: "Close Preview" }).click();
+    await expect(preview).toHaveCount(0);
+
+    // The open drawer's scrim covers the top bar, so the menu opens from the idle shell.
+    await page.getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+    await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: /About JSPro/ }).click();
+    await expect(page.getByRole("dialog", { name: /About/ })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog", { name: /About/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "More" }).click();
+    await noDocumentScroll(page);
+    await page.getByRole("button", { name: "Close menu" }).click();
+    await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
+  });
+
+  test("desktop: dock drag-resize persists across reload", async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo.project.name), "desktop pointer drag");
+    const handle = page.getByRole("separator", { name: "Resize bottom dock" });
+    const before = Number(await handle.getAttribute("aria-valuenow"));
+    const box = await handle.boundingBox();
+    if (box === null) throw new Error("no handle box");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y - 80, { steps: 8 });
+    await page.mouse.up();
+    const after = Number(await handle.getAttribute("aria-valuenow"));
+    expect(after).toBeGreaterThan(before + 40);
+    // Persistence is debounced (~300ms).
+    await page.waitForTimeout(600);
+    await page.reload();
+    await expect(page.getByRole("separator", { name: "Resize bottom dock" })).toHaveAttribute(
+      "aria-valuenow",
+      String(after),
+    );
+  });
+
+  test("desktop: explorer toggles and menu opens", async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo.project.name), "desktop menu bar");
+    await page.getByRole("menuitem", { name: "View" }).click();
+    await page.getByRole("menuitem", { name: /Toggle Explorer/ }).click();
+    await expect(page.getByRole("complementary", { name: "Explorer sidebar" })).toBeVisible();
+    await page.keyboard.press("Control+b");
+    await expect(page.getByRole("complementary", { name: "Explorer sidebar" })).toHaveCount(0);
+  });
+});

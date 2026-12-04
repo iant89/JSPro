@@ -1,43 +1,32 @@
+/*
+ * The element itself is the 44px hit area (touch targets); the visible bar is a
+ * 4px gradient stripe. Negative margins keep the layout footprint at 4px.
+ */
 .handle {
   position: relative;
   flex: none;
-  background: var(--color-border);
   /* Dragging must not scroll or pan the page. */
   touch-action: none;
   z-index: 2;
+  --bar: var(--color-border);
 }
 
 .handle:hover,
 .handle:focus-visible {
-  background: var(--color-accent);
+  --bar: var(--color-accent);
 }
 
 .vertical {
-  width: 4px;
+  width: 44px;
+  margin: 0 -20px;
   cursor: col-resize;
+  background: linear-gradient(to right, transparent 20px, var(--bar) 20px, var(--bar) 24px, transparent 24px);
 }
 
 .horizontal {
-  height: 4px;
+  height: 44px;
+  /* Extends upward only, so it never covers the tab bar below it. */
+  margin: -40px 0 0;
   cursor: row-resize;
-}
-
-/* Visual bar is thin; the hit area is 44px so touch can grab it. */
-.handle::before {
-  content: "";
-  position: absolute;
-}
-
-.vertical::before {
-  top: 0;
-  bottom: 0;
-  left: -20px;
-  right: -20px;
-}
-
-.horizontal::before {
-  left: 0;
-  right: 0;
-  top: -28px;
-  bottom: -2px;
+  background: linear-gradient(to bottom, transparent 40px, var(--bar) 40px);
 }
