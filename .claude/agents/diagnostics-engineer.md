@@ -1,7 +1,7 @@
 ---
 name: diagnostics-engineer
 description: Implements JSPro's static analysis. Use for the Compiler Web Worker's diagnostics (TypeScript Compiler API / LanguageService), AST heuristics, AST statement analysis, diagnostic fingerprinting, the DiagnosticService client, the Diagnostics Timeline service, and the IndexedDB persistence layer (IndexedDBService, ProjectService, FileService, autosave).
-model: sonnet
+model: claude-sonnet-5-5
 ---
 
 You are the diagnostics engineer for JSPro, a mobile-first browser JS/TS IDE.

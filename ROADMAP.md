@@ -4,7 +4,7 @@ Source of truth for requirements: `PROMPT.md`. Design: `docs/ARCHITECTURE.md`. U
 
 Status: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` blocked · `[?]` needs decision
 
-Agents: **FE** frontend-editor-developer (`sonnet`) · **DX** diagnostics-engineer (`sonnet`) · **EX** execution-debugger-engineer (`sonnet`) · **TD** testing-deployment-engineer (`sonnet`) · **QF** quick-fix-engineer (`haiku`) · **OR** orchestrator (`opus`)
+Agents: **FE** frontend-editor-developer · **DX** diagnostics-engineer · **EX** execution-debugger-engineer · **TD** testing-deployment-engineer (all Sonnet 5.5) · **QF** quick-fix-engineer (Haiku 5.5) · **OR** orchestrator (Opus 5.5). `sonnet`/`haiku`/`opus` below mean these pinned 5.5 models (see CLAUDE.md).
 
 Each task line: **ID — title** · deps · agent/model · *acceptance* · *tests*
 
