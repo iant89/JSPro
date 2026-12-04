@@ -17,8 +17,7 @@ describe("TopBar (desktop)", () => {
     const names = within(bar)
       .getAllByRole("menuitem")
       .map((el) => el.textContent);
-    expect(names).toEqual(["Edit", "View", "Help"]);
-    expect(screen.queryByRole("menuitem", { name: "File" })).toBeNull();
+    expect(names).toEqual(["File", "Edit", "View", "Help"]);
     expect(screen.queryByRole("menuitem", { name: "Debug" })).toBeNull();
   });
 
@@ -112,7 +111,7 @@ describe("TopBar (mobile)", () => {
     const dialog = screen.getByRole("dialog", { name: "Menu" });
     expect(within(dialog).getByRole("region", { name: "View" })).toBeInTheDocument();
     expect(within(dialog).getByRole("region", { name: "Help" })).toBeInTheDocument();
-    expect(within(dialog).queryByRole("region", { name: "File" })).toBeNull();
+    expect(within(dialog).getByRole("region", { name: "File" })).toBeInTheDocument();
   });
 
   it("executing a drawer item closes the drawer then runs the command", async () => {

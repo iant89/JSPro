@@ -1,4 +1,6 @@
 import { registerEditCommands } from "./editCommands";
+import { registerFileCommands } from "./fileCommands";
+import type { WorkspaceServices } from "../services/files/workspaceServices";
 import type { AppStore } from "./appStore";
 import type { BottomDockTab } from "../types/settings";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
@@ -9,6 +11,8 @@ export type CommandCategory = "File" | "Edit" | "View" | "Debug" | "Help";
 
 export interface CommandContext {
   store: AppStore;
+  /** Projects and files. Absent in tests that only exercise store-level commands. */
+  workspace?: WorkspaceServices;
 }
 
 export interface Command {
@@ -121,6 +125,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
     });
   }
   registerEditCommands(registry);
+  registerFileCommands(registry);
   registry.register({
     id: "help.about",
     title: "About JSPro",
