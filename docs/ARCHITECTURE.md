@@ -48,6 +48,7 @@ Why: `typescript` is several MB. Loading it once keeps cold runs fast, keeps the
 | `src/services/execution/` | `ExecutionService`, `execution.worker.ts`, `moduleResolver`, `consoleBridge`, value serializer | import `typescript` |
 | `src/services/debugger/` | `DebuggerService`, `BreakpointManager`, `InstrumentationService` (worker-side transformer), `TracePlayer` | invent frames or values |
 | `src/services/preview/` | building the preview `srcdoc`, refresh/debounce, console forwarding | share origin with the app |
+| `src/services/import/` | `ImportService` (strict UTF-8 decode, keeps BOM and line endings), `pickFiles` | reformat or normalize source |
 | `src/services/export/` | `JavaScriptExporter`, `UserscriptExporter` (+ metadata parser), `ProjectExporter` (JSZip) | reformat source |
 | `src/hooks/` | `useVisualViewport`, `useGestureLock`, `useMediaQuery`, `useStoreSelector` | hold business rules |
 | `src/types/` | domain types (`Project`, `FileNode`, `Diagnostic`, `TraceFrame`, …) and `protocol/*` message unions | import runtime code |
@@ -56,7 +57,7 @@ Dependency direction: `components → app (store, commands) → services → typ
 
 ## 3. State
 
-- **AppStore**: one typed store split into slices (`workspace`, `editor`, `layout`, `execution`, `diagnostics`, `debugger`, `timeline`, `settings`). Exposed through `useStoreSelector(selector)`; updates go through slice actions, which services call.
+- **AppStore**: one typed store split into slices (`workspace`, `editor`, `explorer`, `notifications`, `layout`, `execution`, `diagnostics`, `debugger`, `timeline`, `settings`). Exposed through `useStoreSelector(selector)`; updates go through slice actions, which services call.
 - **Editor state**: one CodeMirror `EditorState` per open tab, held in an `EditorStateCache` outside React (keyed by file ID). Switching tabs swaps state on a single `EditorView`, preserving content, selection, scroll and history.
 - **Layout and settings**: persisted in IndexedDB (`settings` store); a tiny `localStorage` mirror of layout lets the first paint avoid a flash before IndexedDB answers.
 
@@ -73,7 +74,11 @@ Dependency direction: `components → app (store, commands) → services → typ
 
 All writes go through `IndexedDBService`. Failures reject with a typed `IndexedDBError` (`quota-exceeded`, `blocked`, `unavailable`, `version-mismatch`, `aborted`, `unknown`) and are also reported once through `onError`, which the app wires to a toast/notification slice; callers should not show their own toast for the same error, and fire-and-forget callers (autosave) must still catch. Autosave is debounced per file; dirty state is tracked separately from saved state so nothing is silently dropped.
 
-**FileService (`src/services/files/`)** keeps a synchronous in-memory cache in front of IndexedDB and implements the editor's `DocumentSource`, so editor reads never wait on IndexedDB. Edits mark files dirty; `save`/`saveDirty` persist them. Until debounced autosave (P3-05) lands, edits persist on save, rename, project switch, or when the page is hidden or closed, and a `beforeunload` warning appears while edits are unsaved. There is no user-facing Save command yet. Delete operations (file, folder, project) go through a `ConfirmationGate`; with no handler registered they are declined, and the Explorer dialog (P3-07) registers the handler. The first run creates a starter project (`main.ts`, `index.html`, `styles.css`). Names are unique per folder and case-insensitive, and files need a supported extension.
+**FileService (`src/services/files/`)** keeps a synchronous in-memory cache in front of IndexedDB and implements the editor's `DocumentSource`, so editor reads never wait on IndexedDB. Edits mark files dirty; `save`/`saveDirty` persist them. Until debounced autosave (P3-05) lands, edits persist on save, rename, project switch, or when the page is hidden or closed, and a `beforeunload` warning appears while edits are unsaved. Save is `file.save` (Ctrl/⌘+S). Delete operations (file, folder, project) go through a `ConfirmationGate`; with no handler registered they are declined, and `ConfirmHost` registers the handler and renders the shared `ConfirmDialog`. **Tabs and the unsaved-change guard**: `TabService` owns open tabs and dirty markers, and `file.save` (Ctrl/⌘+S) is the only save path. Closing a dirty tab goes through `ChoiceGate`/`ChoiceHost`, which offers Save, Don't save or Cancel in the shared `ConfirmDialog`; `FileService.revert` discards edits. Tab commands are `editor.openFile`, `editor.activateTab`, `editor.closeTab`, `editor.closeActiveTab` (Alt+W), `editor.nextTab` and `editor.previousTab`. The P3-03 open-all seed is gone.
+
+**Import and export**: `src/services/import/` decodes files as strict UTF-8 and keeps the BOM and line endings. Unsupported extensions and non-UTF-8 files are skipped with a warning. Name clashes get a numeric suffix such as `a (2).js` and never overwrite. `ProjectExporter` (JSZip, in `src/services/export/`) writes files at the ZIP root with no wrapper folder. Command ids are `file.importFiles`, `file.exportFile` and `file.exportProjectZip`, wired in `src/app/transferCommands.ts`.
+
+The first run creates a starter project (`main.ts`, `index.html`, `styles.css`). Names are unique per folder and case-insensitive, and files need a supported extension.
 
 ## 5. Execution pipeline
 
@@ -115,7 +120,7 @@ Documented limits: async callbacks and generators are recorded in the order they
 
 ## 9. Command registry
 
-`commands.ts` exports a typed registry: `{ id, title, category, shortcut?, when?(state), run(ctx) }`. Desktop menu bar, mobile action drawer, toolbars, the Quick-Symbol Toolbar visibility toggle, and keybindings are all generated from it. A command whose `when` is false renders disabled, never hidden-but-broken. Quick-Symbol insertion is editor text input (like a keystroke) and goes straight to the active `EditorView` via `insertQuickSymbol`, not through the registry.
+`commands.ts` exports a typed registry: `{ id, title, category, shortcut?, when?(state), hidden?, run(ctx) }`. `execute(id, args?)` accepts optional arguments, and `CommandContext` carries `workspace` when attached. Desktop menu bar, mobile action drawer, toolbars, the Quick-Symbol Toolbar visibility toggle, and keybindings are all generated from it. A command whose `when` is false renders disabled, never hidden-but-broken. Quick-Symbol insertion is editor text input (like a keystroke) and goes straight to the active `EditorView` via `insertQuickSymbol`, not through the registry.
 
 ## 10. Build and deploy
 
