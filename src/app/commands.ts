@@ -1,6 +1,8 @@
 import type { WorkspaceServices } from "../services/files/workspaceServices";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
+import { registerRunCommands } from "./runCommands";
+import type { ExecutionService } from "../services/execution/ExecutionService";
 import { registerFormatCommands } from "./formatCommands";
 import { registerTabCommands } from "./tabCommands";
 import { registerTransferCommands } from "./transferCommands";
@@ -19,6 +21,8 @@ export interface CommandContext {
   store: AppStore;
   /** Projects and files. Absent in tests that only exercise store-level commands. */
   workspace?: WorkspaceServices;
+  /** Run lifecycle. Absent in tests that do not wire it; Run and Stop are then disabled. */
+  execution?: ExecutionService;
 }
 
 export interface Command {
@@ -29,6 +33,11 @@ export interface Command {
   shortcut?: string;
   /** When false the command renders disabled; it is never shown as working while broken. */
   when?: (ctx: CommandContext, args?: CommandArgs) => boolean;
+  /**
+   * Opt-in: the shortcut's default browser action (e.g. F5 reload) is cancelled even while the
+   * command is disabled. Not for editing shortcuts (Undo, Select All), which must keep working in text fields.
+   */
+  claimShortcut?: boolean;
   /** True for commands that need arguments (invoked by UI controls, not listed in menus). */
   hidden?: boolean;
   run: (ctx: CommandContext, args?: CommandArgs) => void | Promise<void>;
@@ -135,6 +144,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerEditCommands(registry);
   registerFormatCommands(registry);
   registerFileCommands(registry);
+  registerRunCommands(registry);
   registerTabCommands(registry);
   registerTransferCommands(registry);
   registry.register({

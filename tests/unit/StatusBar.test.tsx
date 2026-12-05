@@ -18,3 +18,26 @@ describe("StatusBar", () => {
     expect(statusLabel("Idle")).toBe("Ready");
   });
 });
+
+describe("StatusBar run details", () => {
+  it("shows entry, stopped, duration, an error and a live worker, never more than was recorded", () => {
+    const { store } = renderWithServices(<StatusBar />);
+    act(() =>
+      store.setState((s) => ({
+        ...s,
+        execution: {
+          status: "Completed",
+          entryPath: "main.ts",
+          stopped: true,
+          lastDurationMs: 1500,
+          workerActive: false,
+          error: { kind: "exception", name: "RangeError", message: "kaboom" },
+        },
+      })),
+    );
+    expect(screen.getByRole("status")).toHaveTextContent("Completed · main.ts · stopped · 1.50 s");
+    expect(screen.getByText("RangeError: kaboom")).toBeInTheDocument();
+    act(() => store.setState((s) => ({ ...s, execution: { ...s.execution, stopped: false, workerActive: true, error: null } })));
+    expect(screen.getByRole("status")).toHaveTextContent("worker still running");
+  });
+});

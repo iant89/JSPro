@@ -36,7 +36,9 @@ test.describe("layout shell", () => {
   test("shows the editor, honest placeholders and no fake controls", async ({ page }) => {
     await openFile(page, "main.ts");
     await expect(page.getByRole("main", { name: "Editor" }).locator(".cm-content")).toBeVisible();
-    await expect(page.getByRole("button", { name: /^(run|stop)\b/i })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /userscript/i })).toHaveCount(0);
+    // Run and Stop are real (P4-04): Stop has nothing to stop yet.
+    await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
     await expect(page.getByText("Ready")).toBeVisible();
   });
 

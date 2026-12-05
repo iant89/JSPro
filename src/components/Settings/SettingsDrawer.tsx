@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from "react";
 import { layoutActions, settingsActions, uiActions } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
+import { isRunnable } from "../../utils/virtualPath";
 import { SETTINGS_LIMITS } from "../../services/settings/SettingsPersistence";
 import type { QuickSymbolVisibility } from "../../types/settings";
 import { effectiveEditorFontSize } from "../../utils/fontSize";
@@ -59,6 +60,10 @@ function SettingsDrawerContent() {
           <FontSizeControl mobile={mobile} />
           <AutosaveControls />
           <QuickSymbolControl />
+        </section>
+
+        <section className={styles.group} aria-label="Run">
+          <EntryFileControl />
         </section>
 
         <section className={styles.group} aria-label="Reset">
@@ -260,6 +265,46 @@ function QuickSymbolControl() {
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+function EntryFileControl() {
+  const { store, workspace } = useAppServices();
+  const entryFile = useStoreSelector((s) => s.settings.entryFile);
+  // Re-read paths when the project's files change.
+  const nodes = useStoreSelector((s) => s.projects.nodes);
+  const selectId = useId();
+  const hintId = useId();
+  const paths = nodes
+    .filter((n) => n.kind === "file")
+    .map((n) => workspace.files.pathOf(n.id) ?? n.name)
+    .filter(isRunnable)
+    .sort();
+  // A saved entry that no longer exists stays visible (and is reported by Run) rather than silently changing.
+  const options = entryFile === "" || paths.includes(entryFile) ? paths : [entryFile, ...paths];
+  return (
+    <div className={styles.field}>
+      <label htmlFor={selectId} className={styles.label}>
+        Entry file
+      </label>
+      <select
+        id={selectId}
+        className={styles.select}
+        value={entryFile}
+        aria-describedby={hintId}
+        onChange={(event) => settingsActions.patch(store, { entryFile: event.target.value })}
+      >
+        <option value="">Automatic (active file, else main.ts)</option>
+        {options.map((path) => (
+          <option key={path} value={path}>
+            {paths.includes(path) ? path : `${path} (missing)`}
+          </option>
+        ))}
+      </select>
+      <span id={hintId} className={styles.hint}>
+        The file Run starts from. Automatic runs the file in the active tab, or main.ts when that tab is not runnable.
+      </span>
     </div>
   );
 }
