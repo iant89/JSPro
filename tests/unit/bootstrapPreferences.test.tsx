@@ -101,3 +101,24 @@ describe("bootstrapPreferences", () => {
     expect(store.getState().layout.dockHeight).toBe(300);
   });
 });
+
+describe("bootstrapPreferences adjustLayout", () => {
+  it("applies the adjustment to loaded and late layouts", async () => {
+    vi.useFakeTimers();
+    const store = createAppStore();
+    const db = {
+      getAppSettings: async () => null,
+      putAppSettings: async () => undefined,
+      getAppLayout: async () => ({ ...DEFAULT_LAYOUT, explorerOpen: true }),
+      putAppLayout: async () => undefined,
+    };
+    const done = bootstrapPreferences(store, db, {
+      legacy: legacyStorage(),
+      adjustLayout: (l) => ({ ...l, explorerOpen: false }),
+    });
+    await vi.advanceTimersByTimeAsync(0);
+    await done;
+    expect(store.getState().layout.explorerOpen).toBe(false);
+    vi.useRealTimers();
+  });
+});

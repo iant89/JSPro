@@ -14,7 +14,8 @@ import { ProjectService, type ProjectServiceOptions } from "./ProjectService";
 export const STORAGE_UNAVAILABLE_MESSAGE =
   "Storage is unavailable, so projects can't be opened or saved in this browser.";
 
-const SESSION_DEBOUNCE_MS = 300;
+/** Short, because a tab closed just before a reload should stay closed. */
+const SESSION_DEBOUNCE_MS = 150;
 
 function sessionOf(store: AppStore): SessionState {
   const { activeProjectId, openFileIds, activeFileId } = store.getState().workspace;
