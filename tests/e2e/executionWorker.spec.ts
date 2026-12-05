@@ -94,9 +94,10 @@ test.describe("P4-03 execution worker", () => {
   test("runs a multi-file TypeScript project across folders", async ({ page }) => {
     const out = await transpileAndRun(page, FILES, "main.ts");
     const types = out.events.map((e) => e.type);
-    expect(types).toEqual(["ready", "probe", "runFinished"]);
-    expect((out.events[1] as unknown as { value: unknown }).value).toEqual(["hi:a", 42]);
-    const finished = out.events[2] as unknown as { result: { status: string; error?: unknown } };
+    // The program's console.log arrives as a "console" event (P4-05).
+    expect(types).toEqual(["ready", "console", "probe", "runFinished"]);
+    expect((out.events[2] as unknown as { value: unknown }).value).toEqual(["hi:a", 42]);
+    const finished = out.events[3] as unknown as { result: { status: string; error?: unknown } };
     expect(finished.result.status).toBe("Completed");
     expect(finished.result.error).toBeUndefined();
   });

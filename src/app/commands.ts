@@ -1,4 +1,5 @@
 import type { WorkspaceServices } from "../services/files/workspaceServices";
+import { registerConsoleCommands } from "./consoleCommands";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
 import { registerProblemCommands } from "./problemCommands";
@@ -142,6 +143,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
       run: ({ store }) => layoutActions.showDockTab(store, tab),
     });
   }
+  registerConsoleCommands(registry);
   registerEditCommands(registry);
   registerFormatCommands(registry);
   registerFileCommands(registry);

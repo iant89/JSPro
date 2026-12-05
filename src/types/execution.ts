@@ -12,7 +12,9 @@ export type ConsoleLevel =
   | "group"
   | "groupEnd"
   | "time"
-  | "timeEnd";
+  | "timeEnd"
+  /** console.clear(): the bridge empties the Console; the entry itself is not kept or shown. */
+  | "clear";
 
 /**
  * Structured, serializable representation of a runtime value for the Console
