@@ -46,7 +46,8 @@ test.describe("P4-04 Run and Stop", () => {
     await replaceMainTs(page, mod(testInfo.project.name), 'throw new RangeError("kaboom");');
     await page.getByRole("button", { name: "Run", exact: true }).click();
     await expect(status(page)).toContainText("Failed", { timeout: 60_000 });
-    await expect(page.getByText("RangeError: kaboom")).toBeVisible();
+    // The Console tab lists the error too, so look in the status bar.
+    await expect(page.getByTitle("kaboom")).toHaveText("RangeError: kaboom");
   });
 
   test("F5 runs and Shift+F5 stops on desktop", async ({ page }, testInfo) => {

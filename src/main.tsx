@@ -9,6 +9,7 @@ import { FailoverStore } from "./services/files/FailoverStore";
 import { IndexedDBService } from "./services/files/IndexedDBService";
 import { MOBILE_QUERY } from "./hooks/useMediaQuery";
 import { CompilerClient } from "./services/diagnostics/CompilerClient";
+import { startConsoleBridge } from "./services/execution/consoleBridge";
 import { ExecutionService } from "./services/execution/ExecutionService";
 import { startDiagnostics } from "./services/diagnostics/startDiagnostics";
 import { snapshotProjectFiles } from "./services/files/projectSnapshot";
@@ -45,6 +46,7 @@ async function start() {
       return id === null ? null : (workspace.files.pathOf(id) ?? null);
     },
   });
+  startConsoleBridge(store, execution);
   const commands = new CommandRegistry({ store, workspace, execution });
   registerCoreCommands(commands);
   void workspace.start();

@@ -1,6 +1,7 @@
 import { asRequestId } from "../../types/ids";
 import type { ExecutionEvent, ExecutionRequest } from "../../types/protocol";
 import type { RuntimeError } from "../../types/execution";
+import { installConsole, type ConsoleLike } from "../console/consoleHook";
 import { runModules } from "./runModules";
 
 /**
@@ -52,6 +53,12 @@ scope.onmessage = (e) => {
   const req = e.data;
   if (req.type !== "run" || activeRun) return; // one run per worker
   activeRun = req;
+  // Forward console calls (serialized, bounded) to the Console tab. One worker serves one run, so this is never undone.
+  installConsole(console as unknown as ConsoleLike, {
+    idPrefix: req.runId,
+    emit: (entry) =>
+      scope.postMessage({ type: "console", id: evId(), entry: { ...entry, runId: req.runId, origin: "execution" } }),
+  });
   void runModules(req, {
     createBlobUrl: (code) => URL.createObjectURL(new Blob([code], { type: "text/javascript" })),
     revokeBlobUrl: (url) => URL.revokeObjectURL(url),

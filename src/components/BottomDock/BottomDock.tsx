@@ -60,7 +60,9 @@ export function BottomDock({ badges: badgeOverrides, availableHeight }: BottomDo
       : counts.warning > 0
         ? { count: counts.warning, severity: "warning" }
         : undefined;
+  const consoleErrors = useStoreSelector((s) => s.console.errorCount);
   const badges: Partial<Record<BottomDockTab, DockBadge>> = {
+    ...(consoleErrors > 0 ? { console: { count: consoleErrors, severity: "error" as const } } : {}),
     ...(problemsBadge === undefined ? {} : { problems: problemsBadge }),
     ...badgeOverrides,
   };

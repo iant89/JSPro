@@ -80,6 +80,7 @@ export class ExecutionService {
       this.terminateWorker();
       executionActions.begin(this.store, "");
       executionActions.setError(this.store, error);
+      this.emitError(asRunId(`run${++this.runCounter}`), error);
       executionActions.finish(this.store, { status: "Failed", durationMs: 0, stopped: false });
       notificationActions.push(this.store, "error", resolved.reason);
       return;
@@ -166,11 +167,18 @@ export class ExecutionService {
     if (this.currentRun !== runId) return;
     this.terminateWorker();
     executionActions.setError(this.store, error);
+    this.emitError(runId, error);
     executionActions.finish(this.store, {
       status: "Failed",
       durationMs: this.now() - this.startedAt,
       stopped: false,
     });
+  }
+
+  /** Failures that never reach the worker (transpile, entry, crash) still reach listeners, as a runtimeError. */
+  private emitError(runId: RunId, error: RuntimeError): void {
+    const event: ExecutionEvent = { type: "runtimeError", id: asRequestId(`err-${runId}`), runId, error };
+    for (const l of this.listeners) l(event, runId);
   }
 
   private onEvent(event: ExecutionEvent, runId: RunId): void {
@@ -208,7 +216,9 @@ export class ExecutionService {
     if (status === "Starting" || status === "Running") {
       this.fail(runId, { kind: "exception", name: "WorkerError", message });
     } else {
-      executionActions.setError(this.store, { kind: "exception", name: "WorkerError", message });
+      const error: RuntimeError = { kind: "exception", name: "WorkerError", message };
+      executionActions.setError(this.store, error);
+      this.emitError(runId, error);
     }
   }
 }
