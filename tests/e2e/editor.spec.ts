@@ -153,7 +153,30 @@ test.describe("tabs and unsaved guard", () => {
     await page.getByRole("button", { name: "Close main.ts", exact: true }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Save", exact: true }).click();
     await expect(tab(page, "main.ts")).toHaveCount(0);
+    // The open-tabs session is written shortly after the close; wait for it so the reload sees it.
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            new Promise<number>((resolve, reject) => {
+              const open = indexedDB.open("jspro");
+              open.onerror = () => reject(open.error);
+              open.onsuccess = () => {
+                const get = open.result.transaction("settings").objectStore("settings").get("session");
+                get.onsuccess = () => {
+                  open.result.close();
+                  resolve((get.result?.openFileIds ?? []).length);
+                };
+                get.onerror = () => reject(get.error);
+              };
+            }),
+        ),
+      )
+      .toBe(1);
     await page.reload();
+    // Restore reopens only the tab that was still open; the closed one stays closed.
+    await expect(tab(page, "styles.css")).toBeVisible();
+    await expect(tab(page, "main.ts")).toHaveCount(0);
     await openFile(page, "main.ts");
     await expect(content(page)).toContainText("// persisted");
   });
