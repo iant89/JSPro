@@ -2,7 +2,6 @@ import type { EditorView } from "@codemirror/view";
 import type { EditorSession } from "../components/Editor/EditorSession";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
 import type { CommandRegistry } from "./commands";
-import { isApplePlatform } from "../utils/shortcuts";
 
 function activeSession(): EditorSession | null {
   const session = getEditorSession();
@@ -84,8 +83,7 @@ export function registerEditCommands(registry: CommandRegistry): void {
     id: "edit.replace",
     title: "Find and Replace",
     category: "Edit",
-    // Cmd+H is reserved by macOS (Hide), so Apple platforms use Cmd+Option+F instead.
-    shortcut: isApplePlatform() ? "Mod+Alt+F" : "Mod+H",
+    shortcut: "Mod+H",
     when: whenEditor(),
     run: withSession((s) => {
       if (!s.isSearchOpen()) s.openSearch();
@@ -100,6 +98,26 @@ export function registerEditCommands(registry: CommandRegistry): void {
     when: whenEditor(),
     run: withSession((s) => {
       s.selectAll();
+      s.view.focus();
+    }),
+  });
+  registry.register({
+    id: "edit.foldAtCursor",
+    title: "Fold at Cursor",
+    category: "Edit",
+    when: whenEditor((s) => s.canFoldAtCursor()),
+    run: withSession((s) => {
+      s.foldAtCursor();
+      s.view.focus();
+    }),
+  });
+  registry.register({
+    id: "edit.unfoldAtCursor",
+    title: "Unfold at Cursor",
+    category: "Edit",
+    when: whenEditor((s) => s.canUnfoldAtCursor()),
+    run: withSession((s) => {
+      s.unfoldAtCursor();
       s.view.focus();
     }),
   });

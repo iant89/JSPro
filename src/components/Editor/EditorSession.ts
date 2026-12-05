@@ -4,10 +4,14 @@ import { defaultKeymap, history, historyKeymap, redo, redoDepth, selectAll, undo
 import {
   bracketMatching,
   codeFolding,
+  foldable,
+  foldCode,
+  foldedRanges,
   foldGutter,
   foldKeymap,
   indentOnInput,
   indentUnit,
+  unfoldCode,
 } from "@codemirror/language";
 import {
   closeSearchPanel,
@@ -34,6 +38,11 @@ import { insertQuickSymbol } from "../QuickSymbolToolbar/insertSymbol";
 import type { QuickSymbol } from "../QuickSymbolToolbar/symbols";
 import { languageExtension, languageForFileName } from "./languages";
 import { editorTheme } from "./theme";
+
+/** True when the primary pointer is coarse (finger). Desktop keeps the compact fold gutter. */
+export function isTouchPointer(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+}
 
 /** Editor options that can change while documents stay open. */
 export interface EditorOptions {
@@ -179,6 +188,33 @@ export class EditorSession {
   closeSearch(): void {
     closeSearchPanel(this.view);
   }
+  /** Fold at Cursor is offered only on a foldable line that is not already folded. */
+  canFoldAtCursor(): boolean {
+    const line = this.cursorLine();
+    return foldable(this.view.state, line.from, line.to) !== null && !this.lineHasFold(line.from, line.to);
+  }
+  canUnfoldAtCursor(): boolean {
+    const line = this.cursorLine();
+    return this.lineHasFold(line.from, line.to);
+  }
+  foldAtCursor(): void {
+    foldCode(this.view);
+  }
+  unfoldAtCursor(): void {
+    unfoldCode(this.view);
+  }
+  private cursorLine() {
+    return this.view.state.doc.lineAt(this.view.state.selection.main.head);
+  }
+  /** True when a folded range starts on this line, so Unfold has something to reveal. */
+  private lineHasFold(from: number, to: number): boolean {
+    let folded = false;
+    foldedRanges(this.view.state).between(from, to, () => {
+      folded = true;
+      return false;
+    });
+    return folded;
+  }
   insertSymbol(symbol: QuickSymbol): boolean {
     return insertQuickSymbol(this.view, symbol);
   }
@@ -258,7 +294,8 @@ export class EditorSession {
       highlightActiveLineGutter(),
       highlightSpecialChars(),
       history(),
-      foldGutter(),
+      // Touch devices get Fold / Unfold at Cursor in the Edit menu instead of a gutter too small to tap.
+      ...(isTouchPointer() ? [] : [foldGutter()]),
       codeFolding(),
       drawSelection(),
       EditorState.allowMultipleSelections.of(true),
