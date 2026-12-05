@@ -86,7 +86,7 @@ export class MemoryStore implements PersistenceStore {
   }
 
   async putEditorState(snapshot: EditorViewSnapshot): Promise<void> {
-    this.writes++;
+    // View state (cursor, scroll) is not user work, so it does not count towards the unload warning.
     this.editorStates.set(snapshot.fileId, copy(snapshot));
   }
   async getEditorState(fileId: FileId): Promise<EditorViewSnapshot | undefined> {

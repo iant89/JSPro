@@ -51,7 +51,7 @@ describe("MemoryStore", () => {
     expect(await s.getEditorState(asFileId("a"))).toBeUndefined();
   });
 
-  it("round-trips settings, layout and session, and counts project writes", async () => {
+  it("round-trips settings, layout and session, and counts project writes (not view state)", async () => {
     const s = new MemoryStore();
     expect(await s.getAppSettings()).toBeNull();
     await s.putAppSettings(DEFAULT_SETTINGS);
