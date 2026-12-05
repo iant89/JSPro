@@ -17,7 +17,10 @@ async function setup() {
   await act(() => utils.workspace.start());
   const files = utils.workspace.files.list();
   const byName = (name: string): FileNode => files.find((f) => f.name === name)!;
-  const open = (name: string) => act(async () => void (await utils.commands.execute("editor.openFile", { fileId: byName(name).id })));
+  const open = async (name: string) => {
+    await act(async () => void (await utils.commands.execute("editor.openFile", { fileId: byName(name).id })));
+    await screen.findByTestId("code-editor"); // the editor chunk loads lazily
+  };
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
   const type = (text: string) => act(() => view().dispatch({ changes: { from: 0, insert: text }, userEvent: "input.type" }));
   return { ...utils, byName, open, view, type };

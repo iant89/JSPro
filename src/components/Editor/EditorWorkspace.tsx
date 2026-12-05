@@ -1,10 +1,39 @@
-import { useMemo } from "react";
+import { Component, lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { EditorTabs } from "./EditorTabs";
-import { CodeMirrorEditor } from "./CodeMirrorEditor";
+import { loadCodeMirrorEditor } from "./loadEditor";
 import type { DocumentSource } from "./documents";
 import styles from "./Editor.module.css";
+
+// CodeMirror and the language packs are a separate chunk, fetched after first paint.
+const initialEditor = lazy(loadCodeMirrorEditor);
+
+/** Catches a failed chunk load so the rest of the app keeps running. */
+class LoadErrorBoundary extends Component<{ onRetry: () => void; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className={styles.emptyArea} role="status">
+        <p className={styles.empty}>Couldn't load the editor. Check your connection and try again.</p>
+        <button
+          type="button"
+          className={styles.openFile}
+          onClick={() => {
+            this.setState({ failed: false });
+            this.props.onRetry();
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+}
 
 interface Props {
   /** Defaults to the FileService cache. Tests may inject another source. */
@@ -26,15 +55,32 @@ export function EditorWorkspace({ documents }: Props) {
   const fontFamily = useStoreSelector((s) => s.settings.editorFontFamily);
   const options = useMemo(() => ({ tabSize, lineWrapping, fontFamily }), [tabSize, lineWrapping, fontFamily]);
 
+  // React.lazy caches a rejected import, so Retry builds a fresh lazy component.
+  const [EditorComponent, setEditorComponent] = useState(() => initialEditor);
+  const retry = () => setEditorComponent(() => lazy(loadCodeMirrorEditor));
+
   return (
     <main className={styles.area} aria-label="Editor">
       <EditorTabs source={source} />
       {activeFileId !== null && source.get(activeFileId) !== undefined ? (
-        <CodeMirrorEditor documents={source} fileId={activeFileId} options={options} openFileIds={openFileIds} />
+        <LoadErrorBoundary onRetry={retry}>
+          <Suspense fallback={<EditorLoading />}>
+            <EditorComponent documents={source} fileId={activeFileId} options={options} openFileIds={openFileIds} />
+          </Suspense>
+        </LoadErrorBoundary>
       ) : (
         <EmptyState source={source} message={startupError} />
       )}
     </main>
+  );
+}
+
+/** Shown while the editor chunk downloads. */
+function EditorLoading() {
+  return (
+    <div className={styles.emptyArea} role="status" aria-live="polite">
+      <p className={styles.empty}>Loading editor…</p>
+    </div>
   );
 }
 

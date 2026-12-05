@@ -1,6 +1,6 @@
 import { detectLineSeparator } from "./lineSeparator";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, redo, redoDepth, selectAll, undo, undoDepth } from "@codemirror/commands";
 import {
   bracketMatching,
   codeFolding,
@@ -9,7 +9,14 @@ import {
   indentOnInput,
   indentUnit,
 } from "@codemirror/language";
-import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
+import {
+  closeSearchPanel,
+  highlightSelectionMatches,
+  openSearchPanel,
+  search,
+  searchKeymap,
+  searchPanelOpen,
+} from "@codemirror/search";
 import { Compartment, EditorSelection, EditorState, type Extension, type StateEffect } from "@codemirror/state";
 import {
   drawSelection,
@@ -23,6 +30,8 @@ import {
 import type { FileId } from "../../types/ids";
 import type { EditorViewSnapshot } from "../../types/project";
 import type { DocumentSource, EditorDocument } from "./documents";
+import { insertQuickSymbol } from "../QuickSymbolToolbar/insertSymbol";
+import type { QuickSymbol } from "../QuickSymbolToolbar/symbols";
 import { languageExtension, languageForFileName } from "./languages";
 import { editorTheme } from "./theme";
 
@@ -142,6 +151,36 @@ export class EditorSession {
     this.optionsVersion += 1;
     // Cached tabs are reconfigured lazily when they are next activated.
     this.view.dispatch({ effects: this.optionEffects() });
+  }
+
+  // Edit operations. Callers outside this lazily loaded chunk (commands, toolbar) go through
+  // these so that the main bundle never imports CodeMirror directly.
+  canUndo(): boolean {
+    return undoDepth(this.view.state) > 0;
+  }
+  canRedo(): boolean {
+    return redoDepth(this.view.state) > 0;
+  }
+  isSearchOpen(): boolean {
+    return searchPanelOpen(this.view.state);
+  }
+  undo(): void {
+    undo(this.view);
+  }
+  redo(): void {
+    redo(this.view);
+  }
+  selectAll(): void {
+    selectAll(this.view);
+  }
+  openSearch(): void {
+    openSearchPanel(this.view);
+  }
+  closeSearch(): void {
+    closeSearchPanel(this.view);
+  }
+  insertSymbol(symbol: QuickSymbol): boolean {
+    return insertQuickSymbol(this.view, symbol);
   }
 
   destroy(): void {

@@ -18,7 +18,7 @@ describe("AppLayout desktop", () => {
     const editor = screen.getByRole("main", { name: "Editor" });
     await user.click(await within(editor).findByRole("button", { name: "main.ts" }));
     expect(await within(editor).findByRole("tab", { name: "main.ts", selected: true })).toBeInTheDocument();
-    expect(within(editor).getByTestId("code-editor")).toBeInTheDocument();
+    expect(await within(editor).findByTestId("code-editor")).toBeInTheDocument();
     expect(screen.getByRole("contentinfo", { name: "Status bar" })).toHaveTextContent("Ready");
     expect(screen.getByRole("button", { name: "Open Preview" })).toBeInTheDocument();
     expect(screen.getByRole("tablist", { name: "Bottom dock tabs" })).toBeInTheDocument();
