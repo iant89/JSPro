@@ -26,6 +26,11 @@ import type { DocumentSource, EditorDocument } from "./documents";
 import { languageExtension, languageForFileName } from "./languages";
 import { editorTheme } from "./theme";
 
+/** True when the primary pointer is coarse (finger). Desktop keeps the compact fold gutter. */
+export function isTouchPointer(): boolean {
+  return typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+}
+
 /** Editor options that can change while documents stay open. */
 export interface EditorOptions {
   tabSize: number;
@@ -219,7 +224,8 @@ export class EditorSession {
       highlightActiveLineGutter(),
       highlightSpecialChars(),
       history(),
-      foldGutter(),
+      // Touch devices get Fold / Unfold at Cursor in the Edit menu instead of a gutter too small to tap.
+      ...(isTouchPointer() ? [] : [foldGutter()]),
       codeFolding(),
       drawSelection(),
       EditorState.allowMultipleSelections.of(true),

@@ -1,4 +1,5 @@
 import { redo, redoDepth, selectAll, undo, undoDepth } from "@codemirror/commands";
+import { foldable, foldCode, foldedRanges, unfoldCode } from "@codemirror/language";
 import { closeSearchPanel, openSearchPanel, searchPanelOpen } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
@@ -44,6 +45,16 @@ function focusSearchField(view: EditorView, name: "search" | "replace"): void {
   };
   focus();
   requestAnimationFrame(focus);
+}
+
+/** True when a folded range starts on this line, so Unfold has something to reveal. */
+function lineHasFold(view: EditorView, from: number, to: number): boolean {
+  let folded = false;
+  foldedRanges(view.state).between(from, to, () => {
+    folded = true;
+    return false;
+  });
+  return folded;
 }
 
 /** Edit menu commands that act on the shared editor view. Menus, mobile drawer and shortcuts all use these ids. */
@@ -101,6 +112,32 @@ export function registerEditCommands(registry: CommandRegistry): void {
     when: whenEditor(),
     run: withView((v) => {
       selectAll(v);
+      v.focus();
+    }),
+  });
+  registry.register({
+    id: "edit.foldAtCursor",
+    title: "Fold at Cursor",
+    category: "Edit",
+    when: whenEditor((v) => {
+      const line = v.state.doc.lineAt(v.state.selection.main.head);
+      return foldable(v.state, line.from, line.to) !== null && !lineHasFold(v, line.from, line.to);
+    }),
+    run: withView((v) => {
+      foldCode(v);
+      v.focus();
+    }),
+  });
+  registry.register({
+    id: "edit.unfoldAtCursor",
+    title: "Unfold at Cursor",
+    category: "Edit",
+    when: whenEditor((v) => {
+      const line = v.state.doc.lineAt(v.state.selection.main.head);
+      return lineHasFold(v, line.from, line.to);
+    }),
+    run: withView((v) => {
+      unfoldCode(v);
       v.focus();
     }),
   });

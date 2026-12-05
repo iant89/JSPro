@@ -25,7 +25,16 @@ describe("edit commands", () => {
     const { commands } = createServices();
     const edit = buildMenuModel(commands).find((m) => m.category === "Edit")!;
     const titles = edit.items.map((i) => i.title);
-    expect(titles).toEqual(["Undo", "Redo", "Find", "Find and Replace", "Select All", "Close Find"]);
+    expect(titles).toEqual([
+      "Undo",
+      "Redo",
+      "Find",
+      "Find and Replace",
+      "Select All",
+      "Fold at Cursor",
+      "Unfold at Cursor",
+      "Close Find",
+    ]);
     expect(titles.some((t) => /format/i.test(t))).toBe(false);
   });
 
