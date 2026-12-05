@@ -54,7 +54,10 @@ test("with autosave off, edits are not saved by the timer", async ({ page }) => 
       }),
   );
   await page.reload();
-  await openFile(page, "main.ts");
+  // The tab is restored when the session was written before the reload; otherwise open it.
+  await expect(page.getByRole("button", { name: "Open file", exact: true }).or(page.getByRole("list", { name: "Files", exact: true }))).toBeVisible();
+  if ((await page.getByRole("tab", { name: "main.ts", exact: true }).count()) === 0) await openFile(page, "main.ts");
+  await expect(page.getByRole("tab", { name: "main.ts", exact: true })).toBeVisible();
   await page.locator(".cm-content").click();
   await page.keyboard.type("x");
   await page.waitForTimeout(2000);
