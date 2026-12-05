@@ -1,6 +1,7 @@
 import type { WorkspaceServices } from "../services/files/workspaceServices";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
+import { registerProblemCommands } from "./problemCommands";
 import { registerRunCommands } from "./runCommands";
 import type { ExecutionService } from "../services/execution/ExecutionService";
 import { registerFormatCommands } from "./formatCommands";
@@ -144,6 +145,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerEditCommands(registry);
   registerFormatCommands(registry);
   registerFileCommands(registry);
+  registerProblemCommands(registry);
   registerRunCommands(registry);
   registerTabCommands(registry);
   registerTransferCommands(registry);

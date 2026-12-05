@@ -31,11 +31,13 @@ import {
   keymap,
   lineNumbers,
 } from "@codemirror/view";
+import type { Diagnostic } from "../../types/diagnostics";
 import type { FileId } from "../../types/ids";
 import type { EditorViewSnapshot } from "../../types/project";
 import type { DocumentSource, EditorDocument } from "./documents";
 import { insertQuickSymbol } from "../QuickSymbolToolbar/insertSymbol";
 import type { QuickSymbol } from "../QuickSymbolToolbar/symbols";
+import { diagnosticMarkers, marksForFile, revealDiagnosticRange, setDiagnosticMarks } from "./diagnosticMarkers";
 import { languageExtension, languageForFileName } from "./languages";
 import { editorTheme } from "./theme";
 
@@ -76,6 +78,7 @@ export class EditorSession {
   private readonly wrapCompartment = new Compartment();
   private readonly fontCompartment = new Compartment();
   private activeId: FileId | null = null;
+  private diagnostics: readonly Diagnostic[] = [];
   private options: EditorOptions;
   private optionsVersion = 0;
 
@@ -108,6 +111,8 @@ export class EditorSession {
     if (cached !== undefined && cached.optionsVersion !== this.optionsVersion) {
       state = state.update({ effects: this.optionEffects() }).state;
     }
+    // Cached states may hold markers from an older analysis; always start from the latest.
+    state = state.update({ effects: setDiagnosticMarks(marksForFile(this.diagnostics, id, state.doc)) }).state;
     this.view.setState(state);
     this.activeId = id;
     if (cached?.scroll) this.view.dispatch({ effects: cached.scroll });
@@ -160,6 +165,20 @@ export class EditorSession {
     this.optionsVersion += 1;
     // Cached tabs are reconfigured lazily when they are next activated.
     this.view.dispatch({ effects: this.optionEffects() });
+  }
+
+  /** Replaces the problem markers. Files that are not shown pick theirs up when activated. */
+  setDiagnostics(items: readonly Diagnostic[]): void {
+    this.diagnostics = items;
+    if (this.activeId === null) return;
+    this.view.dispatch({ effects: setDiagnosticMarks(marksForFile(items, this.activeId, this.view.state.doc)) });
+  }
+
+  /** Shows a problem: activates its file, selects and highlights the range, and opens its tooltip. */
+  revealProblem(fileId: FileId, target: Parameters<typeof revealDiagnosticRange>[1]): void {
+    this.activate(fileId);
+    if (this.activeId !== fileId) return;
+    revealDiagnosticRange(this.view, target);
   }
 
   // Edit operations. Callers outside this lazily loaded chunk (commands, toolbar) go through
@@ -332,6 +351,7 @@ export class EditorSession {
       closeBrackets(),
       highlightActiveLine(),
       highlightSelectionMatches(),
+      diagnosticMarkers(),
       search({ top: true }),
       // Mobile keyboards: no auto-capitalize, autocorrect or spellcheck inside code.
       EditorView.contentAttributes.of({
