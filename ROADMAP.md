@@ -55,15 +55,16 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 
 - [x] **P4-01 — Spike: opaque-origin preview with data-URL import map** · P1-04 · EX/sonnet · *works on iPhone/WebKit + Chromium, or fallback chosen and ARCHITECTURE §6 updated* · *E2E proof on all 3 profiles*
 - [x] **P4-02 — Compiler worker host + transpile endpoint** · P1-04 · EX/sonnet · *`transpileModule` for ts/tsx/jsx; returns JS + import specifiers + source maps* · *unit*
-- [ ] **P4-03 — Execution worker + Blob module graph** · P4-02 · EX/sonnet · *relative imports across folders; cycle detection; Blob URLs revoked on finish/stop* · *unit + E2E multi-file run*
+- [x] **P4-03 — Execution worker + Blob module graph** · P4-02 · EX/sonnet · *relative imports across folders; cycle detection; Blob URLs revoked on finish/stop* · *unit + E2E multi-file run*
 - [ ] **P4-04 — ExecutionService lifecycle + Run/Stop commands** · P4-03, P2-02 · EX/sonnet · *Idle/Starting/Running/Stopping/Completed/Failed; duration; clean re-runs; entry file setting* · *unit + E2E stop infinite loop*
 - [ ] **P4-05 — Console bridge, serializer, Console tab** · P4-04, P2-05 · EX/sonnet (bridge) + FE/sonnet (UI) · *all listed console methods, errors, rejections; expandable values; preserve-between-runs setting; error badge* · *unit serializer + RTL*
 - [ ] **P4-06 — PreviewService + live preview** · P4-01, P2-04 · EX/sonnet · *renders HTML/CSS/transpiled JS; manual + debounced auto refresh; console forwarding; "no index.html" state with one-tap create* · *E2E*
-- [ ] **P4-07 — Diagnostics in Compiler worker** · P4-02 · DX/sonnet · *parser/compiler/semantic/heuristic diagnostics with exact ranges; lib d.ts lazy-loaded; versioned + debounced* · *unit*
+- [x] **P4-07 — Diagnostics in Compiler worker** · P4-02 · DX/sonnet · *parser/compiler/semantic/heuristic diagnostics with exact ranges; lib d.ts lazy-loaded; versioned + debounced* · *unit*
 - [ ] **P4-08 — Problems tab + editor lint markers** · P4-07, P3-03 · FE/sonnet · *filter by severity, group by file, tap to navigate + highlight; tooltips on tap* · *RTL + E2E navigate*
 - [ ] **P4-09 — Statement analysis + Statements tab** · P4-07 · DX/sonnet (analysis) + FE/sonnet (UI) · *AST statements with ranges + classification; First/Prev/Next/Last; highlight* · *unit + RTL*
 - [ ] **P4-10 — Format Document (TS formatter in Compiler worker)** · P4-02, P3-09 · DX/sonnet (formatter) + FE/sonnet (command) · *JS/TS formatting via the Compiler worker; Format Document command in Edit menu and mobile drawer; source outside the formatter is untouched* · *unit + RTL*
 - [x] **P4-11 — Lazy-load CodeMirror and split the entry bundle** · P3-03 · FE/sonnet · *entry chunk under 450 kB, enforced by `npm run check:bundle` in CI; commands and toolbar reach CodeMirror only through `EditorSession`* · *build check + unit*
+- [x] **P4-13 — Store slices + Bottom Dock tab scaffold** · P2-05 · FE/sonnet · *execution state moved into `src/app/slices/`; Bottom Dock tabs in `src/components/BottomDock/tabs/`* · *unit + RTL*
 
 ## Phase 5 — Debugger and timeline
 

@@ -36,6 +36,10 @@ npm run preview      # serve dist/ at http://localhost:4173/JSPro/
 
 E2E runs three projects: `desktop-chromium`, `mobile-iphone` (WebKit) and `mobile-pixel`. Install browsers with `npx playwright install --with-deps chromium webkit`, or run a subset with `PW_PROJECTS=desktop-chromium,mobile-pixel npm run test:e2e`.
 
+## Code layout
+
+Bottom Dock tabs live in `src/components/BottomDock/tabs/`, and store slices live in `src/app/slices/` (the execution slice is in `src/app/slices/execution.ts`).
+
 ## Deployment
 
 `.github/workflows/deploy.yml` typechecks, tests (Vitest + Playwright on all three profiles) and builds every pull request, and deploys `main` to GitHub Pages only when every step passes. Repository Settings → Pages → Source must be set to "GitHub Actions".
