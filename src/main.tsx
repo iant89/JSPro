@@ -1,23 +1,27 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
-import { createAppStore, createInitialState } from "./app/appStore";
+import { createAppStore } from "./app/appStore";
+import { bootstrapPreferences } from "./app/bootstrapPreferences";
 import { CommandRegistry, registerCoreCommands } from "./app/commands";
 import { AppServicesProvider } from "./app/StoreContext";
 import { IndexedDBService } from "./services/files/IndexedDBService";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
-import { loadLayout, startLayoutPersistence } from "./services/layout/LayoutPersistence";
-import { loadSettings, startSettingsPersistence } from "./services/settings/SettingsPersistence";
+import { startLayoutPersistence } from "./services/layout/LayoutPersistence";
+import { startSettingsPersistence } from "./services/settings/SettingsPersistence";
 import "./styles/global.css";
 
 async function start() {
-  // Settings and layout live in IndexedDB, so they load before the first render (no flash of defaults).
   const db = new IndexedDBService();
-  const [settings, layout] = await Promise.all([loadSettings(db), loadLayout(db)]);
-  const store = createAppStore({ ...createInitialState(), layout, settings });
+  const store = createAppStore();
+  // Services first: they wire storage errors to notifications, so a blocked or failing open is
+  // visible from the first render.
+  const workspace = createWorkspaceServices(store, { db });
+  // Settings and layout live in IndexedDB; wait for them briefly so there is no flash of defaults,
+  // but never long enough to leave a blank page if storage is stuck.
+  await bootstrapPreferences(store, db);
   startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe }, db);
   startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe }, db);
-  const workspace = createWorkspaceServices(store, { db });
   const commands = new CommandRegistry({ store, workspace });
   registerCoreCommands(commands);
   void workspace.start();
