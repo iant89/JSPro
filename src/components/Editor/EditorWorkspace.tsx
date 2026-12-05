@@ -1,10 +1,12 @@
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { EditorTabs } from "./EditorTabs";
-import { CodeMirrorEditor } from "./CodeMirrorEditor";
 import type { DocumentSource } from "./documents";
 import styles from "./Editor.module.css";
+
+// CodeMirror and the language packs are a separate chunk, fetched after first paint.
+const CodeMirrorEditor = lazy(() => import("./CodeMirrorEditor").then((m) => ({ default: m.CodeMirrorEditor })));
 
 interface Props {
   /** Defaults to the FileService cache. Tests may inject another source. */
@@ -30,11 +32,22 @@ export function EditorWorkspace({ documents }: Props) {
     <main className={styles.area} aria-label="Editor">
       <EditorTabs source={source} />
       {activeFileId !== null && source.get(activeFileId) !== undefined ? (
-        <CodeMirrorEditor documents={source} fileId={activeFileId} options={options} openFileIds={openFileIds} />
+        <Suspense fallback={<EditorLoading />}>
+          <CodeMirrorEditor documents={source} fileId={activeFileId} options={options} openFileIds={openFileIds} />
+        </Suspense>
       ) : (
         <EmptyState source={source} message={startupError} />
       )}
     </main>
+  );
+}
+
+/** Shown while the editor chunk downloads. */
+function EditorLoading() {
+  return (
+    <div className={styles.emptyArea} role="status" aria-live="polite">
+      <p className={styles.empty}>Loading editor…</p>
+    </div>
   );
 }
 

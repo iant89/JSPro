@@ -1,12 +1,11 @@
-import { redo, redoDepth, selectAll, undo, undoDepth } from "@codemirror/commands";
-import { closeSearchPanel, openSearchPanel, searchPanelOpen } from "@codemirror/search";
 import type { EditorView } from "@codemirror/view";
+import type { EditorSession } from "../components/Editor/EditorSession";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
 import type { CommandRegistry } from "./commands";
 
-function activeView(): EditorView | null {
+function activeSession(): EditorSession | null {
   const session = getEditorSession();
-  return session !== null && session.activeFileId !== null ? session.view : null;
+  return session !== null && session.activeFileId !== null ? session : null;
 }
 
 /** Text inputs outside the editor (settings, rename) keep their native undo/select-all. */
@@ -16,18 +15,18 @@ function foreignTextFieldFocused(view: EditorView): boolean {
   return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
 }
 
-function whenEditor(extra?: (view: EditorView) => boolean): () => boolean {
+function whenEditor(extra?: (session: EditorSession) => boolean): () => boolean {
   return () => {
-    const view = activeView();
-    return view !== null && !foreignTextFieldFocused(view) && (extra?.(view) ?? true);
+    const session = activeSession();
+    return session !== null && !foreignTextFieldFocused(session.view) && (extra?.(session) ?? true);
   };
 }
 
-function withView(action: (view: EditorView) => void): () => void {
+function withSession(action: (session: EditorSession) => void): () => void {
   return () => {
-    const view = activeView();
-    if (view === null) return;
-    action(view);
+    const session = activeSession();
+    if (session === null) return;
+    action(session);
   };
 }
 
@@ -52,10 +51,10 @@ export function registerEditCommands(registry: CommandRegistry): void {
     title: "Undo",
     category: "Edit",
     shortcut: "Mod+Z",
-    when: whenEditor((v) => undoDepth(v.state) > 0),
-    run: withView((v) => {
-      undo(v);
-      v.focus();
+    when: whenEditor((s) => s.canUndo()),
+    run: withSession((s) => {
+      s.undo();
+      s.view.focus();
     }),
   });
   registry.register({
@@ -63,10 +62,10 @@ export function registerEditCommands(registry: CommandRegistry): void {
     title: "Redo",
     category: "Edit",
     shortcut: "Mod+Shift+Z",
-    when: whenEditor((v) => redoDepth(v.state) > 0),
-    run: withView((v) => {
-      redo(v);
-      v.focus();
+    when: whenEditor((s) => s.canRedo()),
+    run: withSession((s) => {
+      s.redo();
+      s.view.focus();
     }),
   });
   registry.register({
@@ -75,9 +74,9 @@ export function registerEditCommands(registry: CommandRegistry): void {
     category: "Edit",
     shortcut: "Mod+F",
     when: whenEditor(),
-    run: withView((v) => {
-      openSearchPanel(v);
-      focusSearchField(v, "search");
+    run: withSession((s) => {
+      s.openSearch();
+      focusSearchField(s.view, "search");
     }),
   });
   registry.register({
@@ -86,9 +85,9 @@ export function registerEditCommands(registry: CommandRegistry): void {
     category: "Edit",
     shortcut: "Mod+H",
     when: whenEditor(),
-    run: withView((v) => {
-      if (!searchPanelOpen(v.state)) openSearchPanel(v);
-      focusSearchField(v, "replace");
+    run: withSession((s) => {
+      if (!s.isSearchOpen()) s.openSearch();
+      focusSearchField(s.view, "replace");
     }),
   });
   registry.register({
@@ -97,18 +96,18 @@ export function registerEditCommands(registry: CommandRegistry): void {
     category: "Edit",
     shortcut: "Mod+A",
     when: whenEditor(),
-    run: withView((v) => {
-      selectAll(v);
-      v.focus();
+    run: withSession((s) => {
+      s.selectAll();
+      s.view.focus();
     }),
   });
   registry.register({
     id: "edit.closeFind",
     title: "Close Find",
     category: "Edit",
-    when: whenEditor((v) => searchPanelOpen(v.state)),
-    run: withView((v) => {
-      closeSearchPanel(v);
+    when: whenEditor((s) => s.isSearchOpen()),
+    run: withSession((s) => {
+      s.closeSearch();
     }),
   });
 }

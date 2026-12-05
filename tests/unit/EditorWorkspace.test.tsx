@@ -13,7 +13,7 @@ import { renderWithServices } from "./testUtils";
 const A = asFileId("a");
 const B = asFileId("b");
 
-function setup() {
+async function setup() {
   const documents = createInMemoryDocuments([
     { id: A, name: "a.ts", content: "const a: number = 1;\n" },
     { id: B, name: "b.json", content: '{ "b": 2 }\n' },
@@ -22,21 +22,34 @@ function setup() {
     projects: { ready: true, list: [], nodes: [], startupError: null },
   });
   act(() => workspaceActions.openFiles(utils.store, [A, B]));
+  await screen.findByTestId("code-editor");
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
   return { documents, view, ...utils };
 }
 
 describe("EditorWorkspace", () => {
-  it("shows the opened documents as tabs with the first active", () => {
-    const { view, store } = setup();
+  // Must stay first: React.lazy caches the chunk after its first load in this file.
+  it("says it is loading while the editor chunk downloads, then shows the editor", async () => {
+    const documents = createInMemoryDocuments([{ id: A, name: "a.ts", content: "x" }]);
+    const { store } = renderWithServices(<EditorWorkspace documents={documents} />, {
+      projects: { ready: true, list: [], nodes: [], startupError: null },
+    });
+    act(() => workspaceActions.openFiles(store, [A]));
+    expect(screen.getByRole("status")).toHaveTextContent("Loading editor…");
+    expect(await screen.findByTestId("code-editor")).toBeInTheDocument();
+    expect(screen.queryByText("Loading editor…")).toBeNull();
+  });
+
+  it("shows the opened documents as tabs with the first active", async () => {
+    const { view, store } = await setup();
     expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual(["a.ts", "b.json"]);
     expect(screen.getByRole("tab", { name: "a.ts" })).toHaveAttribute("aria-selected", "true");
     expect(view().state.doc.toString()).toBe("const a: number = 1;\n");
     expect(store.getState().workspace.activeFileId).toBe(A);
   });
 
-  it("has line numbers, a fold gutter and a syntax tree for the file's language", () => {
-    setup();
+  it("has line numbers, a fold gutter and a syntax tree for the file's language", async () => {
+    await setup();
     const editor = screen.getByTestId("code-editor");
     expect(editor.querySelector(".cm-lineNumbers")).not.toBeNull();
     expect(editor.querySelector(".cm-foldGutter")).not.toBeNull();
@@ -44,7 +57,7 @@ describe("EditorWorkspace", () => {
 
   it("keeps content, selection and undo history when switching tabs", async () => {
     const user = userEvent.setup();
-    const { view, documents } = setup();
+    const { view, documents } = await setup();
 
     act(() => {
       view().dispatch({
@@ -70,7 +83,7 @@ describe("EditorWorkspace", () => {
 
   it("does not leak undo history from one file into another", async () => {
     const user = userEvent.setup();
-    const { view } = setup();
+    const { view } = await setup();
     act(() => {
       view().dispatch({ changes: { from: 0, insert: "x" }, userEvent: "input.type" });
     });
@@ -83,7 +96,7 @@ describe("EditorWorkspace", () => {
 
   it("applies tab size and line wrapping settings to the active and inactive files", async () => {
     const user = userEvent.setup();
-    const { view, store } = setup();
+    const { view, store } = await setup();
     act(() => settingsActions.patch(store, { tabSize: 4, lineWrapping: true }));
     expect(view().state.tabSize).toBe(4);
     expect(view().contentDOM.classList.contains("cm-lineWrapping")).toBe(true);
@@ -95,7 +108,7 @@ describe("EditorWorkspace", () => {
     expect(view().state.tabSize).toBe(8);
   });
 
-  it("shows an honest empty state when no file is open", () => {
+  it("shows an honest empty state when no file is open", async () => {
     const documents = createInMemoryDocuments([]);
     renderWithServices(<EditorWorkspace documents={documents} />, {
     projects: { ready: true, list: [], nodes: [], startupError: null },
@@ -107,7 +120,7 @@ describe("EditorWorkspace", () => {
 });
 
 describe("EditorWorkspace without storage", () => {
-  it("says storage is unavailable instead of 'No file open.'", () => {
+  it("says storage is unavailable instead of 'No file open.'", async () => {
     renderWithServices(<EditorWorkspace />, {
       projects: { ready: true, list: [], nodes: [], startupError: "Storage is unavailable, so projects can't be opened or saved in this browser." },
     });

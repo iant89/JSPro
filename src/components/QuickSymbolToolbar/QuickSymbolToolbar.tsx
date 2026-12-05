@@ -2,7 +2,6 @@ import { useSyncExternalStore } from "react";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { useMediaQuery } from "../../hooks/useMediaQuery";
 import { getEditorSession, subscribeEditorSession } from "../Editor/editorSessionRegistry";
-import { insertQuickSymbol } from "./insertSymbol";
 import { QUICK_SYMBOLS } from "./symbols";
 import { useEditorFocus } from "./useEditorFocus";
 import { isQuickSymbolToolbarVisible } from "./visibility";
@@ -38,10 +37,10 @@ export function QuickSymbolToolbar() {
           // Keeps the editor focused (and the keyboard open): taps never move focus to the button.
           onMouseDown={(event) => event.preventDefault()}
           onClick={() => {
-            const view = getEditorSession()?.view;
-            if (view === undefined) return;
-            insertQuickSymbol(view, symbol);
-            if (!view.hasFocus) view.focus();
+            const active = getEditorSession();
+            if (active === null) return;
+            active.insertSymbol(symbol);
+            if (!active.view.hasFocus) active.view.focus();
           }}
         >
           {symbol.label}

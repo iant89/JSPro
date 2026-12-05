@@ -13,7 +13,7 @@ import { renderWithServices } from "./testUtils";
 
 const A = asFileId("a");
 
-function setup(touch = false, autoMode = false) {
+async function setup(touch = false, autoMode = false) {
   vi.stubGlobal(
     "matchMedia",
     (query: string) =>
@@ -33,14 +33,15 @@ function setup(touch = false, autoMode = false) {
     { projects: { ready: true, list: [], nodes: [], startupError: null } },
   );
   act(() => workspaceActions.openFiles(utils.store, [A]));
+  await screen.findByTestId("code-editor");
   const view = () => EditorView.findFromDOM(screen.getByTestId("code-editor"))!;
   if (!autoMode) act(() => settingsActions.patch(utils.store, { quickSymbolToolbar: "always" }));
   return { view, ...utils };
 }
 
 describe("QuickSymbolToolbar", () => {
-  it("offers every required symbol and Tab", () => {
-    setup(true);
+  it("offers every required symbol and Tab", async () => {
+    await setup(true);
     const labels = QUICK_SYMBOLS.map((s) => s.label);
     for (const l of ["{", "}", "(", ")", "[", "]", ";", ":", "=>", '"', "'", "`", ".", ",", "=", "!", "?", "&", "|", "<", ">", "/", "\\", "Tab"]) {
       expect(labels).toContain(l);
@@ -49,7 +50,7 @@ describe("QuickSymbolToolbar", () => {
 
   it("inserts at the cursor and replaces a selection", async () => {
     const user = userEvent.setup();
-    const { view } = setup(true);
+    const { view } = await setup(true);
     act(() => view().dispatch({ selection: EditorSelection.cursor(1) }));
     await user.click(screen.getByRole("button", { name: "Left brace" }));
     expect(view().state.doc.toString()).toBe("a{b");
@@ -63,20 +64,20 @@ describe("QuickSymbolToolbar", () => {
 
   it("inserts an indent unit for Tab", async () => {
     const user = userEvent.setup();
-    const { view } = setup(true);
+    const { view } = await setup(true);
     await user.click(screen.getByRole("button", { name: "Tab" }));
     expect(view().state.doc.toString()).toBe("  ab");
   });
 
-  it("cancels mousedown so the editor keeps focus, but not pointerdown (WebKit would drop the click)", () => {
-    setup(true);
+  it("cancels mousedown so the editor keeps focus, but not pointerdown (WebKit would drop the click)", async () => {
+    await setup(true);
     const button = screen.getByRole("button", { name: "Comma" });
     expect(fireEvent.mouseDown(button)).toBe(false);
     expect(fireEvent.pointerDown(button)).toBe(true);
   });
 
-  it("follows the visibility setting", () => {
-    const { store } = setup(false, true);
+  it("follows the visibility setting", async () => {
+    const { store } = await setup(false, true);
     expect(screen.queryByRole("toolbar", { name: "Quick symbols" })).toBeNull();
     act(() => settingsActions.patch(store, { quickSymbolToolbar: "always" }));
     expect(screen.getByRole("toolbar", { name: "Quick symbols" })).toBeInTheDocument();
@@ -84,8 +85,8 @@ describe("QuickSymbolToolbar", () => {
     expect(screen.queryByRole("toolbar", { name: "Quick symbols" })).toBeNull();
   });
 
-  it("auto mode shows only on touch AND while the editor is focused", () => {
-    const { view } = setup(true, true);
+  it("auto mode shows only on touch AND while the editor is focused", async () => {
+    const { view } = await setup(true, true);
     const query = () => screen.queryByRole("toolbar", { name: "Quick symbols" });
     expect(query()).toBeNull();
     act(() => view().focus());
@@ -94,14 +95,14 @@ describe("QuickSymbolToolbar", () => {
     expect(query()).toBeNull();
   });
 
-  it("auto mode stays hidden on non-touch devices even when focused", () => {
-    const { view } = setup(false, true);
+  it("auto mode stays hidden on non-touch devices even when focused", async () => {
+    const { view } = await setup(false, true);
     act(() => view().focus());
     expect(screen.queryByRole("toolbar", { name: "Quick symbols" })).toBeNull();
   });
 
   it("view.toggleQuickSymbolToolbar flips between always and never from the effective state", async () => {
-    const { store, commands } = setup(false, true);
+    const { store, commands } = await setup(false, true);
     await act(() => commands.execute("view.toggleQuickSymbolToolbar"));
     expect(store.getState().settings.quickSymbolToolbar).toBe("always");
     await act(() => commands.execute("view.toggleQuickSymbolToolbar"));
