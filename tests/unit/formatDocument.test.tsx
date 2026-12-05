@@ -25,6 +25,10 @@ describe("formatSource", () => {
     expect(out).toBe("if (x) {\r\n    foo();\r\n}\r\n");
   });
 
+  it("inserts the file's own line break in CR-only files", () => {
+    expect(formatSource(f("a.ts", "function f(){\rreturn   1}\r"), 2)).toBe("function f() {\r  return 1\r}\r");
+  });
+
   it("is idempotent and leaves string and template contents alone", () => {
     const src = "const s = `a\n   b`;\nconst t = '  x  ';\n";
     expect(formatSource(f("a.js", src), 2)).toBe(src);

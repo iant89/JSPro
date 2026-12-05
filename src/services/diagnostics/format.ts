@@ -1,5 +1,6 @@
 import ts from "typescript";
 import type { VirtualFile } from "../../types/protocol";
+import { detectLineSeparator } from "../../components/Editor/lineSeparator";
 import { isFormattable } from "./formattable";
 
 /**
@@ -14,8 +15,9 @@ export class FormatError extends Error {
   }
 }
 
+/** Same rule the editor uses, so inserted breaks match the file (CR-only files stay CR-only). */
 function newlineOf(text: string): string {
-  return text.includes("\r\n") ? "\r\n" : "\n";
+  return detectLineSeparator(text);
 }
 
 function scriptKindOf(path: string): ts.ScriptKind {
