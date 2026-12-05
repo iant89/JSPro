@@ -70,7 +70,7 @@ test.describe("settings drawer", () => {
     await expect.poll(size).toBe("20px");
     await page.waitForTimeout(600);
     await page.reload();
-    await openFile(page, "main.ts"); // tab restore on reload arrives with P3-05
+    await expect(page.getByRole("tab", { name: "main.ts", exact: true })).toBeVisible(); // restored on reload
     await expect.poll(size).toBe("20px");
   });
 
