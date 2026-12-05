@@ -50,8 +50,20 @@ function badgeText(tab: string, badge: DockBadge): string {
   return `${tab}: ${badge.count} ${noun}${badge.count === 1 ? "" : "s"}`;
 }
 
-export function BottomDock({ badges = {}, availableHeight }: BottomDockProps) {
+export function BottomDock({ badges: badgeOverrides, availableHeight }: BottomDockProps) {
   const { store, commands } = useAppServices();
+  const counts = useStoreSelector((s) => s.diagnostics.counts);
+  // Problems badge: errors if any, else warnings. Info alone is not badged (it would be noise).
+  const problemsBadge: DockBadge | undefined =
+    counts.error > 0
+      ? { count: counts.error, severity: "error" }
+      : counts.warning > 0
+        ? { count: counts.warning, severity: "warning" }
+        : undefined;
+  const badges: Partial<Record<BottomDockTab, DockBadge>> = {
+    ...(problemsBadge === undefined ? {} : { problems: problemsBadge }),
+    ...badgeOverrides,
+  };
   const open = useStoreSelector((s) => s.layout.dockOpen);
   const activeTab = useStoreSelector((s) => s.layout.dockTab);
   const storedHeight = useStoreSelector((s) => s.layout.dockHeight);

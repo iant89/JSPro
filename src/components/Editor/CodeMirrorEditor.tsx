@@ -1,4 +1,6 @@
 import { useEffect, useRef } from "react";
+import { diagnosticsActions } from "../../app/appStore";
+import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { useAppServices } from "../../app/StoreContext";
 import type { FileId } from "../../types/ids";
 import type { DocumentSource } from "./documents";
@@ -17,7 +19,9 @@ interface Props {
 
 /** Hosts the shared CodeMirror view. All editor behavior lives in `EditorSession`. */
 export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Props) {
-  const { workspace } = useAppServices();
+  const { workspace, store } = useAppServices();
+  const problems = useStoreSelector((s) => s.diagnostics.items);
+  const focus = useStoreSelector((s) => s.diagnostics.focus);
   const viewStates = workspace.viewStates;
   const hostRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<EditorSession | null>(null);
@@ -40,6 +44,17 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
   useEffect(() => {
     sessionRef.current?.activate(fileId);
   }, [documents, fileId]);
+
+  useEffect(() => {
+    sessionRef.current?.setDiagnostics(problems);
+  }, [documents, viewStates, problems]);
+
+  useEffect(() => {
+    const session = sessionRef.current;
+    if (session === null || focus === null || focus.fileId !== fileId) return;
+    session.revealProblem(focus.fileId, focus.startOffset, focus.endOffset);
+    diagnosticsActions.consumeFocus(store, focus.nonce);
+  }, [documents, viewStates, focus, fileId, store]);
 
   useEffect(() => {
     sessionRef.current?.setOptions(options);

@@ -1,6 +1,7 @@
 import type { WorkspaceServices } from "../services/files/workspaceServices";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
+import { registerProblemCommands } from "./problemCommands";
 import { registerTabCommands } from "./tabCommands";
 import { registerTransferCommands } from "./transferCommands";
 import type { AppStore } from "./appStore";
@@ -133,6 +134,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   }
   registerEditCommands(registry);
   registerFileCommands(registry);
+  registerProblemCommands(registry);
   registerTabCommands(registry);
   registerTransferCommands(registry);
   registry.register({
