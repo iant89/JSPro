@@ -2,6 +2,7 @@ import type { EditorView } from "@codemirror/view";
 import type { EditorSession } from "../components/Editor/EditorSession";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
 import type { CommandRegistry } from "./commands";
+import { isApplePlatform } from "../utils/shortcuts";
 
 function activeSession(): EditorSession | null {
   const session = getEditorSession();
@@ -83,7 +84,8 @@ export function registerEditCommands(registry: CommandRegistry): void {
     id: "edit.replace",
     title: "Find and Replace",
     category: "Edit",
-    shortcut: "Mod+H",
+    // Cmd+H is reserved by macOS (Hide), so Apple platforms use Cmd+Option+F instead.
+    shortcut: isApplePlatform() ? "Mod+Alt+F" : "Mod+H",
     when: whenEditor(),
     run: withSession((s) => {
       if (!s.isSearchOpen()) s.openSearch();
