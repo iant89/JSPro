@@ -57,6 +57,7 @@ function SettingsDrawerContent() {
             </button>
           </div>
           <FontSizeControl mobile={mobile} />
+          <AutosaveControls />
           <QuickSymbolControl />
         </section>
 
@@ -157,6 +158,76 @@ function FontSizeControl({ mobile }: { mobile: boolean }) {
         </p>
       )}
     </div>
+  );
+}
+
+const AUTOSAVE_DEBOUNCE_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
+  { value: 500, label: "500 ms" },
+  { value: 800, label: "800 ms (default)" },
+  { value: 1000, label: "1 s" },
+  { value: 2000, label: "2 s" },
+  { value: 5000, label: "5 s" },
+];
+
+function AutosaveControls() {
+  const { store } = useAppServices();
+  const enabled = useStoreSelector((s) => s.settings.autosaveEnabled);
+  const debounceMs = useStoreSelector((s) => s.settings.autosaveDebounceMs);
+  const toggleLabelId = useId();
+  const toggleHintId = useId();
+  const selectId = useId();
+  const selectHintId = useId();
+  // A value restored from storage may not be one of the offered steps; keep it visible rather than mislabel it.
+  const options = AUTOSAVE_DEBOUNCE_OPTIONS.some((o) => o.value === debounceMs)
+    ? AUTOSAVE_DEBOUNCE_OPTIONS
+    : [...AUTOSAVE_DEBOUNCE_OPTIONS, { value: debounceMs, label: `${debounceMs} ms` }].sort((a, b) => a.value - b.value);
+
+  return (
+    <>
+      <div className={styles.row}>
+        <div className={styles.text}>
+          <span id={toggleLabelId} className={styles.label}>
+            Autosave
+          </span>
+          <span id={toggleHintId} className={styles.hint}>
+            Saves edits to browser storage while you type.
+          </span>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={enabled}
+          aria-labelledby={toggleLabelId}
+          aria-describedby={toggleHintId}
+          className={styles.switch}
+          onClick={() => settingsActions.patch(store, { autosaveEnabled: !enabled })}
+        >
+          <span className={styles.knob} aria-hidden="true" />
+        </button>
+      </div>
+      <div className={styles.field}>
+        <label htmlFor={selectId} className={styles.label}>
+          Autosave delay
+        </label>
+        <select
+          id={selectId}
+          className={styles.select}
+          value={debounceMs}
+          disabled={!enabled}
+          aria-describedby={selectHintId}
+          onChange={(event) => settingsActions.patch(store, { autosaveDebounceMs: Number(event.target.value) })}
+        >
+          {options.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+        <span id={selectHintId} className={styles.hint}>
+          {enabled ? "Wait this long after your last edit before saving." : "Turn on autosave to change the delay."}
+        </span>
+      </div>
+    </>
   );
 }
 
