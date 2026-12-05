@@ -122,7 +122,7 @@ This is the highest technical risk in the plan, so Phase 4 starts with a spike (
 
 **P4-08 and P4-10 status**: the Problems tab (`src/components/BottomDock/tabs/ProblemsTab.tsx`) filters by severity and groups by file. The hidden `problems.goTo` command (`src/app/problemCommands.ts`) moves to a problem and highlights it. The diagnostics slice holds the filter and focus. Editor markers are in `src/components/Editor/diagnosticMarkers.ts`, and tapping a marker opens its tooltip (no hover, no new dependency). The Problems dock badge shows errors, or warnings when there are no errors.
 
-**Shared Compiler client**: `compilerRegistry.ts` shares the `CompilerClient` that `startDiagnostics` creates, so Run, diagnostics and Format Document use one Compiler worker. Format Document (`edit.formatDocument`, Alt+Shift+F) is enabled only for `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` files. It uses the TypeScript language service, keeps semicolons and LF or CRLF line endings, indents with the Tab size setting, and refuses files with syntax errors.
+**Shared Compiler client**: `main.tsx` creates one `CompilerClient` and gives it to `ExecutionService` and `startDiagnostics`, which registers it in `compilerRegistry.ts` for Format Document, so all three use one Compiler worker. Format Document (`edit.formatDocument`, Alt+Shift+F) is enabled only for `.ts`, `.tsx`, `.js`, `.jsx`, `.mjs` and `.cjs` files. It uses the TypeScript language service, keeps semicolons and the file's own line endings (LF, CRLF or CR), indents with the Tab size setting, and refuses files with syntax errors.
 
 ## 8. Record-and-replay debugger
 
