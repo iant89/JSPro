@@ -1,7 +1,9 @@
-import { notificationActions, projectActions, workspaceActions, type AppStore, type NodeMeta } from "../../app/appStore";
+import { notificationActions, projectActions, storageActions, workspaceActions, type AppStore, type NodeMeta } from "../../app/appStore";
 import { ConfirmationGate } from "./confirm";
 import { FileService } from "./FileService";
+import { FailoverStore } from "./FailoverStore";
 import { IndexedDBService } from "./IndexedDBService";
+import type { PersistenceStore } from "./PersistenceStore";
 import { ChoiceGate } from "../workspace/ChoiceGate";
 import { TabService } from "../workspace/TabService";
 import { ProjectService, type ProjectServiceOptions } from "./ProjectService";
@@ -10,7 +12,8 @@ export const STORAGE_UNAVAILABLE_MESSAGE =
   "Storage is unavailable, so projects can't be opened or saved in this browser.";
 
 export interface WorkspaceServices {
-  db: IndexedDBService;
+  /** The real store, or the in-memory fallback when IndexedDB is unavailable (see `db.mode`). */
+  db: FailoverStore;
   files: FileService;
   projects: ProjectService;
   /** The Explorer registers its confirmation dialog here (P3-07). Until then deletes are declined. */
@@ -25,7 +28,7 @@ export interface WorkspaceServices {
 }
 
 export interface WorkspaceServicesOptions {
-  db?: IndexedDBService;
+  db?: PersistenceStore;
   project?: Omit<ProjectServiceOptions, "confirm">;
 }
 
@@ -35,7 +38,7 @@ export interface WorkspaceServicesOptions {
  * into the `projects` and `workspace` slices.
  */
 export function createWorkspaceServices(store: AppStore, options: WorkspaceServicesOptions = {}): WorkspaceServices {
-  const db = options.db ?? new IndexedDBService();
+  const db = new FailoverStore(options.db ?? new IndexedDBService());
   const confirmations = new ConfirmationGate();
   const files = new FileService(db, { confirm: confirmations.confirm });
   const projects = new ProjectService(db, files, { ...options.project, confirm: confirmations.confirm });
@@ -53,6 +56,7 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
   };
 
   const unsubscribers = [
+    db.onModeChange((mode) => storageActions.setMode(store, mode)),
     db.onError((error) => notificationActions.push(store, "error", error.message)),
     files.subscribe((event) => {
       if (event.type === "structure") syncNodes();
@@ -76,8 +80,11 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
   const onVisibility = () => {
     if (document.visibilityState === "hidden") flush();
   };
+  // In memory mode a reload loses everything, so any edit since startup is at risk, saved or not.
+  let memoryBaseline = 0;
   const onBeforeUnload = (event: BeforeUnloadEvent) => {
-    if (files.dirtyIds().length === 0) return;
+    const atRisk = db.mode === "memory" && db.memoryWriteCount > memoryBaseline;
+    if (files.dirtyIds().length === 0 && !atRisk) return;
     event.preventDefault();
     event.returnValue = "";
   };
@@ -101,7 +108,9 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     tabs,
     async start() {
       try {
+        await db.open(); // decides persistent vs in-memory before anything is read or written
         await projects.init();
+        memoryBaseline = db.memoryWriteCount; // seeding the starter project is not user work
       } catch (error) {
         // IndexedDB failures were already reported by `db.onError`; anything else is shown here.
         if (!(error instanceof Error) || error.name !== "IndexedDBError") {

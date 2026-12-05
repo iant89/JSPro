@@ -52,17 +52,6 @@ describe("createWorkspaceServices", () => {
     ]);
     ws.dispose();
   });
-
-  it("still becomes ready and shows the error when storage is unavailable", async () => {
-    const store = createAppStore();
-    const db = new IndexedDBService({ name: "x", factory: null });
-    const ws = createWorkspaceServices(store, { db });
-    await ws.start();
-    expect(store.getState().projects.ready).toBe(true);
-    expect(store.getState().notifications.items[0]).toMatchObject({ level: "error" });
-    expect(store.getState().notifications.items[0]!.message).toMatch(/storage is unavailable/i);
-    ws.dispose();
-  });
 });
 
 describe("flush on leaving the page", () => {
@@ -106,11 +95,75 @@ describe("flush on leaving the page", () => {
   });
 });
 
-describe("startup failure", () => {
-  it("records why the editor is empty", async () => {
+describe("in-memory mode (IndexedDB unavailable)", () => {
+  const makeMemory = () => {
     const store = createAppStore();
-    const ws = createWorkspaceServices(store, { db: new IndexedDBService({ name: "y", factory: null }) });
+    const ws = createWorkspaceServices(store, { db: new IndexedDBService({ name: "m", factory: null }) });
+    return { store, ws };
+  };
+
+  it("seeds the starter project, flags the mode and raises no error toast", async () => {
+    const { store, ws } = makeMemory();
     await ws.start();
+    const s = store.getState();
+    expect(s.storage.mode).toBe("memory");
+    expect(s.projects.ready).toBe(true);
+    expect(s.projects.startupError).toBeNull();
+    expect(s.projects.nodes.map((x) => x.name)).toEqual(["main.ts", "index.html", "styles.css"]);
+    expect(s.notifications.items).toEqual([]);
+    ws.dispose();
+  });
+
+  it("allows editing, saving and project changes without repeated errors", async () => {
+    const { store, ws } = makeMemory();
+    await ws.start();
+    const f = ws.files.list()[0]!;
+    ws.files.update(f.id, "edited");
+    await ws.files.saveDirty();
+    await ws.files.saveDirty();
+    await ws.projects.create("Second");
+    expect(ws.files.get(f.id)!.content).toBe("edited");
+    expect(ws.files.isDirty(f.id)).toBe(false);
+    expect(store.getState().notifications.items).toEqual([]);
+    ws.dispose();
+  });
+
+  it("warns before unload once the user has changed anything, even after a save", async () => {
+    const { ws } = makeMemory();
+    await ws.start();
+    const unload = () => {
+      const e = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+    expect(unload()).toBe(false); // the seeded starter is not user work
+    const f = ws.files.list()[0]!;
+    ws.files.update(f.id, "edited");
+    await ws.files.saveDirty();
+    expect(unload()).toBe(true);
+    ws.dispose();
+  });
+
+  it("starts fresh on the next load: nothing is carried over", async () => {
+    const first = makeMemory();
+    await first.ws.start();
+    await first.ws.projects.create("Gone after reload");
+    first.ws.dispose();
+    const second = makeMemory();
+    await second.ws.start();
+    expect(second.store.getState().projects.list.map((p) => p.name)).toEqual(["My First Project"]);
+    second.ws.dispose();
+  });
+});
+
+describe("startup failure", () => {
+  it("records why the editor is empty when storage fails for another reason", async () => {
+    const store = createAppStore();
+    const db = new IndexedDBService({ name: `jspro-ws-fail-${++n}`, version: 1 });
+    vi.spyOn(db, "open").mockRejectedValue(new IndexedDBError("version-mismatch", "open", "Newer version."));
+    const ws = createWorkspaceServices(store, { db });
+    await ws.start();
+    expect(store.getState().projects.ready).toBe(true);
     expect(store.getState().projects.startupError).toBe(STORAGE_UNAVAILABLE_MESSAGE);
     ws.dispose();
   });
