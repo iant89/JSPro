@@ -1,11 +1,12 @@
 import type { RequestId } from "../../types/ids";
 import type { CompilerRequest, CompilerResponse } from "../../types/protocol";
 import { AnalysisSession } from "./analyze";
+import { FormatError, formatSource } from "./format";
 import { TranspileError, transpileProject } from "./transpile";
 
 /**
  * Compiler worker: long-lived, the only context that loads `typescript`.
- * Handles `transpile`, `syncFiles` and `analyze`; format arrives with P4-10.
+ * Handles `transpile`, `syncFiles`, `analyze` and `format`.
  */
 
 interface WorkerScope {
@@ -26,11 +27,13 @@ export function handleRequest(req: CompilerRequest): CompilerResponse {
         const { modules, diagnostics } = transpileProject(req.files, req.entryPath);
         return { type: "transpileResult", id: req.id, modules, diagnostics };
       }
+      case "format":
+        return { type: "formatResult", id: req.id, content: formatSource(req.file, req.tabSize) };
       default:
         return fail(req.id, `Unsupported request type: ${req.type}`);
     }
   } catch (err) {
-    if (err instanceof TranspileError) return fail(req.id, err.message);
+    if (err instanceof TranspileError || err instanceof FormatError) return fail(req.id, err.message);
     return fail(req.id, "Compiler failure", err instanceof Error ? err.message : String(err));
   }
 }
