@@ -71,6 +71,13 @@ export class CompilerClient {
     return res;
   }
 
+  /** Formats one file. Resolves with the new content; rejects with CompilerError (e.g. on a syntax error). */
+  async format(file: VirtualFile, tabSize: number): Promise<string> {
+    const res = await this.request({ type: "format", id: this.newId(), file, tabSize });
+    if (res.type !== "formatResult") throw new CompilerError(`Unexpected response: ${res.type}`);
+    return res.content;
+  }
+
   dispose(): void {
     this.disposed = true;
     this.worker?.terminate();

@@ -3,6 +3,7 @@ import type { VirtualFile } from "../../types/protocol";
 import type { FileService } from "../files/FileService";
 import { CompilerClient } from "./CompilerClient";
 import { DiagnosticService } from "./DiagnosticService";
+import { getCompilerClient, setCompilerClient } from "./compilerRegistry";
 
 export interface DiagnosticsHandle {
   service: DiagnosticService;
@@ -34,6 +35,7 @@ export function startDiagnostics(
     onResult: (r) => diagnosticsActions.setResult(store, r),
     onError: (message) => diagnosticsActions.setError(store, message),
   });
+  setCompilerClient(compiler);
   const unsubscribe = files.subscribe((event) => {
     if (event.type === "edit" || event.type === "structure" || event.type === "deleted") service.schedule();
   });
@@ -42,6 +44,7 @@ export function startDiagnostics(
     dispose() {
       unsubscribe();
       service.dispose();
+      if (getCompilerClient() === compiler) setCompilerClient(null);
       compiler.dispose();
     },
   };
