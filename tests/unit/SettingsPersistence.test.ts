@@ -181,3 +181,12 @@ describe("startSettingsPersistence", () => {
     handle.dispose();
   });
 });
+
+describe("entryFile setting", () => {
+  it("defaults to automatic, keeps a trimmed string and rejects other types", async () => {
+    const { sanitizeSettings } = await import("../../src/services/settings/SettingsPersistence");
+    expect(sanitizeSettings({}).entryFile).toBe("");
+    expect(sanitizeSettings({ entryFile: "  src/main.ts " }).entryFile).toBe("src/main.ts");
+    expect(sanitizeSettings({ entryFile: 5 }).entryFile).toBe("");
+  });
+});

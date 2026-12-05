@@ -22,7 +22,7 @@ async function setup() {
 }
 
 describe("edit commands", () => {
-  it("registers Undo, Redo, Find, Replace and Select All in the Edit menu, and no Format", async () => {
+  it("registers Undo, Redo, Find, Replace and Select All in the Edit menu, with Format Document last", async () => {
     const { commands } = createServices();
     const edit = buildMenuModel(commands).find((m) => m.category === "Edit")!;
     const titles = edit.items.map((i) => i.title);
@@ -35,8 +35,8 @@ describe("edit commands", () => {
       "Fold at Cursor",
       "Unfold at Cursor",
       "Close Find",
+      "Format Document",
     ]);
-    expect(titles.some((t) => /format/i.test(t))).toBe(false);
   });
 
   it("are disabled while no editor is mounted", async () => {

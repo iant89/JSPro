@@ -18,6 +18,7 @@ export const SETTINGS_LIMITS = {
 const THEMES: readonly ThemeId[] = ["dark-graphite"];
 const QUICK_SYMBOLS: readonly QuickSymbolVisibility[] = ["auto", "always", "never"];
 const MAX_FONT_FAMILY_LENGTH = 300;
+const MAX_ENTRY_FILE_LENGTH = 500;
 
 function pickBool(value: unknown, fallback: boolean): boolean {
   return typeof value === "boolean" ? value : fallback;
@@ -36,6 +37,12 @@ function pickFontFamily(value: unknown, fallback: string): string {
   if (typeof value !== "string") return fallback;
   const trimmed = value.trim();
   return trimmed.length === 0 || trimmed.length > MAX_FONT_FAMILY_LENGTH ? fallback : trimmed;
+}
+
+function pickEntryFile(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.trim();
+  return trimmed.length > MAX_ENTRY_FILE_LENGTH ? fallback : trimmed;
 }
 
 /** Validates untrusted data; every invalid field falls back to its default. */
@@ -64,6 +71,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     previewAutoRefresh: pickBool(r.previewAutoRefresh, D.previewAutoRefresh),
     preserveConsoleBetweenRuns: pickBool(r.preserveConsoleBetweenRuns, D.preserveConsoleBetweenRuns),
     debuggerStepLimit: pickInt(r.debuggerStepLimit, D.debuggerStepLimit, L.debuggerStepLimit.min, L.debuggerStepLimit.max),
+    entryFile: pickEntryFile(r.entryFile, D.entryFile),
   };
 }
 

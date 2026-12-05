@@ -234,6 +234,34 @@ export class EditorSession {
     });
     return folded;
   }
+  /** Name of the file being edited, used to pick formatting rules. */
+  activeFileName(): string | null {
+    return this.activeId === null ? null : (this.documents.get(this.activeId)?.name ?? null);
+  }
+  /** Text of the file being edited, in its own line separator. */
+  activeText(): string {
+    return this.view.state.sliceDoc();
+  }
+  /**
+   * Replaces the active document with `next` as one undoable change that touches only the differing
+   * span, so the cursor and folds elsewhere survive. Returns false (and changes nothing) when the
+   * file or its text is no longer what `expected` was read from.
+   */
+  replaceIfUnchanged(id: FileId, expected: string, next: string): boolean {
+    if (this.activeId !== id || this.activeText() !== expected) return false;
+    let start = 0;
+    const max = Math.min(expected.length, next.length);
+    while (start < max && expected.charCodeAt(start) === next.charCodeAt(start)) start++;
+    let endOld = expected.length;
+    let endNew = next.length;
+    while (endOld > start && endNew > start && expected.charCodeAt(endOld - 1) === next.charCodeAt(endNew - 1)) {
+      endOld--;
+      endNew--;
+    }
+    if (start === endOld && start === endNew) return true;
+    this.view.dispatch({ changes: { from: start, to: endOld, insert: next.slice(start, endNew) }, userEvent: "input.format" });
+    return true;
+  }
   insertSymbol(symbol: QuickSymbol): boolean {
     return insertQuickSymbol(this.view, symbol);
   }

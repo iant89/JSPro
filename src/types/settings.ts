@@ -23,6 +23,8 @@ export interface AppSettings {
   previewAutoRefresh: boolean;
   preserveConsoleBetweenRuns: boolean;
   debuggerStepLimit: number;
+  /** Project path of the file Run starts from (e.g. "src/main.ts"). Empty = automatic (active file, else main.ts, else the first runnable file). */
+  entryFile: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -41,6 +43,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   previewAutoRefresh: true,
   preserveConsoleBetweenRuns: false,
   debuggerStepLimit: 10_000,
+  entryFile: "",
 };
 
 export interface LayoutState {

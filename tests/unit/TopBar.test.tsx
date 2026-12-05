@@ -17,15 +17,14 @@ describe("TopBar (desktop)", () => {
     const names = within(bar)
       .getAllByRole("menuitem")
       .map((el) => el.textContent);
-    expect(names).toEqual(["File", "Edit", "View", "Help"]);
-    expect(screen.queryByRole("menuitem", { name: "Debug" })).toBeNull();
+    expect(names).toEqual(["File", "Edit", "View", "Debug", "Help"]);
   });
 
-  it("does not render Run, Stop or Userscript controls", () => {
+  it("renders Run and Stop disabled when nothing can run, and no Userscript control", () => {
     renderWithServices(<TopBar mobile={false} />);
-    for (const name of [/run/i, /stop/i, /userscript/i]) {
-      expect(screen.queryByRole("button", { name })).toBeNull();
-    }
+    expect(screen.getByRole("button", { name: "Run" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Stop" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: /userscript/i })).toBeNull();
   });
 
   it("opens a menu, shows shortcuts, and dispatches the command", async () => {
