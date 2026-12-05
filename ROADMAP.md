@@ -36,7 +36,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P2-07 — `useGestureLock` wired to setting (default ON)** · P2-06 · FE/sonnet · *toggle adds/removes `gesturestart` listener live* · *E2E toggle on WebKit*
 - [x] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL*
 
-## Phase 3 — Editor and file management (code complete except P3-12)
+## Phase 3 — Editor and file management (complete)
 
 - [x] **P3-01 — IndexedDBService + schema v1** · P1-04 · DX/sonnet · *stores per ARCHITECTURE §4; typed errors surfaced to UI* · *unit (fake-indexeddb) incl. failure paths*
 - [x] **P3-02 — ProjectService + FileService (CRUD, folders, rename, delete)** · P3-01 · DX/sonnet · *multi-project; path uniqueness; confirm on destructive ops; wire `IndexedDBService.onError` to a user-visible notification (carried over from P3-01)* · *unit + integration*
@@ -49,12 +49,12 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P3-09 — Edit commands (undo/redo/find/replace/select all)** · P3-03, P2-02 · FE/sonnet · *wired via registry + shortcuts; Find reachable by tap from the More drawer* · *RTL*
 - [x] **P3-10 — In-memory fallback when IndexedDB is unavailable** · P3-01, P3-02 · DX/sonnet · *when IndexedDB is unavailable, offer a clearly labelled unsaved in-memory mode; the label stays visible while active; nothing is silently lost* · *unit (fake-indexeddb failure) + RTL*
 - [x] **P3-11 — Toasts clear the Quick-Symbol Toolbar on mobile** · P3-06, P3-04 · QF/haiku · *toast stack offset above the toolbar on mobile viewports; toasts never cover toolbar keys* · *RTL + E2E mobile*
-- [ ] **P3-12 — Autosave controls in Settings drawer** · P2-06, P3-05 · FE/sonnet · *expose `autosaveEnabled` and `autosaveDebounceMs` in the Settings drawer; each control takes effect when changed* · *RTL*
+- [x] **P3-12 — Autosave controls in Settings drawer** · P2-06, P3-05 · FE/sonnet · *expose `autosaveEnabled` and `autosaveDebounceMs` in the Settings drawer; each control takes effect when changed* · *RTL*
 
 ## Phase 4 — Execution, preview, diagnostics
 
-- [ ] **P4-01 — Spike: opaque-origin preview with data-URL import map** · P1-04 · EX/sonnet · *works on iPhone/WebKit + Chromium, or fallback chosen and ARCHITECTURE §6 updated* · *E2E proof on all 3 profiles*
-- [ ] **P4-02 — Compiler worker host + transpile endpoint** · P1-04 · EX/sonnet · *`transpileModule` for ts/tsx/jsx; returns JS + import specifiers + source maps* · *unit*
+- [x] **P4-01 — Spike: opaque-origin preview with data-URL import map** · P1-04 · EX/sonnet · *works on iPhone/WebKit + Chromium, or fallback chosen and ARCHITECTURE §6 updated* · *E2E proof on all 3 profiles*
+- [x] **P4-02 — Compiler worker host + transpile endpoint** · P1-04 · EX/sonnet · *`transpileModule` for ts/tsx/jsx; returns JS + import specifiers + source maps* · *unit*
 - [ ] **P4-03 — Execution worker + Blob module graph** · P4-02 · EX/sonnet · *relative imports across folders; cycle detection; Blob URLs revoked on finish/stop* · *unit + E2E multi-file run*
 - [ ] **P4-04 — ExecutionService lifecycle + Run/Stop commands** · P4-03, P2-02 · EX/sonnet · *Idle/Starting/Running/Stopping/Completed/Failed; duration; clean re-runs; entry file setting* · *unit + E2E stop infinite loop*
 - [ ] **P4-05 — Console bridge, serializer, Console tab** · P4-04, P2-05 · EX/sonnet (bridge) + FE/sonnet (UI) · *all listed console methods, errors, rejections; expandable values; preserve-between-runs setting; error badge* · *unit serializer + RTL*
@@ -63,6 +63,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [ ] **P4-08 — Problems tab + editor lint markers** · P4-07, P3-03 · FE/sonnet · *filter by severity, group by file, tap to navigate + highlight; tooltips on tap* · *RTL + E2E navigate*
 - [ ] **P4-09 — Statement analysis + Statements tab** · P4-07 · DX/sonnet (analysis) + FE/sonnet (UI) · *AST statements with ranges + classification; First/Prev/Next/Last; highlight* · *unit + RTL*
 - [ ] **P4-10 — Format Document (TS formatter in Compiler worker)** · P4-02, P3-09 · DX/sonnet (formatter) + FE/sonnet (command) · *JS/TS formatting via the Compiler worker; Format Document command in Edit menu and mobile drawer; source outside the formatter is untouched* · *unit + RTL*
+- [x] **P4-11 — Lazy-load CodeMirror and split the entry bundle** · P3-03 · FE/sonnet · *entry chunk under 450 kB, enforced by `npm run check:bundle` in CI; commands and toolbar reach CodeMirror only through `EditorSession`* · *build check + unit*
 
 ## Phase 5 — Debugger and timeline
 

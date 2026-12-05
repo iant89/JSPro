@@ -72,7 +72,7 @@ Dependency direction: `components → app (store, commands) → services → typ
 | `breakpoints` | `fileId` | line list |
 | `settings` | `"app"`, `"layout"`, `"session"` | app-wide settings, layout, and the restored session (active project, open tabs, active file, cursor and scroll; undo history is not restored) |
 
-**Autosave and the persistence seam**: autosave is debounced on each edit, using the `autosaveEnabled` and `autosaveDebounceMs` settings. Save-on-hide and the `beforeunload` guard stay independent of it. `PersistenceStore` is the interface that `IndexedDBService` implements. `FailoverStore` wraps it and switches to `MemoryStore` (`persistent=false`) only when `open()` reports `unavailable`, decided once at startup. It never switches mid-session, so quota and abort errors stay visible. `workspaceServices` exposes `ws.db` as the `FailoverStore`, and the store slice `storage.mode` drives `StorageBanner`. In memory mode the `beforeunload` guard fires once the user has changed anything.
+**Autosave and the persistence seam**: autosave is debounced on each edit, using the `autosaveEnabled` and `autosaveDebounceMs` settings, both exposed in the Settings drawer (an Autosave switch and a delay of 500 ms, 800 ms default, 1 s, 2 s or 5 s). Save-on-hide and the `beforeunload` guard stay independent of it. `PersistenceStore` is the interface that `IndexedDBService` implements. `FailoverStore` wraps it and switches to `MemoryStore` (`persistent=false`) only when `open()` reports `unavailable`, decided once at startup. It never switches mid-session, so quota and abort errors stay visible. `workspaceServices` exposes `ws.db` as the `FailoverStore`, and the store slice `storage.mode` drives `StorageBanner`. In memory mode the `beforeunload` guard fires once the user has changed anything.
 
 All writes go through `IndexedDBService`. Failures reject with a typed `IndexedDBError` (`quota-exceeded`, `blocked`, `unavailable`, `version-mismatch`, `aborted`, `unknown`) and are also reported once through `onError`, which the app wires to a toast/notification slice; callers should not show their own toast for the same error, and fire-and-forget callers (autosave) must still catch. Autosave is debounced per file; dirty state is tracked separately from saved state so nothing is silently dropped.
 
@@ -90,6 +90,8 @@ The first run creates a starter project (`main.ts`, `index.html`, `styles.css`).
 4. `consoleBridge` patches `console.*` and serializes values into a structured, depth/size-limited tree (handles cycles, Maps, Sets, Errors, class instances, functions as summaries).
 5. Lifecycle: `Idle → Starting → Running → Completed | Failed`, `Stopping` on user stop. Stop = `worker.terminate()`, then the service revokes all Blob URLs it issued.
 
+**P4-02 status**: transpilation lives in `src/services/diagnostics/` (`transpile.ts`, `compiler.worker.ts`, `CompilerClient.ts`). The worker transpiles only files reachable from the entry through relative imports, probing extensions and `/index`. `analyze`, `format` and `syncFiles` are not implemented yet and return `compilerError`. `instrument: true` is rejected until P5-01. `typescript` is imported only by the compiler worker modules. Nothing on the main thread creates a `CompilerClient` yet, so the worker chunk first appears in the build with P4-03.
+
 Known limits (documented in README): bare npm specifiers unsupported offline (absolute `https://` URL imports work if the network allows); **circular relative imports are not supported** by the Blob strategy; workers have no DOM; infinite loops are stopped only by Stop (the debugger path has a step cap); a worker is not a security sandbox and can make network requests.
 
 ## 6. Preview pipeline
@@ -101,6 +103,8 @@ The preview iframe is sandboxed **without** `allow-same-origin`, so it has an op
 - A small injected bridge forwards `console.*` and errors to the parent via `postMessage`, tagged with a per-render token that the parent checks.
 
 This is the highest technical risk in the plan, so Phase 4 starts with a spike (task P4-01) on iOS Safari/WebKit and Chromium before committing to it. Fallback: bundle preview scripts into a single inline module.
+
+**Spike result (P4-01, `docs/spikes/P4-01.md`)**: the opaque-origin `srcdoc` with a data-URL import map works on Chromium and WebKit, and circular imports work in the preview. The single-inline-module fallback was not needed. (The circular-import limit in §5 applies to the execution path only.)
 
 ## 7. Diagnostics and statements
 
@@ -130,6 +134,8 @@ Documented limits: async callbacks and generators are recorded in the order they
 - Workers via `new Worker(new URL("./x.worker.ts", import.meta.url), { type: "module" })` so Vite bundles them with hashed paths under the base.
 - Single-page app, no client routing, so refreshes never 404.
 - `deploy.yml`: checkout → setup Node (LTS) → `npm ci` → `tsc --noEmit` → Vitest → Playwright (Chromium + WebKit, desktop + mobile profiles) → `vite build` → `actions/upload-pages-artifact` → `actions/deploy-pages`. Deploy only on `main` and only if every step passes. Repository Settings → Pages must be set to "GitHub Actions" (one-time manual step).
+
+**Bundle rule (P4-11)**: main-bundle code must not import CodeMirror at runtime, only types. Commands and the toolbar reach CodeMirror only through `EditorSession` methods. The entry chunk is about 321 kB, CodeMirror is a lazy chunk of about 523 kB, and `npm run check:bundle` in CI fails if the entry chunk goes over 450 kB.
 
 ## 11. Decisions made in this proposal
 
