@@ -214,3 +214,180 @@
 .iconInfo {
   color: var(--color-info);
 }
+
+/* Console tab */
+.console {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.consoleBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.consoleLog {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.entry {
+  position: relative;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: 3px solid transparent;
+  border-bottom: 1px solid var(--color-border);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.entryGroup {
+  font-weight: 600;
+}
+
+.level_warn {
+  border-left-color: var(--color-warning);
+  background: color-mix(in srgb, var(--color-warning) 10%, transparent);
+}
+
+.level_error {
+  border-left-color: var(--color-error);
+  background: color-mix(in srgb, var(--color-error) 10%, transparent);
+}
+
+.level_info {
+  border-left-color: var(--color-info);
+}
+
+.level_debug {
+  color: var(--color-text-muted);
+}
+
+.runDivider {
+  width: 100%;
+  margin: var(--space-1) 0;
+  border: 0;
+  border-top: 1px dashed var(--color-border-strong);
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.valueNode {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+.valueLeaf {
+  display: inline;
+}
+
+.valueToggle {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-height: var(--touch-target);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.valueToggle > svg {
+  flex: none;
+  margin-top: 14px;
+}
+
+.valueHead {
+  align-self: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.valueChildren {
+  margin: 0;
+  padding: 0 0 0 var(--space-4);
+  list-style: none;
+  border-left: 1px solid var(--color-border);
+}
+
+.valueMore {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.valueStack {
+  margin: 0 0 var(--space-1) var(--space-4);
+  padding: var(--space-2);
+  overflow-x: auto;
+  background: var(--color-bg);
+  border-radius: var(--radius);
+  font-size: 12px;
+  touch-action: pan-x pan-y;
+}
+
+.valueKey {
+  color: var(--color-text-muted);
+}
+
+.vNumber {
+  color: var(--color-info);
+}
+
+.vKeyword {
+  color: var(--color-warning);
+}
+
+.vString {
+  color: var(--color-success);
+}
+
+.vFunction {
+  color: var(--color-accent);
+}
+
+.vMuted {
+  color: var(--color-text-muted);
+}
+
+.vObject {
+  color: var(--color-text);
+}
+
+.tableWrap {
+  max-width: 100%;
+  overflow-x: auto;
+  touch-action: pan-x pan-y;
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.table th,
+.table td {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+}
+
+.table th {
+  background: var(--color-surface-raised);
+  font-weight: 600;
+}
