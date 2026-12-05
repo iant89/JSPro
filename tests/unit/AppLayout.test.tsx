@@ -51,8 +51,8 @@ describe("AppLayout desktop", () => {
     expect(store.getState().layout.previewOpen).toBe(true);
     const preview = screen.getByRole("complementary", { name: "Preview sidebar" });
     expect(within(preview).getByText("PREVIEW")).toBeInTheDocument();
-    expect(within(preview).getByText("Live preview arrives in Phase 4.")).toBeInTheDocument();
-    expect(within(preview).queryByRole("button", { name: /refresh/i })).toBeNull();
+    expect(within(preview).getByRole("button", { name: "Refresh preview" })).toBeInTheDocument();
+    expect(within(preview).getByRole("button", { name: "Auto-refresh" })).toBeInTheDocument();
     const handle = screen.getByRole("separator", { name: "Resize Preview" });
     handle.focus();
     await user.keyboard("{End}");

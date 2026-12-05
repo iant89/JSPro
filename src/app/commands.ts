@@ -2,8 +2,10 @@ import type { WorkspaceServices } from "../services/files/workspaceServices";
 import { registerConsoleCommands } from "./consoleCommands";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
+import { registerPreviewCommands } from "./previewCommands";
 import { registerProblemCommands } from "./problemCommands";
 import { registerRunCommands } from "./runCommands";
+import type { PreviewService } from "../services/preview/PreviewService";
 import type { ExecutionService } from "../services/execution/ExecutionService";
 import { registerFormatCommands } from "./formatCommands";
 import { registerTabCommands } from "./tabCommands";
@@ -25,6 +27,8 @@ export interface CommandContext {
   workspace?: WorkspaceServices;
   /** Run lifecycle. Absent in tests that do not wire it; Run and Stop are then disabled. */
   execution?: ExecutionService;
+  /** Live preview. Absent in tests that do not wire it; its commands are then disabled. */
+  preview?: PreviewService;
 }
 
 export interface Command {
@@ -147,6 +151,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerEditCommands(registry);
   registerFormatCommands(registry);
   registerFileCommands(registry);
+  registerPreviewCommands(registry);
   registerProblemCommands(registry);
   registerRunCommands(registry);
   registerTabCommands(registry);

@@ -1,6 +1,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import type { AppStore } from "./appStore";
 import type { WorkspaceServices } from "../services/files/workspaceServices";
+import type { PreviewService } from "../services/preview/PreviewService";
 import type { CommandRegistry } from "./commands";
 
 export interface AppServices {
@@ -8,6 +9,8 @@ export interface AppServices {
   commands: CommandRegistry;
   /** Projects, files and storage (IndexedDB-backed). */
   workspace: WorkspaceServices;
+  /** Live preview; the Preview panel attaches its iframe here. Absent in tests that do not wire it. */
+  preview?: PreviewService;
 }
 
 const AppServicesContext = createContext<AppServices | null>(null);

@@ -35,6 +35,13 @@ export const consoleActions = {
       };
     });
   },
+  /** Removes the entries of one origin (a new preview render clears the preview's output but not the run's). */
+  clearOrigin: <S extends HasConsole>(store: Store<S>, origin: ConsoleEntry["origin"]) =>
+    store.setState((s) => {
+      if (!s.console.entries.some((e) => e.origin === origin)) return s;
+      const entries = s.console.entries.filter((e) => e.origin !== origin);
+      return { ...s, console: { ...s.console, entries, errorCount: countErrors(entries) } };
+    }),
   clear: <S extends HasConsole>(store: Store<S>) =>
     store.setState((s) =>
       s.console.entries.length === 0 && s.console.dropped === 0 ? s : { ...s, console: createConsoleSlice() },

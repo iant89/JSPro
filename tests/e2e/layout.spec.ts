@@ -93,7 +93,7 @@ test.describe("layout shell", () => {
     const preview = page.getByRole("dialog", { name: "Preview" });
     await page.getByRole("button", { name: "Toggle Preview Panel" }).click();
     await expect(preview).toBeVisible();
-    await expect(preview.getByText("Live preview arrives in Phase 4.")).toBeVisible();
+    await expect(preview.getByRole("button", { name: "Refresh preview" })).toBeVisible();
     await preview.getByRole("button", { name: "Close Preview" }).click();
     await expect(preview).toHaveCount(0);
 
