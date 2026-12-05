@@ -3,6 +3,7 @@ import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
 import { registerRunCommands } from "./runCommands";
 import type { ExecutionService } from "../services/execution/ExecutionService";
+import { registerFormatCommands } from "./formatCommands";
 import { registerTabCommands } from "./tabCommands";
 import { registerTransferCommands } from "./transferCommands";
 import type { AppStore } from "./appStore";
@@ -141,6 +142,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
     });
   }
   registerEditCommands(registry);
+  registerFormatCommands(registry);
   registerFileCommands(registry);
   registerRunCommands(registry);
   registerTabCommands(registry);
