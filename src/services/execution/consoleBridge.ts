@@ -70,13 +70,12 @@ export function startConsoleBridge(store: AppStore, execution: Pick<ExecutionSer
       }
       push(event.entry);
     } else if (event.type === "runtimeError") {
-      // The worker reports an error twice (as it happens, and again in the run result): show it once.
+      // Every runtime error is shown, including repeats (e.g. a setInterval that throws each tick).
       const e = event.error;
-      const key = `${e.kind}|${e.name}|${e.message}|${e.stack ?? ""}`;
-      if (lastError?.runId === runId && lastError.key === key) return;
-      lastError = { runId, key };
+      lastError = { runId, key: `${e.kind}|${e.name}|${e.message}|${e.stack ?? ""}` };
       push(errorEntry(runId, e, errorSeq++, Date.now()));
     } else if (event.type === "runFinished" && event.result.error) {
+      // The run result repeats the error that was just reported as a runtimeError: show it once.
       const e = event.result.error;
       const key = `${e.kind}|${e.name}|${e.message}|${e.stack ?? ""}`;
       if (lastError?.runId === runId && lastError.key === key) return;

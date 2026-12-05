@@ -79,6 +79,16 @@ describe("console bridge", () => {
     expect(errorCount).toBe(1);
   });
 
+  it("shows every repeat of the same runtime error (a throwing interval is not hidden)", () => {
+    const { store, send, bridge } = setup();
+    send(errorEvent("tick failed"));
+    send(errorEvent("tick failed"));
+    send(errorEvent("tick failed"));
+    bridge.flush();
+    expect(store.getState().console.entries).toHaveLength(3);
+    expect(store.getState().console.errorCount).toBe(3);
+  });
+
   it("clears on a new run unless preserve is on, and on console.clear from user code", () => {
     const { store, send, bridge } = setup();
     send(consoleEvent(entry(1)));
