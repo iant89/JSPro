@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createAppStore } from "../../src/app/appStore";
+import { FailoverStore } from "../../src/services/files/FailoverStore";
 import { IndexedDBError, IndexedDBService } from "../../src/services/files/IndexedDBService";
 import { createWorkspaceServices, STORAGE_UNAVAILABLE_MESSAGE } from "../../src/services/files/workspaceServices";
 
@@ -111,6 +112,16 @@ describe("in-memory mode (IndexedDB unavailable)", () => {
     expect(s.projects.startupError).toBeNull();
     expect(s.projects.nodes.map((x) => x.name)).toEqual(["main.ts", "index.html", "styles.css"]);
     expect(s.notifications.items).toEqual([]);
+    ws.dispose();
+  });
+
+  it("shows the mode even when the store failed over before the services were built", async () => {
+    const store = createAppStore();
+    const db = new FailoverStore(new IndexedDBService({ name: "m", factory: null }));
+    await db.open();
+    const ws = createWorkspaceServices(store, { db });
+    expect(ws.db).toBe(db);
+    expect(store.getState().storage.mode).toBe("memory");
     ws.dispose();
   });
 

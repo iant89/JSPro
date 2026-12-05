@@ -72,6 +72,7 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     projectActions.setNodes(store, nodes);
   };
 
+  storageActions.setMode(store, db.mode); // the store may have been opened (and failed over) before this point
   const unsubscribers = [
     db.onModeChange((mode) => storageActions.setMode(store, mode)),
     db.onError((error) => notificationActions.push(store, "error", error.message)),
