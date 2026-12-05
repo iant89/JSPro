@@ -10,7 +10,7 @@ import {
   indentUnit,
 } from "@codemirror/language";
 import { highlightSelectionMatches, search, searchKeymap } from "@codemirror/search";
-import { Compartment, EditorState, type Extension, type StateEffect } from "@codemirror/state";
+import { Compartment, EditorSelection, EditorState, type Extension, type StateEffect } from "@codemirror/state";
 import {
   drawSelection,
   EditorView,
@@ -21,6 +21,7 @@ import {
   lineNumbers,
 } from "@codemirror/view";
 import type { FileId } from "../../types/ids";
+import type { EditorViewSnapshot } from "../../types/project";
 import type { DocumentSource, EditorDocument } from "./documents";
 import { languageExtension, languageForFileName } from "./languages";
 import { editorTheme } from "./theme";
@@ -30,6 +31,12 @@ export interface EditorOptions {
   tabSize: number;
   lineWrapping: boolean;
   fontFamily: string;
+}
+
+/** Where cursor and scroll positions are remembered across reloads. */
+export interface ViewStateSink {
+  get(id: FileId): EditorViewSnapshot | undefined;
+  record(snapshot: EditorViewSnapshot): void;
 }
 
 interface CachedTab {
@@ -58,6 +65,7 @@ export class EditorSession {
     parent: HTMLElement,
     private readonly documents: DocumentSource,
     options: EditorOptions,
+    private readonly viewStates?: ViewStateSink,
   ) {
     this.options = options;
     this.view = new EditorView({
@@ -83,8 +91,30 @@ export class EditorSession {
       state = state.update({ effects: this.optionEffects() }).state;
     }
     this.view.setState(state);
-    if (cached?.scroll) this.view.dispatch({ effects: cached.scroll });
     this.activeId = id;
+    if (cached?.scroll) this.view.dispatch({ effects: cached.scroll });
+    else this.restoreScroll(id);
+  }
+
+  /** Applies a saved scroll position to a file opened without in-session scroll state (a reload). */
+  private restoreScroll(id: FileId): void {
+    const top = this.viewStates?.get(id)?.scrollTop;
+    if (top === undefined || top <= 0) return;
+    const apply = () => {
+      if (this.activeId === id) this.view.scrollDOM.scrollTop = top;
+    };
+    apply();
+    // The first layout pass may not know the document height yet.
+    if (typeof requestAnimationFrame === "function") requestAnimationFrame(apply);
+  }
+
+  private snapshotOf(id: FileId): EditorViewSnapshot {
+    const { main } = this.view.state.selection;
+    return { fileId: id, selectionAnchor: main.anchor, selectionHead: main.head, scrollTop: this.view.scrollDOM.scrollTop };
+  }
+
+  private recordActive(): void {
+    if (this.activeId !== null) this.viewStates?.record(this.snapshotOf(this.activeId));
   }
 
   cachedFileIds(): FileId[] {
@@ -122,6 +152,7 @@ export class EditorSession {
 
   private saveActive(): void {
     if (this.activeId === null) return;
+    this.recordActive();
     this.tabs.set(this.activeId, {
       state: this.view.state,
       scroll: this.view.scrollSnapshot(),
@@ -130,14 +161,25 @@ export class EditorSession {
   }
 
   private createState(doc: EditorDocument): EditorState {
+    const saved = this.viewStates?.get(doc.id);
+    const length = doc.content.length;
+    const clamp = (n: number) => Math.max(0, Math.min(length, n));
     return EditorState.create({
       doc: doc.content,
+      selection:
+        saved === undefined ? undefined : EditorSelection.single(clamp(saved.selectionAnchor), clamp(saved.selectionHead)),
       extensions: [
         EditorState.lineSeparator.of(detectLineSeparator(doc.content)),
         this.baseExtensions(),
         languageExtension(languageForFileName(doc.name)),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) this.documents.update(doc.id, update.state.sliceDoc());
+          if ((update.selectionSet || update.docChanged) && this.activeId === doc.id) this.recordActive();
+        }),
+        EditorView.domEventHandlers({
+          scroll: () => {
+            if (this.activeId === doc.id) this.recordActive();
+          },
         }),
       ],
     });

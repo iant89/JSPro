@@ -3,7 +3,7 @@ import type { Project } from "../../types/project";
 import type { ConfirmHandler } from "./confirm";
 import type { FileService, NewFileEntry } from "./FileService";
 import { newId } from "./ids";
-import type { IndexedDBService } from "./IndexedDBService";
+import type { PersistenceStore } from "./PersistenceStore";
 
 export type ProjectServiceErrorCode = "empty-name" | "name-too-long" | "not-found";
 
@@ -54,7 +54,7 @@ export class ProjectService {
   private readonly starterName: string;
 
   constructor(
-    private readonly db: IndexedDBService,
+    private readonly db: PersistenceStore,
     private readonly files: FileService,
     options: ProjectServiceOptions,
   ) {

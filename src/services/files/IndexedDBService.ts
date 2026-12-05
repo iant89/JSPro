@@ -1,9 +1,11 @@
 import type { Breakpoint } from "../../types/debugger";
 import type { FileId, ProjectId } from "../../types/ids";
 import type { EditorViewSnapshot, ProjectNode, Project } from "../../types/project";
-import type { AppSettings } from "../../types/settings";
+import type { AppSettings, LayoutState } from "../../types/settings";
 import type { DiagnosticTimelineEvent } from "../../types/timeline";
+import { sanitizeLayout } from "../layout/LayoutPersistence";
 import { sanitizeSettings } from "../settings/SettingsPersistence";
+import { EMPTY_SESSION, type PersistenceStore, type SessionState } from "./PersistenceStore";
 
 /**
  * The only module allowed to touch `indexedDB` (CLAUDE.md boundary 5).
@@ -26,6 +28,8 @@ export type StoreName = (typeof STORE)[keyof typeof STORE];
 export const FILES_BY_PROJECT = "projectId";
 export const TIMELINE_BY_PROJECT_TIME = "projectId,timestamp";
 export const SETTINGS_KEY = "app";
+export const LAYOUT_KEY = "layout";
+export const SESSION_KEY = "session";
 
 export type IndexedDBErrorCode =
   /** Disk quota exhausted: the write did NOT happen. */
@@ -107,7 +111,8 @@ export interface BreakpointRecord {
 
 type Stores = Record<string, IDBObjectStore>;
 
-export class IndexedDBService {
+export class IndexedDBService implements PersistenceStore {
+  readonly persistent = true;
   private readonly name: string;
   private readonly version: number;
   private readonly factoryOption: IDBFactory | null | undefined;
@@ -454,6 +459,51 @@ export class IndexedDBService {
       return () => undefined;
     });
   }
+
+  // ---- layout and session (same key-value store as settings) ----
+
+  /** Returns validated layout, or null if none was saved yet. */
+  getAppLayout(): Promise<LayoutState | null> {
+    return this.run("getAppLayout", [STORE.settings], "readonly", (s) => {
+      const r = s[STORE.settings]!.get(LAYOUT_KEY);
+      return () => (r.result === undefined ? null : sanitizeLayout(r.result));
+    });
+  }
+
+  putAppLayout(layout: LayoutState): Promise<void> {
+    return this.run("putAppLayout", [STORE.settings], "readwrite", (s) => {
+      s[STORE.settings]!.put(layout, LAYOUT_KEY);
+      return () => undefined;
+    });
+  }
+
+  /** Returns the last session's open project and tabs, or null. Unknown shapes are dropped. */
+  getSession(): Promise<SessionState | null> {
+    return this.run("getSession", [STORE.settings], "readonly", (s) => {
+      const r = s[STORE.settings]!.get(SESSION_KEY);
+      return () => (r.result === undefined ? null : sanitizeSession(r.result));
+    });
+  }
+
+  putSession(session: SessionState): Promise<void> {
+    return this.run("putSession", [STORE.settings], "readwrite", (s) => {
+      s[STORE.settings]!.put(session, SESSION_KEY);
+      return () => undefined;
+    });
+  }
+}
+
+/** Validates untrusted stored data; ids stay opaque strings (they are checked against real files on restore). */
+export function sanitizeSession(raw: unknown): SessionState {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return { ...EMPTY_SESSION };
+  const r = raw as Record<string, unknown>;
+  const str = (v: unknown) => (typeof v === "string" && v.length > 0 ? v : null);
+  const open = Array.isArray(r.openFileIds) ? r.openFileIds.filter((v): v is string => typeof v === "string") : [];
+  return {
+    activeProjectId: str(r.activeProjectId) as SessionState["activeProjectId"],
+    openFileIds: [...new Set(open)] as SessionState["openFileIds"],
+    activeFileId: str(r.activeFileId) as SessionState["activeFileId"],
+  };
 }
 
 function deleteTimelineRange(store: IDBObjectStore, projectId: ProjectId): void {

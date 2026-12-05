@@ -2,9 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createStore } from "../../src/app/createStore";
 import {
   LAYOUT_STORAGE_KEY,
+  loadLegacyLayout,
   loadLayout,
   sanitizeLayout,
-  saveLayout,
+  saveLegacyLayout,
   startLayoutPersistence,
 } from "../../src/services/layout/LayoutPersistence";
 import { DEFAULT_LAYOUT, type LayoutState } from "../../src/types/settings";
@@ -42,16 +43,16 @@ describe("LayoutPersistence", () => {
       dockHeight: 260,
       dockTab: "timeline",
     };
-    expect(saveLayout(layout, storage)).toBe(true);
-    expect(loadLayout(storage)).toEqual(layout);
+    expect(saveLegacyLayout(layout, storage)).toBe(true);
+    expect(loadLegacyLayout(storage)).toEqual(layout);
   });
 
   it("returns defaults when nothing is stored", () => {
-    expect(loadLayout(memoryStorage())).toEqual(DEFAULT_LAYOUT);
+    expect(loadLegacyLayout(memoryStorage())).toEqual(DEFAULT_LAYOUT);
   });
 
   it("falls back to defaults for corrupt JSON", () => {
-    expect(loadLayout(memoryStorage({ [LAYOUT_STORAGE_KEY]: "{not json" }))).toEqual(DEFAULT_LAYOUT);
+    expect(loadLegacyLayout(memoryStorage({ [LAYOUT_STORAGE_KEY]: "{not json" }))).toEqual(DEFAULT_LAYOUT);
   });
 
   it("falls back per field for invalid values and clamps widths", () => {
@@ -76,10 +77,40 @@ describe("LayoutPersistence", () => {
   });
 
   it("never throws when storage throws or is missing", () => {
-    expect(loadLayout(throwingStorage())).toEqual(DEFAULT_LAYOUT);
-    expect(saveLayout(DEFAULT_LAYOUT, throwingStorage())).toBe(false);
-    expect(loadLayout(null)).toEqual(DEFAULT_LAYOUT);
-    expect(saveLayout(DEFAULT_LAYOUT, null)).toBe(false);
+    expect(loadLegacyLayout(throwingStorage())).toEqual(DEFAULT_LAYOUT);
+    expect(saveLegacyLayout(DEFAULT_LAYOUT, throwingStorage())).toBe(false);
+    expect(loadLegacyLayout(null)).toEqual(DEFAULT_LAYOUT);
+    expect(saveLegacyLayout(DEFAULT_LAYOUT, null)).toBe(false);
+  });
+});
+
+function fakeDb(initial: LayoutState | null = null) {
+  let value = initial;
+  return {
+    get value() {
+      return value;
+    },
+    getAppLayout: async () => value,
+    putAppLayout: async (v: LayoutState) => {
+      value = v;
+    },
+  };
+}
+
+describe("loadLayout (IndexedDB with localStorage migration)", () => {
+  it("migrates a legacy layout once, then removes it", async () => {
+    const db = fakeDb();
+    const legacy = memoryStorage({ [LAYOUT_STORAGE_KEY]: JSON.stringify({ dockHeight: 333 }) });
+    const loaded = await loadLayout(db, legacy);
+    expect(loaded.dockHeight).toBe(333);
+    expect(db.value).toEqual(loaded);
+    expect(legacy.getItem(LAYOUT_STORAGE_KEY)).toBeNull();
+  });
+
+  it("prefers the stored layout and defaults when nothing exists", async () => {
+    const stored = { ...DEFAULT_LAYOUT, dockHeight: 250 };
+    expect(await loadLayout(fakeDb(stored), memoryStorage({ [LAYOUT_STORAGE_KEY]: '{"dockHeight":333}' }))).toEqual(stored);
+    expect(await loadLayout(fakeDb(), memoryStorage())).toEqual(DEFAULT_LAYOUT);
   });
 });
 
@@ -91,45 +122,38 @@ describe("startLayoutPersistence", () => {
     vi.useRealTimers();
   });
 
-  it("debounces saves and writes the latest layout", () => {
-    const storage = memoryStorage();
+  it("debounces saves and writes the latest layout", async () => {
+    const db = fakeDb();
     const store = createStore<{ layout: LayoutState }>({ layout: DEFAULT_LAYOUT });
-    const handle = startLayoutPersistence(
-      { getLayout: () => store.getState().layout, subscribe: store.subscribe },
-      storage,
-      300,
-    );
+    const handle = startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe }, db, 300);
     store.setState((s) => ({ layout: { ...s.layout, dockHeight: 250 } }));
     store.setState((s) => ({ layout: { ...s.layout, dockHeight: 300 } }));
-    expect(storage.getItem(LAYOUT_STORAGE_KEY)).toBeNull();
-    vi.advanceTimersByTime(299);
-    expect(storage.getItem(LAYOUT_STORAGE_KEY)).toBeNull();
-    vi.advanceTimersByTime(1);
-    expect(loadLayout(storage).dockHeight).toBe(300);
+    await vi.advanceTimersByTimeAsync(299);
+    expect(db.value).toBeNull();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(db.value?.dockHeight).toBe(300);
     handle.dispose();
   });
 
-  it("flushes pending changes on dispose and stops listening", () => {
-    const storage = memoryStorage();
+  it("flushes pending changes on dispose and stops listening", async () => {
+    const db = fakeDb();
     const store = createStore<{ layout: LayoutState }>({ layout: DEFAULT_LAYOUT });
-    const handle = startLayoutPersistence(
-      { getLayout: () => store.getState().layout, subscribe: store.subscribe },
-      storage,
-    );
+    const handle = startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe }, db);
     store.setState((s) => ({ layout: { ...s.layout, explorerOpen: true } }));
     handle.dispose();
-    expect(loadLayout(storage).explorerOpen).toBe(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(db.value?.explorerOpen).toBe(true);
     store.setState((s) => ({ layout: { ...s.layout, explorerOpen: false } }));
-    vi.advanceTimersByTime(1000);
-    expect(loadLayout(storage).explorerOpen).toBe(true);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(db.value?.explorerOpen).toBe(true);
   });
 
-  it("does not save when layout is unchanged", () => {
-    const storage = memoryStorage();
+  it("does not save when layout is unchanged", async () => {
+    const db = fakeDb();
     const store = createStore<{ layout: LayoutState; n: number }>({ layout: DEFAULT_LAYOUT, n: 0 });
-    startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe }, storage);
+    startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe }, db);
     store.setState((s) => ({ ...s, n: 1 }));
-    vi.advanceTimersByTime(1000);
-    expect(storage.getItem(LAYOUT_STORAGE_KEY)).toBeNull();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(db.value).toBeNull();
   });
 });
