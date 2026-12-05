@@ -13,6 +13,11 @@ export interface ProblemFocus {
   fileId: FileId;
   startOffset: number | null;
   endOffset: number | null;
+  /** 1-based line/column range; the editor prefers these (offsets count CRLF as two characters). */
+  startLine: number | null;
+  startColumn: number | null;
+  endLine: number | null;
+  endColumn: number | null;
   nonce: number;
 }
 
@@ -106,6 +111,10 @@ export const diagnosticsActions = {
       fileId: d.fileId,
       startOffset: d.startOffset ?? null,
       endOffset: d.endOffset ?? null,
+      startLine: d.startLine ?? null,
+      startColumn: d.startColumn ?? null,
+      endLine: d.endLine ?? null,
+      endColumn: d.endColumn ?? null,
       nonce: ++focusNonce,
     };
     store.setState((s) => ({ ...s, diagnostics: { ...s.diagnostics, focus } }));

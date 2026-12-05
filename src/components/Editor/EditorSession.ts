@@ -112,7 +112,7 @@ export class EditorSession {
       state = state.update({ effects: this.optionEffects() }).state;
     }
     // Cached states may hold markers from an older analysis; always start from the latest.
-    state = state.update({ effects: setDiagnosticMarks(marksForFile(this.diagnostics, id)) }).state;
+    state = state.update({ effects: setDiagnosticMarks(marksForFile(this.diagnostics, id, state.doc)) }).state;
     this.view.setState(state);
     this.activeId = id;
     if (cached?.scroll) this.view.dispatch({ effects: cached.scroll });
@@ -171,14 +171,14 @@ export class EditorSession {
   setDiagnostics(items: readonly Diagnostic[]): void {
     this.diagnostics = items;
     if (this.activeId === null) return;
-    this.view.dispatch({ effects: setDiagnosticMarks(marksForFile(items, this.activeId)) });
+    this.view.dispatch({ effects: setDiagnosticMarks(marksForFile(items, this.activeId, this.view.state.doc)) });
   }
 
   /** Shows a problem: activates its file, selects and highlights the range, and opens its tooltip. */
-  revealProblem(fileId: FileId, from: number | null, to: number | null): void {
+  revealProblem(fileId: FileId, target: Parameters<typeof revealDiagnosticRange>[1]): void {
     this.activate(fileId);
     if (this.activeId !== fileId) return;
-    revealDiagnosticRange(this.view, from, to);
+    revealDiagnosticRange(this.view, target);
   }
 
   // Edit operations. Callers outside this lazily loaded chunk (commands, toolbar) go through

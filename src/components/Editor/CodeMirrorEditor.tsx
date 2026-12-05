@@ -52,7 +52,7 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
   useEffect(() => {
     const session = sessionRef.current;
     if (session === null || focus === null || focus.fileId !== fileId) return;
-    session.revealProblem(focus.fileId, focus.startOffset, focus.endOffset);
+    session.revealProblem(focus.fileId, focus);
     diagnosticsActions.consumeFocus(store, focus.nonce);
   }, [documents, viewStates, focus, fileId, store]);
 

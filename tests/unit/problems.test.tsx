@@ -139,7 +139,7 @@ describe("editor problem markers", () => {
     const session = make();
     session.setDiagnostics(ITEMS);
     session.activate(B);
-    session.revealProblem(A, 6, 7);
+    session.revealProblem(A, { startOffset: 6, endOffset: 7 });
     expect(session.activeFileId).toBe(A);
     const sel = session.view.state.selection.main;
     expect([sel.from, sel.to]).toEqual([6, 7]);
@@ -153,11 +153,26 @@ describe("editor problem markers", () => {
     session.destroy();
   });
 
+  it("places markers and reveals by line/column, so CRLF files do not drift", () => {
+    const crlf = "a;\r\nb;\r\nlet z: number = 'q';\r\n";
+    const documents = createInMemoryDocuments([{ id: A, name: "a.ts", content: crlf }]);
+    const session = new EditorSession(document.body.appendChild(document.createElement("div")), documents, options);
+    session.activate(A);
+    // "z" is line 3, column 5. Offset 14 counts each CRLF as two characters; CodeMirror's position is 12.
+    const crlfDiag = diag({ id: "c1", fileId: A, category: "error", message: "bad", startOffset: 14, endOffset: 15, startLine: 3, startColumn: 5, endLine: 3, endColumn: 6 });
+    session.setDiagnostics([crlfDiag]);
+    expect(session.view.dom.querySelector(".cm-problem-error")?.textContent).toBe("z");
+    session.revealProblem(A, crlfDiag);
+    const sel = session.view.state.selection.main;
+    expect(session.view.state.sliceDoc(sel.from, sel.to)).toBe("z");
+    session.destroy();
+  });
+
   it("the tooltip has a Close button", async () => {
     const user = userEvent.setup();
     const session = make();
     session.setDiagnostics(ITEMS);
-    session.revealProblem(A, 6, 7);
+    session.revealProblem(A, { startOffset: 6, endOffset: 7 });
     await user.click(session.view.dom.querySelector<HTMLButtonElement>(".cm-problem-tooltip-close")!);
     expect(session.view.dom.querySelector(".cm-problem-tooltip")).toBeNull();
     session.destroy();

@@ -1,4 +1,4 @@
-import { EditorSelection, StateEffect, StateField, type Extension, type Range } from "@codemirror/state";
+import { EditorSelection, StateEffect, type Text, StateField, type Extension, type Range } from "@codemirror/state";
 import { Decoration, EditorView, showTooltip, type DecorationSet, type Tooltip } from "@codemirror/view";
 import type { Diagnostic, DiagnosticCategory } from "../../types/diagnostics";
 
@@ -12,12 +12,33 @@ export interface DiagnosticMark {
   code?: string;
 }
 
+/** Where a 1-based line/column lies in `doc`, clamped. CodeMirror counts every line break as one character. */
+export function positionOf(doc: Text, line: number, column: number): number {
+  const l = doc.line(Math.max(1, Math.min(line, doc.lines)));
+  return Math.min(l.to, l.from + Math.max(0, column - 1));
+}
+
+/** A diagnostic's range in `doc`. Line/column win: stored offsets count CRLF as two characters. Offsets are a fallback. */
+export function rangeInDoc(
+  doc: Text,
+  r: { startOffset?: number | null; endOffset?: number | null; startLine?: number | null; startColumn?: number | null; endLine?: number | null; endColumn?: number | null },
+): { from: number; to: number } | null {
+  if (r.startLine != null && r.startColumn != null && r.endLine != null && r.endColumn != null) {
+    const from = positionOf(doc, r.startLine, r.startColumn);
+    return { from, to: Math.max(from, positionOf(doc, r.endLine, r.endColumn)) };
+  }
+  if (r.startOffset != null && r.endOffset != null) return { from: r.startOffset, to: r.endOffset };
+  return null;
+}
+
 /** Marks for one file. Diagnostics without an exact range cannot be drawn and are skipped. */
-export function marksForFile(items: readonly Diagnostic[], fileId: string): DiagnosticMark[] {
+export function marksForFile(items: readonly Diagnostic[], fileId: string, doc: Text): DiagnosticMark[] {
   const marks: DiagnosticMark[] = [];
   for (const d of items) {
-    if (d.fileId !== fileId || d.startOffset === undefined || d.endOffset === undefined) continue;
-    const mark: DiagnosticMark = { id: d.id, from: d.startOffset, to: d.endOffset, category: d.category, message: d.message };
+    if (d.fileId !== fileId) continue;
+    const range = rangeInDoc(doc, d);
+    if (range === null) continue;
+    const mark: DiagnosticMark = { id: d.id, from: range.from, to: range.to, category: d.category, message: d.message };
     if (d.code !== undefined) mark.code = d.code;
     marks.push(mark);
   }
@@ -161,11 +182,12 @@ export function setDiagnosticMarks(marks: readonly DiagnosticMark[]): StateEffec
 }
 
 /** Selects the range, scrolls it into view, highlights it, and opens its tooltip. Does not take focus (no keyboard pop-up on phones). */
-export function revealDiagnosticRange(view: EditorView, from: number | null, to: number | null): void {
+export function revealDiagnosticRange(view: EditorView, target: Parameters<typeof rangeInDoc>[1]): void {
   const length = view.state.doc.length;
-  if (from === null || to === null) return;
-  const start = Math.max(0, Math.min(from, length));
-  const end = Math.max(start, Math.min(to, length));
+  const range = rangeInDoc(view.state.doc, target);
+  if (range === null) return;
+  const start = Math.max(0, Math.min(range.from, length));
+  const end = Math.max(start, Math.min(range.to, length));
   view.dispatch({
     selection: EditorSelection.range(start, end),
     effects: [EditorView.scrollIntoView(start, { y: "center" }), setFocus.of({ from: start, to: end }), setTip.of(start)],
