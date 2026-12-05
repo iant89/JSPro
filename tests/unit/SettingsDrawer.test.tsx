@@ -89,6 +89,25 @@ describe("SettingsDrawer", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("the autosave switch and delay select take effect immediately", async () => {
+    const user = userEvent.setup();
+    const { store } = renderWithServices(<SettingsDrawer />);
+    act(() => uiActions.setSettingsOpen(store, true));
+    const toggle = screen.getByRole("switch", { name: "Autosave" });
+    const select = screen.getByLabelText("Autosave delay");
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(select).toHaveValue(String(DEFAULT_SETTINGS.autosaveDebounceMs));
+    await user.selectOptions(select, "2000");
+    expect(store.getState().settings.autosaveDebounceMs).toBe(2000);
+    await user.click(toggle);
+    expect(store.getState().settings.autosaveEnabled).toBe(false);
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    expect(select).toBeDisabled();
+    await user.click(toggle);
+    expect(store.getState().settings.autosaveEnabled).toBe(true);
+    expect(select).toBeEnabled();
+  });
+
   it("reset layout restores the default layout", async () => {
     const user = userEvent.setup();
     const { store } = renderWithServices(<SettingsDrawer />);
