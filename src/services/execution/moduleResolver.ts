@@ -49,7 +49,7 @@ export function buildModuleGraph(modules: readonly TranspiledModule[], entryPath
       const chain = [...stack.slice(cycleStart), path].join(" → ");
       throw new ModuleGraphError(
         "cycle",
-        `Circular import: ${chain}. Circular imports are not supported when running a file (the preview supports them).`,
+        `Circular import: ${chain}. Circular imports (including a string-literal dynamic import()) are not supported when running a file; the preview supports them.`,
       );
     }
     const module = byPath.get(path) as TranspiledModule;

@@ -105,13 +105,14 @@ export function transpileProject(files: VirtualFile[], entryPath: string): Trans
     });
     for (const d of result.diagnostics ?? []) diagnostics.push(toDiagnostic(file, d));
 
-    const relativeImports = findRelativeImports(file.content);
+    // Taken from the emitted code (not the source) so type-only imports TypeScript
+    // erased are neither followed nor listed, and these match importRanges.
+    const code = result.outputText.replace(/\n?\/\/# sourceMappingURL=.*\s*$/, "\n");
+    const relativeImports = findRelativeImports(code);
     for (const spec of relativeImports) {
       const target = resolveRelative(file.path, spec, known);
       if (target) queue.push(target);
     }
-    // The map is returned separately; drop the trailing sourceMappingURL comment.
-    const code = result.outputText.replace(/\n?\/\/# sourceMappingURL=.*\s*$/, "\n");
     modules.push({
       path: file.path,
       code,

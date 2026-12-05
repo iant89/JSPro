@@ -24,13 +24,19 @@ function toRuntimeError(err: unknown, kind: RuntimeError["kind"]): RuntimeError 
 }
 
 /**
- * Builds Blob URLs leaf-first, imports the entry, and always revokes every URL
- * it created (finish, failure or resolution error). Never throws: failures are
+ * Builds Blob URLs leaf-first and imports the entry. Never throws: failures are
  * reported through onError and the returned RunResult.
+ *
+ * Blob URL ownership: this worker created them, and they must outlive the entry
+ * module's evaluation because user code can `import()` a module later (a timer,
+ * an event). So after the entry is imported they are NOT revoked here: they die
+ * with the worker when the main thread terminates it (ExecutionService, P4-04).
+ * When resolution fails nothing has run, so they are revoked immediately.
  */
 export async function runModules(req: RunRequest, env: RunEnvironment): Promise<RunResult> {
   const startedAt = env.now();
   const urls: string[] = [];
+  const revokeAll = () => urls.forEach((u) => env.revokeBlobUrl(u));
   const finish = (error?: RuntimeError): RunResult => ({
     runId: req.runId as RunId,
     status: error ? "Failed" : "Completed",
@@ -55,6 +61,7 @@ export async function runModules(req: RunRequest, env: RunEnvironment): Promise<
     } catch (err) {
       const resolution = err instanceof ModuleGraphError;
       const error = toRuntimeError(err, resolution ? "module-resolution" : "exception");
+      revokeAll();
       env.onError(error);
       return finish(error);
     }
@@ -68,7 +75,11 @@ export async function runModules(req: RunRequest, env: RunEnvironment): Promise<
       env.onError(error);
       return finish(error);
     }
-  } finally {
-    for (const url of urls) env.revokeBlobUrl(url);
+  } catch (err) {
+    // Defensive: anything unexpected outside the guarded sections.
+    revokeAll();
+    const error = toRuntimeError(err, "exception");
+    env.onError(error);
+    return finish(error);
   }
 }

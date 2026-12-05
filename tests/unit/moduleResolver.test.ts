@@ -139,7 +139,7 @@ describe("runModules", () => {
     { fileId: "3", path: "b.ts", content: `export const b = 1;` },
   ];
 
-  it("creates URLs leaf-first, links them, imports the entry, then revokes all", async () => {
+  it("creates URLs leaf-first, links them, imports the entry, and keeps them alive for later dynamic imports", async () => {
     const { modules } = transpileProject(files, "main.ts");
     const t = fakeEnv();
     const result = await runModules(req(modules, "main.ts"), t.env);
@@ -148,16 +148,16 @@ describe("runModules", () => {
     expect(t.codes.get("blob:1")).toContain(`"blob:0"`); // lib/a imports b
     expect(t.codes.get("blob:2")).toContain(`"blob:1"`); // main imports lib/a
     expect(t.events).toEqual(["ready", "import:blob:2"]);
-    expect([...t.revoked].sort()).toEqual([...t.created].sort());
+    expect(t.revoked).toEqual([]);
   });
 
-  it("revokes every URL and reports a failed run when the entry throws", async () => {
+  it("reports a failed run when the entry throws but keeps URLs alive", async () => {
     const { modules } = transpileProject(files, "main.ts");
     const t = fakeEnv({ importFails: new TypeError("boom") });
     const result = await runModules(req(modules, "main.ts"), t.env);
     expect(result.status).toBe("Failed");
     expect(result.error?.message).toBe("boom");
-    expect(t.revoked).toHaveLength(3);
+    expect(t.revoked).toEqual([]);
     expect(t.events).toContain("error:exception");
   });
 
@@ -182,6 +182,22 @@ describe("runModules", () => {
     expect(result.error?.kind).toBe("module-resolution");
     expect(t.revoked).toEqual(t.created);
     expect(t.created).toHaveLength(1);
+  });
+});
+
+describe("type-only imports", () => {
+  it("ignores erased type imports for reachability, ranges and cycles", () => {
+    const files = [
+      { fileId: "1", path: "a.ts", content: `import type { B } from "./b";\nimport { U } from "./types2";\nexport const a: B | U = 1 as never;\nconsole.log(a);` },
+      { fileId: "2", path: "b.ts", content: `import type { a } from "./a";\nexport type B = typeof a;` },
+      { fileId: "3", path: "types2.ts", content: `export type U = string;` },
+    ];
+    const out = transpileProject(files, "a.ts");
+    expect(out.modules.map((m) => m.path)).toEqual(["a.ts"]);
+    const a = out.modules[0] as TranspiledModule;
+    expect(a.relativeImports).toEqual([]);
+    expect(a.importRanges).toEqual([]);
+    expect(buildModuleGraph(out.modules, "a.ts").order).toHaveLength(1);
   });
 });
 
