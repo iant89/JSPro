@@ -1,54 +1,47 @@
 import ts from "typescript";
 import type { Diagnostic } from "../../types/diagnostics";
 import type { FileId } from "../../types/ids";
-import type { TranspiledModule, VirtualFile } from "../../types/protocol";
+import type { ImportRange, TranspiledModule, VirtualFile } from "../../types/protocol";
+import { isRelativeSpecifier, isRunnable, resolveRelative } from "../../utils/virtualPath";
+
+// Kept for existing importers; the helpers live in a typescript-free module.
+export { isRunnable, resolveRelative };
 
 /**
  * Pure transpile logic for the Compiler worker. This is the only module (with
  * compiler.worker.ts) that imports `typescript`; never import it on the main thread.
  */
 
-const RUNNABLE = [".ts", ".tsx", ".jsx", ".js", ".mjs"] as const;
-
-export function isRunnable(path: string): boolean {
-  return RUNNABLE.some((ext) => path.endsWith(ext));
-}
-
 export class TranspileError extends Error {}
-
-function dirname(path: string): string {
-  const i = path.lastIndexOf("/");
-  return i < 0 ? "" : path.slice(0, i);
-}
-
-/** Normalizes `a/b/../c` style paths; returns null if the path escapes the root. */
-function normalize(path: string): string | null {
-  const out: string[] = [];
-  for (const part of path.split("/")) {
-    if (part === "" || part === ".") continue;
-    if (part === "..") {
-      if (out.pop() === undefined) return null;
-    } else out.push(part);
-  }
-  return out.join("/");
-}
-
-/** Resolves a relative specifier against a importer path, probing extensions and index files. */
-export function resolveRelative(importer: string, specifier: string, known: Set<string>): string | null {
-  const base = normalize(`${dirname(importer)}/${specifier}`);
-  if (base === null) return null;
-  const candidates = [base, ...RUNNABLE.map((e) => base + e), ...RUNNABLE.map((e) => `${base}/index${e}`)];
-  return candidates.find((c) => known.has(c)) ?? null;
-}
 
 /** Relative specifiers exactly as written (static, re-export and string-literal dynamic imports). */
 export function findRelativeImports(content: string): string[] {
   const info = ts.preProcessFile(content, true, true);
   const seen = new Set<string>();
   for (const ref of info.importedFiles) {
-    if (ref.fileName.startsWith("./") || ref.fileName.startsWith("../")) seen.add(ref.fileName);
+    if (isRelativeSpecifier(ref.fileName)) seen.add(ref.fileName);
   }
   return [...seen];
+}
+
+/**
+ * Locations of relative specifier string literals (quotes included) in the
+ * emitted code, so the Execution worker can rewrite them to Blob URLs exactly.
+ * Specifiers containing escapes are omitted; the Execution worker reports them.
+ */
+export function findImportRanges(emitted: string): ImportRange[] {
+  const info = ts.preProcessFile(emitted, true, true);
+  const ranges: ImportRange[] = [];
+  for (const ref of info.importedFiles) {
+    if (!isRelativeSpecifier(ref.fileName)) continue;
+    const start = ref.pos;
+    const end = ref.pos + ref.fileName.length + 2;
+    const q = emitted[start];
+    if ((q === '"' || q === "'") && emitted[end - 1] === q && emitted.slice(start + 1, end - 1) === ref.fileName) {
+      ranges.push({ specifier: ref.fileName, start, end });
+    }
+  }
+  return ranges;
 }
 
 const COMPILER_OPTIONS: ts.CompilerOptions = {
@@ -123,6 +116,7 @@ export function transpileProject(files: VirtualFile[], entryPath: string): Trans
       path: file.path,
       code,
       relativeImports,
+      importRanges: findImportRanges(code),
       ...(result.sourceMapText ? { sourceMap: result.sourceMapText } : {}),
     });
   }
