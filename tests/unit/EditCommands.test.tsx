@@ -2,7 +2,7 @@ import { workspaceActions } from "../../src/app/appStore";
 import { act, screen } from "@testing-library/react";
 import { EditorView } from "@codemirror/view";
 import { searchPanelOpen } from "@codemirror/search";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { buildMenuModel } from "../../src/components/TopBar/menuModel";
 import { createInMemoryDocuments } from "../../src/components/Editor/documents";
 import { EditorWorkspace } from "../../src/components/Editor/EditorWorkspace";
@@ -20,6 +20,24 @@ async function setup() {
   const run = (id: string) => act(async () => void (await utils.commands.execute(id)));
   return { documents, view, run, ...utils };
 }
+
+describe("find and replace shortcut", () => {
+  const shortcutFor = (platform: string) => {
+    vi.stubGlobal("navigator", { ...globalThis.navigator, platform });
+    const { commands } = createServices();
+    return commands.list().find((c) => c.id === "edit.replace")?.shortcut;
+  };
+
+  it("uses Cmd+Option+F on Apple platforms, where Cmd+H is reserved", () => {
+    expect(shortcutFor("MacIntel")).toBe("Mod+Alt+F");
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps Ctrl+H on other platforms", () => {
+    expect(shortcutFor("Linux x86_64")).toBe("Mod+H");
+    vi.unstubAllGlobals();
+  });
+});
 
 describe("edit commands", () => {
   it("registers Undo, Redo, Find, Replace and Select All in the Edit menu, with Format Document last", async () => {
