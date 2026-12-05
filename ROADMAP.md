@@ -36,19 +36,20 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P2-07 — `useGestureLock` wired to setting (default ON)** · P2-06 · FE/sonnet · *toggle adds/removes `gesturestart` listener live* · *E2E toggle on WebKit*
 - [x] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL*
 
-## Phase 3 — Editor and file management
+## Phase 3 — Editor and file management (complete)
 
 - [x] **P3-01 — IndexedDBService + schema v1** · P1-04 · DX/sonnet · *stores per ARCHITECTURE §4; typed errors surfaced to UI* · *unit (fake-indexeddb) incl. failure paths*
 - [x] **P3-02 — ProjectService + FileService (CRUD, folders, rename, delete)** · P3-01 · DX/sonnet · *multi-project; path uniqueness; confirm on destructive ops; wire `IndexedDBService.onError` to a user-visible notification (carried over from P3-01)* · *unit + integration*
 - [x] **P3-03 — CodeMirror editor + per-tab EditorState cache** · P2-01 · FE/sonnet · *JS/TS/JSX/TSX/JSON/HTML/CSS; folding, brackets, search, line numbers; tab switch keeps content, cursor, scroll, history* · *RTL + E2E tab switching*
 - [x] **P3-04 — Editor tabs with dirty indicators + unsaved-change guard** · P3-02, P3-03 · FE/sonnet · *`*` on dirty; never silently discard* · *RTL*
-- [ ] **P3-05 — Debounced autosave + restore on reload** · P3-02, P3-04 · DX/sonnet · *autosave setting + interval honored; reload restores projects, open tabs, active file* · *integration + E2E reload*
+- [x] **P3-05 — Debounced autosave + restore on reload** · P3-02, P3-04 · DX/sonnet · *autosave setting + interval honored; reload restores projects, open tabs, active file* · *integration + E2E reload*
 - [x] **P3-06 — Quick-Symbol Toolbar** · P3-03 · FE/sonnet · *above keyboard via visualViewport; insert without blurring; visibility setting (Auto/On/Off)* · *RTL insertion + E2E mobile*
 - [x] **P3-07 — Explorer CRUD UI with touch action menus** · P2-03, P3-02 · FE/sonnet · *create/rename/delete files & folders; long-press/⋯ menu; confirmation dialogs* · *RTL + E2E*
 - [x] **P3-08 — Import files + export file + export project ZIP** · P3-02 · EX/sonnet · *byte-exact round trip; JSZip* · *unit: import/export preserves source exactly*
 - [x] **P3-09 — Edit commands (undo/redo/find/replace/select all)** · P3-03, P2-02 · FE/sonnet · *wired via registry + shortcuts; Find reachable by tap from the More drawer* · *RTL*
-- [ ] **P3-10 — In-memory fallback when IndexedDB is unavailable** · P3-01, P3-02 · DX/sonnet · *when IndexedDB is unavailable, offer a clearly labelled unsaved in-memory mode; the label stays visible while active; nothing is silently lost* · *unit (fake-indexeddb failure) + RTL*
-- [ ] **P3-11 — Toasts clear the Quick-Symbol Toolbar on mobile** · P3-06, P3-04 · QF/haiku · *toast stack offset above the toolbar on mobile viewports; toasts never cover toolbar keys* · *RTL + E2E mobile*
+- [x] **P3-10 — In-memory fallback when IndexedDB is unavailable** · P3-01, P3-02 · DX/sonnet · *when IndexedDB is unavailable, offer a clearly labelled unsaved in-memory mode; the label stays visible while active; nothing is silently lost* · *unit (fake-indexeddb failure) + RTL*
+- [x] **P3-11 — Toasts clear the Quick-Symbol Toolbar on mobile** · P3-06, P3-04 · QF/haiku · *toast stack offset above the toolbar on mobile viewports; toasts never cover toolbar keys* · *RTL + E2E mobile*
+- [ ] **P3-12 — Autosave controls in Settings drawer** · P2-06, P3-05 · FE/sonnet · *expose `autosaveEnabled` and `autosaveDebounceMs` in the Settings drawer; each control takes effect when changed* · *RTL*
 
 ## Phase 4 — Execution, preview, diagnostics
 
