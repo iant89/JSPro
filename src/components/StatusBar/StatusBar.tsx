@@ -18,7 +18,7 @@ export function formatDuration(ms: number): string {
 export function StatusBar() {
   const { status, lastDurationMs, entryPath, stopped, error, workerActive } = useStoreSelector((s) => s.execution);
   const details: string[] = [];
-  if (status !== "Idle" && entryPath !== null) details.push(entryPath);
+  if (status !== "Idle" && entryPath) details.push(entryPath);
   if (stopped) details.push("stopped");
   if (lastDurationMs !== null) details.push(formatDuration(lastDurationMs));
   if (workerActive && (status === "Completed" || status === "Failed")) details.push("worker still running (Stop to end timers)");

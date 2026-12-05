@@ -228,8 +228,14 @@ describe("ExecutionService", () => {
     expect(exec(store).entryPath).toBe("util.ts");
     expect(workers).toHaveLength(1);
     const none = setup({ files: [{ fileId: "1", path: "a.css", content: "" }] });
-    expect(none.service.canRun()).toBe(false);
     expect(none.service.resolveEntry()).toMatchObject({ ok: false });
+    // Run stays enabled and fails visibly with the reason instead of greying out silently.
+    expect(none.service.canRun()).toBe(true);
+    await none.service.run();
+    expect(none.workers).toHaveLength(0);
+    expect(exec(none.store)).toMatchObject({ status: "Failed", workerActive: false });
+    expect(exec(none.store).error?.message).toMatch(/No runnable file/);
+    expect(none.store.getState().notifications.items[0]?.message).toMatch(/No runnable file/);
   });
 
   it("dispose terminates the worker", async () => {
@@ -249,6 +255,8 @@ describe("run commands", () => {
     expect(bare.get("run.stop")?.shortcut).toBe("Shift+F5");
     expect(bare.isEnabled("run.run")).toBe(false);
     expect(bare.isEnabled("run.stop")).toBe(false);
+    expect(bare.get("run.run")?.claimShortcut).toBe(true);
+    expect(bare.get("run.stop")?.claimShortcut).toBe(true);
 
     const { service, workers } = setup();
     const withService = new CommandRegistry({ store: createAppStore(), execution: service });

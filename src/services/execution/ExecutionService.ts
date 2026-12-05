@@ -1,4 +1,4 @@
-import { executionActions, type AppStore } from "../../app/appStore";
+import { executionActions, notificationActions, type AppStore } from "../../app/appStore";
 import { asRequestId, asRunId, type RunId } from "../../types/ids";
 import type { RuntimeError } from "../../types/execution";
 import type { ExecutionEvent, TranspileResult, VirtualFile } from "../../types/protocol";
@@ -63,8 +63,7 @@ export class ExecutionService {
 
   canRun(): boolean {
     const { status } = this.store.getState().execution;
-    if (status === "Starting" || status === "Running" || status === "Stopping") return false;
-    return this.resolveEntry().ok;
+    return status !== "Starting" && status !== "Running" && status !== "Stopping";
   }
 
   canStop(): boolean {
@@ -75,7 +74,16 @@ export class ExecutionService {
   async run(): Promise<void> {
     if (!this.canRun()) return;
     const resolved = this.resolveEntry();
-    if (!resolved.ok) return;
+    if (!resolved.ok) {
+      // Never silent: e.g. the saved entry file belongs to another project.
+      const error: RuntimeError = { kind: "exception", name: "EntryFileError", message: resolved.reason };
+      this.terminateWorker();
+      executionActions.begin(this.store, "");
+      executionActions.setError(this.store, error);
+      executionActions.finish(this.store, { status: "Failed", durationMs: 0, stopped: false });
+      notificationActions.push(this.store, "error", resolved.reason);
+      return;
+    }
     const entryPath = resolved.path;
     const files = this.options.getFiles();
 

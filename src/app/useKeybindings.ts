@@ -10,7 +10,10 @@ export function useKeybindings(target: Window = window): void {
       if (event.defaultPrevented || event.isComposing) return;
       for (const command of commands.list()) {
         if (command.shortcut === undefined || !matchesShortcut(event, command.shortcut)) continue;
-        if (!commands.isEnabled(command.id)) return;
+        if (!commands.isEnabled(command.id)) {
+          if (command.claimShortcut === true) event.preventDefault();
+          return;
+        }
         event.preventDefault();
         void commands.execute(command.id);
         return;
