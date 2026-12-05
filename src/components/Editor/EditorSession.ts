@@ -1,3 +1,4 @@
+import { detectLineSeparator } from "./lineSeparator";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import {
@@ -132,10 +133,11 @@ export class EditorSession {
     return EditorState.create({
       doc: doc.content,
       extensions: [
+        EditorState.lineSeparator.of(detectLineSeparator(doc.content)),
         this.baseExtensions(),
         languageExtension(languageForFileName(doc.name)),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) this.documents.update(doc.id, update.state.doc.toString());
+          if (update.docChanged) this.documents.update(doc.id, update.state.sliceDoc());
         }),
       ],
     });

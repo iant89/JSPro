@@ -3,8 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
 async function openExplorer(page: Page, projectName: string) {
-  // Layout state persists across reloads, so the desktop sidebar may already be open.
-  if (await page.getByRole("tree", { name: "Project files" }).isVisible()) return;
+  // Layout state persists across reloads, so the desktop sidebar may already be open. Check the
+  // panel heading, which renders at once, not the tree, which waits for the project to load.
+  if (await page.getByRole("heading", { name: "EXPLORER" }).isVisible()) {
+    await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
+    return;
+  }
   if (isMobile(projectName)) {
     await page.getByRole("button", { name: "Toggle Explorer" }).click();
   } else {
