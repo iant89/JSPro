@@ -1,6 +1,8 @@
 import type { WorkspaceServices } from "../services/files/workspaceServices";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
+import { registerRunCommands } from "./runCommands";
+import type { ExecutionService } from "../services/execution/ExecutionService";
 import { registerTabCommands } from "./tabCommands";
 import { registerTransferCommands } from "./transferCommands";
 import type { AppStore } from "./appStore";
@@ -18,6 +20,8 @@ export interface CommandContext {
   store: AppStore;
   /** Projects and files. Absent in tests that only exercise store-level commands. */
   workspace?: WorkspaceServices;
+  /** Run lifecycle. Absent in tests that do not wire it; Run and Stop are then disabled. */
+  execution?: ExecutionService;
 }
 
 export interface Command {
@@ -133,6 +137,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   }
   registerEditCommands(registry);
   registerFileCommands(registry);
+  registerRunCommands(registry);
   registerTabCommands(registry);
   registerTransferCommands(registry);
   registry.register({

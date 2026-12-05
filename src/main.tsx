@@ -8,7 +8,10 @@ import { AppServicesProvider } from "./app/StoreContext";
 import { FailoverStore } from "./services/files/FailoverStore";
 import { IndexedDBService } from "./services/files/IndexedDBService";
 import { MOBILE_QUERY } from "./hooks/useMediaQuery";
+import { CompilerClient } from "./services/diagnostics/CompilerClient";
+import { ExecutionService } from "./services/execution/ExecutionService";
 import { startDiagnostics } from "./services/diagnostics/startDiagnostics";
+import { snapshotProjectFiles } from "./services/files/projectSnapshot";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
 import { startLayoutPersistence } from "./services/layout/LayoutPersistence";
 import { startSettingsPersistence } from "./services/settings/SettingsPersistence";
@@ -31,10 +34,21 @@ async function start() {
   uiActions.setMobileLayout(store, mobile);
   startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe }, db);
   startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe }, db);
-  const commands = new CommandRegistry({ store, workspace });
+  // One Compiler worker (and one copy of `typescript`) serves diagnostics and Run.
+  const compiler = new CompilerClient();
+  const execution = new ExecutionService({
+    store,
+    compiler,
+    getFiles: () => snapshotProjectFiles(workspace.files),
+    getActivePath: () => {
+      const id = store.getState().workspace.activeFileId;
+      return id === null ? null : (workspace.files.pathOf(id) ?? null);
+    },
+  });
+  const commands = new CommandRegistry({ store, workspace, execution });
   registerCoreCommands(commands);
   void workspace.start();
-  startDiagnostics(store, workspace.files);
+  startDiagnostics(store, workspace.files, compiler);
 
   const rootElement = document.getElementById("root");
   if (rootElement === null) throw new Error("Missing #root element");
