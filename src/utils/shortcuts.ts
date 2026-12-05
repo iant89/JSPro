@@ -1,5 +1,7 @@
 export interface KeyLike {
   key: string;
+  /** Physical key code, e.g. "KeyF". Used when Option changes the produced character (macOS Option+F gives "ƒ"). */
+  code?: string;
   ctrlKey: boolean;
   metaKey: boolean;
   shiftKey: boolean;
@@ -24,7 +26,9 @@ export function matchesShortcut(event: KeyLike, shortcut: string, apple = isAppl
   if (event.shiftKey !== mods.has("shift")) return false;
   if (event.altKey !== mods.has("alt")) return false;
 
-  return event.key.toLowerCase() === key.toLowerCase();
+  if (event.key.toLowerCase() === key.toLowerCase()) return true;
+  // With Option held, macOS replaces the character (Option+F produces "ƒ"), so match the physical letter key.
+  return event.altKey && event.code === `Key${key.toUpperCase()}`;
 }
 
 /** Human-readable label, e.g. "⌘⇧P" on Apple platforms, "Ctrl+Shift+P" elsewhere. */
