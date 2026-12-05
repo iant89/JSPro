@@ -11,6 +11,7 @@ import { PreviewHandle, PreviewPanel } from "../components/PreviewPanel/PreviewP
 import { QuickSymbolToolbar } from "../components/QuickSymbolToolbar/QuickSymbolToolbar";
 import { ResizeHandle } from "../components/ResizeHandle/ResizeHandle";
 import { SettingsDrawer } from "../components/Settings/SettingsDrawer";
+import { StorageBanner } from "../components/StorageBanner/StorageBanner";
 import { StatusBar } from "../components/StatusBar/StatusBar";
 import { ToastHost } from "../components/Toasts/ToastHost";
 import { MobileMenuDrawer } from "../components/TopBar/MobileMenuDrawer";
@@ -50,6 +51,7 @@ export function AppLayout() {
       style={{ "--editor-font-size": `${effectiveFontSize}px` } as CSSProperties}
     >
       <TopBar mobile={mobile} />
+      <StorageBanner />
       <div className={styles.workspace}>
         <div className={styles.main}>
           {!mobile && explorerOpen && (

@@ -68,7 +68,13 @@ export interface ExplorerSlice {
   namePrompt: NamePrompt | null;
 }
 
+export interface StorageSlice {
+  /** "memory" when IndexedDB is unavailable: the app works, but nothing is saved (P3-10). */
+  mode: "persistent" | "memory";
+}
+
 export interface AppState {
+  storage: StorageSlice;
   explorer: ExplorerSlice;
   workspace: WorkspaceSlice;
   projects: ProjectsSlice;
@@ -81,6 +87,7 @@ export interface AppState {
 
 export function createInitialState(): AppState {
   return {
+    storage: { mode: "persistent" },
     explorer: { selectedId: null, namePrompt: null },
     workspace: { activeProjectId: null, openFileIds: [], activeFileId: null, dirtyFileIds: [] },
     projects: { ready: false, list: [], nodes: [], startupError: null },
@@ -263,6 +270,11 @@ export const notificationActions = {
         ? { ...s, notifications: { ...s.notifications, items: s.notifications.items.filter((n) => n.id !== id) } }
         : s,
     ),
+};
+
+export const storageActions = {
+  setMode: (store: AppStore, mode: StorageSlice["mode"]) =>
+    store.setState((s) => (s.storage.mode === mode ? s : { ...s, storage: { mode } })),
 };
 
 export const projectActions = {
