@@ -1,4 +1,3 @@
-import type { ExecutionStatus } from "../types/execution";
 import type { FileId, ProjectId } from "../types/ids";
 import type { FileNode, FolderNode, Project } from "../types/project";
 import {
@@ -9,6 +8,16 @@ import {
   type LayoutState,
 } from "../types/settings";
 import { createStore, type Store } from "./createStore";
+import { createConsoleSlice, type ConsoleSlice } from "./slices/console";
+import { createDiagnosticsSlice, type DiagnosticsSlice } from "./slices/diagnostics";
+import { createExecutionSlice, type ExecutionSlice } from "./slices/execution";
+import { createStatementsSlice, type StatementsSlice } from "./slices/statements";
+
+export type { ConsoleSlice, DiagnosticsSlice, ExecutionSlice, StatementsSlice };
+export { consoleActions } from "./slices/console";
+export { diagnosticsActions } from "./slices/diagnostics";
+export { executionActions } from "./slices/execution";
+export { statementsActions } from "./slices/statements";
 
 export interface WorkspaceSlice {
   activeProjectId: ProjectId | null;
@@ -41,11 +50,6 @@ export interface AppNotification {
 export interface NotificationsSlice {
   items: AppNotification[];
   nextId: number;
-}
-
-export interface ExecutionSlice {
-  status: ExecutionStatus;
-  lastDurationMs: number | null;
 }
 
 export interface UiSlice {
@@ -82,6 +86,9 @@ export interface AppState {
   layout: LayoutState;
   settings: AppSettings;
   execution: ExecutionSlice;
+  console: ConsoleSlice;
+  diagnostics: DiagnosticsSlice;
+  statements: StatementsSlice;
   ui: UiSlice;
 }
 
@@ -94,7 +101,10 @@ export function createInitialState(): AppState {
     notifications: { items: [], nextId: 1 },
     layout: { ...DEFAULT_LAYOUT },
     settings: { ...DEFAULT_SETTINGS },
-    execution: { status: "Idle", lastDurationMs: null },
+    execution: createExecutionSlice(),
+    console: createConsoleSlice(),
+    diagnostics: createDiagnosticsSlice(),
+    statements: createStatementsSlice(),
     ui: { settingsOpen: false, mobileMenuOpen: false, aboutOpen: false, mobileLayout: false },
   };
 }
