@@ -1,5 +1,8 @@
+import { startDebouncedSync, type DebouncedSyncHandle } from "../persistence/debouncedSync";
+import type { PersistenceStore } from "../files/PersistenceStore";
 import { DEFAULT_SETTINGS, type AppSettings, type QuickSymbolVisibility, type ThemeId } from "../../types/settings";
 
+/** Legacy localStorage key. Settings now live in IndexedDB; this is only read once to migrate. */
 export const SETTINGS_STORAGE_KEY = "jspro.settings.v1";
 export const SETTINGS_SAVE_DEBOUNCE_MS = 300;
 
@@ -72,8 +75,8 @@ function getStorage(): Storage | null {
   }
 }
 
-/** Loads persisted settings. Never throws: unavailable storage or bad data yields defaults. */
-export function loadSettings(storage: Storage | null = getStorage()): AppSettings {
+/** Reads the legacy localStorage settings (migration source). Never throws: unavailable storage or bad data yields defaults. */
+export function loadLegacySettings(storage: Storage | null = getStorage()): AppSettings {
   if (storage === null) return { ...DEFAULT_SETTINGS };
   try {
     const text = storage.getItem(SETTINGS_STORAGE_KEY);
@@ -84,8 +87,8 @@ export function loadSettings(storage: Storage | null = getStorage()): AppSetting
   }
 }
 
-/** Saves settings. Returns false (never throws) if storage is unavailable or full. */
-export function saveSettings(settings: AppSettings, storage: Storage | null = getStorage()): boolean {
+/** Writes the legacy localStorage settings. Kept for tests of the migration. */
+export function saveLegacySettings(settings: AppSettings, storage: Storage | null = getStorage()): boolean {
   if (storage === null) return false;
   try {
     storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
@@ -95,46 +98,53 @@ export function saveSettings(settings: AppSettings, storage: Storage | null = ge
   }
 }
 
-export interface SettingsPersistenceHandle {
-  /** Writes any pending change immediately and stops listening. */
-  dispose(): void;
+export type SettingsPersistenceHandle = DebouncedSyncHandle;
+
+/**
+ * Loads settings from the store. A first run after the IndexedDB move migrates the old
+ * localStorage value: it is copied into the store, and removed only once that write succeeded.
+ * Never throws: failures yield the legacy value or defaults.
+ */
+export async function loadSettings(
+  db: Pick<PersistenceStore, "getAppSettings" | "putAppSettings">,
+  legacy: Storage | null = getStorage(),
+): Promise<AppSettings> {
+  let stored: AppSettings | null = null;
+  try {
+    stored = await db.getAppSettings();
+  } catch {
+    return loadLegacySettings(legacy);
+  }
+  if (stored !== null) return stored;
+  if (legacy === null || legacyText(legacy) === null) return { ...DEFAULT_SETTINGS };
+  const migrated = loadLegacySettings(legacy);
+  try {
+    await db.putAppSettings(migrated);
+    legacy.removeItem(SETTINGS_STORAGE_KEY);
+  } catch {
+    /* keep the legacy copy; the next start tries again */
+  }
+  return migrated;
 }
 
-/** Subscribes to settings changes and saves them debounced; flushes on pagehide. Pure service: no React. */
+function legacyText(storage: Storage): string | null {
+  try {
+    return storage.getItem(SETTINGS_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Subscribes to settings changes and saves them to the store, debounced; flushes when the page is hidden. */
 export function startSettingsPersistence(
   source: { getSettings: () => AppSettings; subscribe: (listener: () => void) => () => void },
-  storage: Storage | null = getStorage(),
+  db: Pick<PersistenceStore, "putAppSettings">,
   debounceMs: number = SETTINGS_SAVE_DEBOUNCE_MS,
 ): SettingsPersistenceHandle {
-  let last = source.getSettings();
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let dirty = false;
-
-  const flush = () => {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
-    if (!dirty) return;
-    dirty = false;
-    saveSettings(source.getSettings(), storage);
-  };
-
-  const unsubscribe = source.subscribe(() => {
-    const next = source.getSettings();
-    if (next === last) return;
-    last = next;
-    dirty = true;
-    if (timer !== null) clearTimeout(timer);
-    timer = setTimeout(flush, debounceMs);
+  return startDebouncedSync({
+    get: source.getSettings,
+    subscribe: source.subscribe,
+    write: (settings) => db.putAppSettings(settings),
+    debounceMs,
   });
-
-  const onHide = () => flush();
-  globalThis.addEventListener?.("pagehide", onHide);
-
-  return {
-    dispose() {
-      unsubscribe();
-      globalThis.removeEventListener?.("pagehide", onHide);
-      flush();
-    },
-  };
 }

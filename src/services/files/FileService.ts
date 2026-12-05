@@ -3,7 +3,7 @@ import { asFileId, type FileId, type ProjectId } from "../../types/ids";
 import type { FileNode, FolderNode, ProjectNode } from "../../types/project";
 import type { ConfirmHandler } from "./confirm";
 import { newId } from "./ids";
-import type { IndexedDBService } from "./IndexedDBService";
+import type { PersistenceStore } from "./PersistenceStore";
 import { checkName, NAME_PROBLEM_MESSAGES, nameKey, type NameProblem } from "./names";
 
 export type FileServiceErrorCode = NameProblem | "duplicate" | "not-found" | "not-a-folder" | "project-not-loaded" | "invalid-path";
@@ -21,6 +21,8 @@ export class FileServiceError extends Error {
 export type FileServiceEvent =
   | { type: "structure"; projectId: ProjectId }
   | { type: "dirty" }
+  /** Every content edit (not only the first). Autosave debounces on this. */
+  | { type: "edit"; id: FileId }
   | { type: "deleted"; projectId: ProjectId; ids: FileId[] };
 
 export interface FileServiceOptions {
@@ -41,7 +43,7 @@ export interface NewFileEntry {
  * Reads and `update` are synchronous against an in-memory cache (the editor's `DocumentSource`
  * is synchronous). Structure changes write through to IndexedDB first and touch the cache only on
  * success, so a failed write leaves the cache truthful. Content edits mark a file dirty;
- * `save`/`saveDirty` persist them (the debounced autosave policy belongs to P3-05).
+ * `save`/`saveDirty` persist them (`AutosaveService` decides when).
  */
 export class FileService implements DocumentSource {
   private readonly nodes = new Map<FileId, ProjectNode>();
@@ -55,7 +57,7 @@ export class FileService implements DocumentSource {
   private readonly confirm: ConfirmHandler;
 
   constructor(
-    private readonly db: IndexedDBService,
+    private readonly db: PersistenceStore,
     options: FileServiceOptions,
   ) {
     this.confirm = options.confirm;
@@ -174,6 +176,7 @@ export class FileService implements DocumentSource {
       this.dirty.add(id);
       this.emit({ type: "dirty" });
     }
+    this.emit({ type: "edit", id });
   }
 
   isDirty(id: FileId): boolean {

@@ -230,6 +230,16 @@ export const workspaceActions = {
         ? s
         : { ...s, workspace: { ...s.workspace, dirtyFileIds: [...ids] } };
     }),
+  /** Restores tabs from a previous session. Ids must already be validated against real files. */
+  restoreTabs: (store: AppStore, openFileIds: readonly FileId[], activeFileId: FileId | null) =>
+    store.setState((s) => ({
+      ...s,
+      workspace: {
+        ...s.workspace,
+        openFileIds: [...openFileIds],
+        activeFileId: activeFileId !== null && openFileIds.includes(activeFileId) ? activeFileId : (openFileIds[0] ?? null),
+      },
+    })),
   /** Activates an already-open file. */
   activate: (store: AppStore, id: FileId) =>
     store.setState((s) =>
