@@ -64,7 +64,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [ ] **P4-09 — Statement analysis + Statements tab** · P4-07 · DX/sonnet (analysis) + FE/sonnet (UI) · *AST statements with ranges + classification; First/Prev/Next/Last; highlight* · *unit + RTL*
 - [ ] **P4-10 — Format Document (TS formatter in Compiler worker)** · P4-02, P3-09 · DX/sonnet (formatter) + FE/sonnet (command) · *JS/TS formatting via the Compiler worker; Format Document command in Edit menu and mobile drawer; source outside the formatter is untouched* · *unit + RTL*
 - [x] **P4-11 — Lazy-load CodeMirror and split the entry bundle** · P3-03 · FE/sonnet · *entry chunk under 450 kB, enforced by `npm run check:bundle` in CI; commands and toolbar reach CodeMirror only through `EditorSession`* · *build check + unit*
-- [x] **P4-13 — Store slices + Bottom Dock tab scaffold** · P2-05 · FE/sonnet · *execution state moved into `src/app/slices/`; Bottom Dock tabs in `src/components/BottomDock/tabs/`* · *unit + RTL*
+- [x] **P4-13 — Store slices + Bottom Dock tab scaffold** · P2-05 · QF/haiku · *execution state moved into `src/app/slices/`; Bottom Dock tabs in `src/components/BottomDock/tabs/`* · *unit + RTL*
 
 ## Phase 5 — Debugger and timeline
 
