@@ -1,11 +1,12 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./app/App";
-import { createAppStore } from "./app/appStore";
+import { createAppStore, uiActions } from "./app/appStore";
 import { bootstrapPreferences } from "./app/bootstrapPreferences";
 import { CommandRegistry, registerCoreCommands } from "./app/commands";
 import { AppServicesProvider } from "./app/StoreContext";
 import { IndexedDBService } from "./services/files/IndexedDBService";
+import { MOBILE_QUERY } from "./hooks/useMediaQuery";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
 import { startLayoutPersistence } from "./services/layout/LayoutPersistence";
 import { startSettingsPersistence } from "./services/settings/SettingsPersistence";
@@ -19,7 +20,12 @@ async function start() {
   const workspace = createWorkspaceServices(store, { db });
   // Settings and layout live in IndexedDB; wait for them briefly so there is no flash of defaults,
   // but never long enough to leave a blank page if storage is stuck.
-  await bootstrapPreferences(store, db);
+  // On a phone the explorer and preview are slide-overs: start with them closed so they never flash open.
+  const mobile = typeof window.matchMedia === "function" && window.matchMedia(MOBILE_QUERY).matches;
+  await bootstrapPreferences(store, db, {
+    adjustLayout: (layout) => (mobile ? { ...layout, explorerOpen: false, previewOpen: false } : layout),
+  });
+  uiActions.setMobileLayout(store, mobile);
   startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe }, db);
   startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe }, db);
   const commands = new CommandRegistry({ store, workspace });

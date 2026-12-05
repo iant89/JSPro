@@ -1,6 +1,7 @@
 import type { PersistenceStore } from "../services/files/PersistenceStore";
 import { loadLayout, loadLegacyLayout } from "../services/layout/LayoutPersistence";
 import { loadLegacySettings, loadSettings } from "../services/settings/SettingsPersistence";
+import type { LayoutState } from "../types/settings";
 import type { AppStore } from "./appStore";
 
 /** How long startup waits for IndexedDB before showing the app with fallback values. */
@@ -18,13 +19,19 @@ type PreferenceStore = Pick<PersistenceStore, "getAppSettings" | "putAppSettings
 export async function bootstrapPreferences(
   store: AppStore,
   db: PreferenceStore,
-  options: { timeoutMs?: number; legacy?: Storage | null } = {},
+  options: {
+    timeoutMs?: number;
+    legacy?: Storage | null;
+    /** Adjusts a layout before it is applied (e.g. closing drawers on a phone so they never flash open). */
+    adjustLayout?: (layout: LayoutState) => LayoutState;
+  } = {},
 ): Promise<boolean> {
+  const adjust = options.adjustLayout ?? ((l: LayoutState) => l);
   const timeoutMs = options.timeoutMs ?? PREFERENCES_TIMEOUT_MS;
   const legacy = options.legacy === undefined ? safeLocalStorage() : options.legacy;
   // Read the fallbacks first: a successful load migrates (and removes) the legacy values.
   const fallbackSettings = loadLegacySettings(legacy);
-  const fallbackLayout = loadLegacyLayout(legacy);
+  const fallbackLayout = adjust(loadLegacyLayout(legacy));
   const loading = Promise.all([loadSettings(db, legacy), loadLayout(db, legacy)]).catch(() => null);
 
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -35,7 +42,7 @@ export async function bootstrapPreferences(
   clearTimeout(timer);
 
   if (result !== "timeout") {
-    if (result !== null) store.setState((s) => ({ ...s, settings: result[0], layout: result[1] }));
+    if (result !== null) store.setState((s) => ({ ...s, settings: result[0], layout: adjust(result[1]) }));
     return false;
   }
 
@@ -45,7 +52,7 @@ export async function bootstrapPreferences(
     store.setState((s) => ({
       ...s,
       settings: s.settings === fallbackSettings ? late[0] : s.settings,
-      layout: s.layout === fallbackLayout ? late[1] : s.layout,
+      layout: s.layout === fallbackLayout ? adjust(late[1]) : s.layout,
     }));
   });
   return true;
