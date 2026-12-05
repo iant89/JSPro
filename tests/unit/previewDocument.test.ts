@@ -83,6 +83,12 @@ describe("preview document", () => {
     expect(classic[0]?.textContent).toContain('var s = "<\\/script>";');
   });
 
+  it("strips the empty export TypeScript leaves in a classic script with only type imports", () => {
+    const html = `<body><script src="t.ts"></script></body>`;
+    const { doc } = build([f("index.html", html), f("t.ts", `import type { A } from "./a";\nconsole.log(1);`), f("a.ts", "export type A = 1;")], html);
+    expect(doc.querySelector("body script")?.textContent).not.toMatch(/export/);
+  });
+
   it("merges the page's own import map and points project-relative targets at module keys", () => {
     const html = `<head><script type="importmap">{"imports":{"lib":"https://cdn.example/lib.js","local":"./vendor/v.js","abs":"/vendor/v.js"},"scopes":{"https://x/":{"a":"./vendor/v.js"}}}</script></head>
 <body><script type="module" src="main.js"></script></body>`;

@@ -15,6 +15,10 @@ function iifeText(): Plugin {
   const cache = new Map<string, Promise<string>>();
   return {
     name: "jspro-iife-text",
+    // The bundle also contains the entry's imports, so any change while serving rebuilds it.
+    watchChange() {
+      cache.clear();
+    },
     async load(id) {
       if (!id.endsWith(SUFFIX)) return null;
       const entry = id.slice(0, -SUFFIX.length);

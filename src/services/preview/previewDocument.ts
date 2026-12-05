@@ -231,7 +231,8 @@ export function assembleSrcdoc(prepared: PreparedHtml, modules: readonly Transpi
         slot.element.remove();
         continue;
       }
-      replacement.textContent = escapeScript(module.code);
+      // TypeScript ends a file whose imports were all types with `export {};`, a SyntaxError in a classic script.
+      replacement.textContent = escapeScript(module.code.replace(/\n?export\s*\{\s*\}\s*;?\s*$/, "\n"));
     }
     slot.element.replaceWith(replacement);
   }
