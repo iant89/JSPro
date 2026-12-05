@@ -1,7 +1,11 @@
 import { notificationActions, projectActions, workspaceActions, type AppStore, type NodeMeta } from "../../app/appStore";
 import { ConfirmationGate } from "./confirm";
+import { AutosaveService } from "./AutosaveService";
 import { FileService } from "./FileService";
 import { IndexedDBService } from "./IndexedDBService";
+import type { PersistenceStore, SessionState } from "./PersistenceStore";
+import { startDebouncedSync, type DebouncedSyncHandle } from "../persistence/debouncedSync";
+import { EditorViewStateService } from "../workspace/EditorViewStateService";
 import { ChoiceGate } from "../workspace/ChoiceGate";
 import { TabService } from "../workspace/TabService";
 import { ProjectService, type ProjectServiceOptions } from "./ProjectService";
@@ -9,8 +13,19 @@ import { ProjectService, type ProjectServiceOptions } from "./ProjectService";
 export const STORAGE_UNAVAILABLE_MESSAGE =
   "Storage is unavailable, so projects can't be opened or saved in this browser.";
 
+const SESSION_DEBOUNCE_MS = 300;
+
+function sessionOf(store: AppStore): SessionState {
+  const { activeProjectId, openFileIds, activeFileId } = store.getState().workspace;
+  return { activeProjectId, openFileIds: [...openFileIds], activeFileId };
+}
+
+function sameIds(a: readonly string[], b: readonly string[]): boolean {
+  return a.length === b.length && a.every((id, i) => id === b[i]);
+}
+
 export interface WorkspaceServices {
-  db: IndexedDBService;
+  db: PersistenceStore;
   files: FileService;
   projects: ProjectService;
   /** The Explorer registers its confirmation dialog here (P3-07). Until then deletes are declined. */
@@ -19,13 +34,15 @@ export interface WorkspaceServices {
   choices: ChoiceGate;
   /** Editor tabs: open, activate, close (with the unsaved guard) and save. */
   tabs: TabService;
+  /** Cursor and scroll per file, saved with the session and restored on reload. */
+  viewStates: EditorViewStateService;
   /** Opens the last/first project and marks the store ready. Failures are reported as notifications. */
   start(): Promise<void>;
   dispose(): void;
 }
 
 export interface WorkspaceServicesOptions {
-  db?: IndexedDBService;
+  db?: PersistenceStore;
   project?: Omit<ProjectServiceOptions, "confirm">;
 }
 
@@ -40,6 +57,7 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
   const files = new FileService(db, { confirm: confirmations.confirm });
   const projects = new ProjectService(db, files, { ...options.project, confirm: confirmations.confirm });
 
+  const viewStates = new EditorViewStateService(db);
   const choices = new ChoiceGate();
   const tabs = new TabService(store, files, choices.choose);
 
@@ -57,7 +75,10 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     files.subscribe((event) => {
       if (event.type === "structure") syncNodes();
       else if (event.type === "dirty") workspaceActions.setDirty(store, files.dirtyIds());
-      else workspaceActions.closeFiles(store, event.ids);
+      else if (event.type === "deleted") {
+        viewStates.forget(event.ids);
+        workspaceActions.closeFiles(store, event.ids);
+      }
     }),
     projects.subscribe((event) => {
       if (event.type === "projects") projectActions.setList(store, projects.list());
@@ -68,10 +89,18 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     }),
   ];
 
-  // Autosave arrives with P3-05. Until then, flush when the page is hidden or closing
+  const autosave = new AutosaveService({
+    files,
+    getSettings: () => store.getState().settings,
+    subscribeSettings: store.subscribe,
+    isPersistent: () => db.persistent,
+  });
+
+  // Independent of the autosave setting: flush when the page is hidden or closing
   // (pagehide/visibilitychange are the reliable signals on mobile) and warn if edits remain unsaved.
   const flush = () => {
     if (files.dirtyIds().length > 0) files.saveDirty().catch(() => undefined); // reported by db.onError
+    void viewStates.flush();
   };
   const onVisibility = () => {
     if (document.visibilityState === "hidden") flush();
@@ -92,6 +121,17 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     });
   }
 
+  let session$: DebouncedSyncHandle | null = null;
+
+  /** Reopens the tabs of the last session, keeping only files that still exist in the opened project. */
+  const restoreTabs = async (session: SessionState | null) => {
+    if (session === null || session.activeProjectId !== projects.activeProjectId) return;
+    const ids = session.openFileIds.filter((id) => files.get(id) !== undefined);
+    if (ids.length === 0) return;
+    await viewStates.load(ids);
+    workspaceActions.restoreTabs(store, ids, session.activeFileId);
+  };
+
   return {
     db,
     files,
@@ -99,9 +139,19 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     confirmations,
     choices,
     tabs,
+    viewStates,
     async start() {
       try {
-        await projects.init();
+        const session = await db.getSession().catch(() => null);
+        await projects.init(session?.activeProjectId);
+        await restoreTabs(session);
+        session$ = startDebouncedSync({
+          get: () => sessionOf(store),
+          subscribe: store.subscribe,
+          write: (value) => db.putSession(value),
+          debounceMs: SESSION_DEBOUNCE_MS,
+          changed: (a, b) => a.activeProjectId !== b.activeProjectId || a.activeFileId !== b.activeFileId || !sameIds(a.openFileIds, b.openFileIds),
+        });
       } catch (error) {
         // IndexedDB failures were already reported by `db.onError`; anything else is shown here.
         if (!(error instanceof Error) || error.name !== "IndexedDBError") {
@@ -113,6 +163,9 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
       }
     },
     dispose() {
+      autosave.dispose();
+      session$?.dispose();
+      viewStates.dispose();
       for (const u of unsubscribers) u();
       db.close();
     },

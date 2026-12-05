@@ -1,5 +1,8 @@
+import { startDebouncedSync, type DebouncedSyncHandle } from "../persistence/debouncedSync";
+import type { PersistenceStore } from "../files/PersistenceStore";
 import { DEFAULT_LAYOUT, type BottomDockTab, type LayoutState } from "../../types/settings";
 
+/** Legacy localStorage key. Layout now lives in IndexedDB; this is only read once to migrate. */
 export const LAYOUT_STORAGE_KEY = "jspro.layout.v1";
 export const SAVE_DEBOUNCE_MS = 300;
 
@@ -45,8 +48,8 @@ function getStorage(): Storage | null {
   }
 }
 
-/** Loads the persisted layout. Never throws: unavailable storage or bad data yields defaults. */
-export function loadLayout(storage: Storage | null = getStorage()): LayoutState {
+/** Reads the legacy localStorage layout (migration source). Never throws: unavailable storage or bad data yields defaults. */
+export function loadLegacyLayout(storage: Storage | null = getStorage()): LayoutState {
   if (storage === null) return { ...DEFAULT_LAYOUT };
   try {
     const text = storage.getItem(LAYOUT_STORAGE_KEY);
@@ -57,8 +60,8 @@ export function loadLayout(storage: Storage | null = getStorage()): LayoutState 
   }
 }
 
-/** Saves the layout. Returns false (never throws) if storage is unavailable or full. */
-export function saveLayout(layout: LayoutState, storage: Storage | null = getStorage()): boolean {
+/** Writes the legacy localStorage layout. Kept for tests of the migration. */
+export function saveLegacyLayout(layout: LayoutState, storage: Storage | null = getStorage()): boolean {
   if (storage === null) return false;
   try {
     storage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify(layout));
@@ -68,49 +71,53 @@ export function saveLayout(layout: LayoutState, storage: Storage | null = getSto
   }
 }
 
-export interface LayoutPersistenceHandle {
-  /** Writes any pending change immediately and stops listening. */
-  dispose(): void;
-}
+export type LayoutPersistenceHandle = DebouncedSyncHandle;
 
 /**
- * Subscribes to layout changes via `select`/`subscribe` and saves them debounced.
- * Pure service: no React. `subscribe` is the store's subscribe.
+ * Loads the layout from the store. A first run after the IndexedDB move migrates the old
+ * localStorage value: it is copied into the store, and removed only once that write succeeded.
+ * Never throws: failures yield the legacy value or defaults.
  */
+export async function loadLayout(
+  db: Pick<PersistenceStore, "getAppLayout" | "putAppLayout">,
+  legacy: Storage | null = getStorage(),
+): Promise<LayoutState> {
+  let stored: LayoutState | null = null;
+  try {
+    stored = await db.getAppLayout();
+  } catch {
+    return loadLegacyLayout(legacy);
+  }
+  if (stored !== null) return stored;
+  if (legacy === null || legacyText(legacy) === null) return { ...DEFAULT_LAYOUT };
+  const migrated = loadLegacyLayout(legacy);
+  try {
+    await db.putAppLayout(migrated);
+    legacy.removeItem(LAYOUT_STORAGE_KEY);
+  } catch {
+    /* keep the legacy copy; the next start tries again */
+  }
+  return migrated;
+}
+
+function legacyText(storage: Storage): string | null {
+  try {
+    return storage.getItem(LAYOUT_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Subscribes to layout changes and saves them to the store, debounced; flushes when the page is hidden. */
 export function startLayoutPersistence(
   source: { getLayout: () => LayoutState; subscribe: (listener: () => void) => () => void },
-  storage: Storage | null = getStorage(),
+  db: Pick<PersistenceStore, "putAppLayout">,
   debounceMs: number = SAVE_DEBOUNCE_MS,
 ): LayoutPersistenceHandle {
-  let last = source.getLayout();
-  let timer: ReturnType<typeof setTimeout> | null = null;
-  let dirty = false;
-
-  const flush = () => {
-    if (timer !== null) clearTimeout(timer);
-    timer = null;
-    if (!dirty) return;
-    dirty = false;
-    saveLayout(source.getLayout(), storage);
-  };
-
-  const unsubscribe = source.subscribe(() => {
-    const next = source.getLayout();
-    if (next === last) return;
-    last = next;
-    dirty = true;
-    if (timer !== null) clearTimeout(timer);
-    timer = setTimeout(flush, debounceMs);
+  return startDebouncedSync({
+    get: source.getLayout,
+    subscribe: source.subscribe,
+    write: (layout) => db.putAppLayout(layout),
+    debounceMs,
   });
-
-  const onHide = () => flush();
-  globalThis.addEventListener?.("pagehide", onHide);
-
-  return {
-    dispose() {
-      unsubscribe();
-      globalThis.removeEventListener?.("pagehide", onHide);
-      flush();
-    },
-  };
 }

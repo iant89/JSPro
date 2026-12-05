@@ -3,12 +3,13 @@ import { createAppStore, settingsActions } from "../../src/app/appStore";
 import {
   SETTINGS_SAVE_DEBOUNCE_MS,
   SETTINGS_STORAGE_KEY,
+  loadLegacySettings,
   loadSettings,
   sanitizeSettings,
-  saveSettings,
+  saveLegacySettings,
   startSettingsPersistence,
 } from "../../src/services/settings/SettingsPersistence";
-import { DEFAULT_SETTINGS } from "../../src/types/settings";
+import { DEFAULT_SETTINGS, type AppSettings } from "../../src/types/settings";
 
 function memoryStorage(initial: Record<string, string> = {}): Storage {
   const data = new Map(Object.entries(initial));
@@ -63,24 +64,79 @@ describe("settings validation", () => {
   });
 });
 
-describe("load/save", () => {
+describe("legacy localStorage read/write", () => {
   it("round-trips", () => {
     const storage = memoryStorage();
     const settings = { ...DEFAULT_SETTINGS, blockPinchZoom: false, editorFontSize: 20 };
-    expect(saveSettings(settings, storage)).toBe(true);
-    expect(loadSettings(storage)).toEqual(settings);
+    expect(saveLegacySettings(settings, storage)).toBe(true);
+    expect(loadLegacySettings(storage)).toEqual(settings);
   });
 
   it("returns defaults for corrupt JSON, missing key or null storage", () => {
-    expect(loadSettings(memoryStorage({ [SETTINGS_STORAGE_KEY]: "{oops" }))).toEqual(DEFAULT_SETTINGS);
-    expect(loadSettings(memoryStorage())).toEqual(DEFAULT_SETTINGS);
-    expect(loadSettings(null)).toEqual(DEFAULT_SETTINGS);
-    expect(saveSettings(DEFAULT_SETTINGS, null)).toBe(false);
+    expect(loadLegacySettings(memoryStorage({ [SETTINGS_STORAGE_KEY]: "{oops" }))).toEqual(DEFAULT_SETTINGS);
+    expect(loadLegacySettings(memoryStorage())).toEqual(DEFAULT_SETTINGS);
+    expect(loadLegacySettings(null)).toEqual(DEFAULT_SETTINGS);
+    expect(saveLegacySettings(DEFAULT_SETTINGS, null)).toBe(false);
   });
 
   it("never throws when storage throws", () => {
-    expect(loadSettings(throwingStorage())).toEqual(DEFAULT_SETTINGS);
-    expect(saveSettings(DEFAULT_SETTINGS, throwingStorage())).toBe(false);
+    expect(loadLegacySettings(throwingStorage())).toEqual(DEFAULT_SETTINGS);
+    expect(saveLegacySettings(DEFAULT_SETTINGS, throwingStorage())).toBe(false);
+  });
+});
+
+function fakeDb(initial: AppSettings | null = null, failWrites = false) {
+  let value = initial;
+  const puts: AppSettings[] = [];
+  return {
+    puts,
+    get value() {
+      return value;
+    },
+    getAppSettings: async () => value,
+    putAppSettings: async (v: AppSettings) => {
+      if (failWrites) throw new Error("nope");
+      puts.push(v);
+      value = v;
+    },
+  };
+}
+
+describe("loadSettings (IndexedDB with localStorage migration)", () => {
+  it("prefers the stored value and leaves localStorage alone", async () => {
+    const db = fakeDb({ ...DEFAULT_SETTINGS, tabSize: 4 });
+    const legacy = memoryStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ tabSize: 8 }) });
+    expect((await loadSettings(db, legacy)).tabSize).toBe(4);
+    expect(legacy.getItem(SETTINGS_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it("migrates the legacy value into the store, then removes it", async () => {
+    const db = fakeDb();
+    const legacy = memoryStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ tabSize: 8, autosaveEnabled: false }) });
+    const loaded = await loadSettings(db, legacy);
+    expect(loaded.tabSize).toBe(8);
+    expect(loaded.autosaveEnabled).toBe(false);
+    expect(db.value).toEqual(loaded);
+    expect(legacy.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("keeps the legacy value when the store write fails", async () => {
+    const db = fakeDb(null, true);
+    const legacy = memoryStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ tabSize: 8 }) });
+    expect((await loadSettings(db, legacy)).tabSize).toBe(8);
+    expect(legacy.getItem(SETTINGS_STORAGE_KEY)).not.toBeNull();
+  });
+
+  it("returns defaults with nothing stored anywhere, and falls back to legacy if the store throws", async () => {
+    expect(await loadSettings(fakeDb(), memoryStorage())).toEqual(DEFAULT_SETTINGS);
+    const broken = {
+      getAppSettings: async () => {
+        throw new Error("down");
+      },
+      putAppSettings: async () => undefined,
+    };
+    const legacy = memoryStorage({ [SETTINGS_STORAGE_KEY]: JSON.stringify({ tabSize: 6 }) });
+    expect((await loadSettings(broken, legacy)).tabSize).toBe(6);
   });
 });
 
@@ -88,38 +144,40 @@ describe("startSettingsPersistence", () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
-  it("debounces saves and flushes on pagehide and dispose", () => {
-    const storage = memoryStorage();
+  it("debounces saves and flushes on pagehide and dispose", async () => {
+    const db = fakeDb();
     const store = createAppStore();
-    const handle = startSettingsPersistence(
-      { getSettings: () => store.getState().settings, subscribe: store.subscribe },
-      storage,
-    );
+    const handle = startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe }, db);
     settingsActions.patch(store, { blockPinchZoom: false });
-    expect(storage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
-    vi.advanceTimersByTime(SETTINGS_SAVE_DEBOUNCE_MS + 1);
-    expect(loadSettings(storage).blockPinchZoom).toBe(false);
+    settingsActions.patch(store, { editorFontSize: 21 });
+    expect(db.puts).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(SETTINGS_SAVE_DEBOUNCE_MS + 1);
+    expect(db.puts).toHaveLength(1);
+    expect(db.value?.blockPinchZoom).toBe(false);
+    expect(db.value?.editorFontSize).toBe(21);
 
     settingsActions.patch(store, { editorFontSize: 22 });
     window.dispatchEvent(new Event("pagehide"));
-    expect(loadSettings(storage).editorFontSize).toBe(22);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(db.value?.editorFontSize).toBe(22);
 
     settingsActions.patch(store, { editorFontSize: 24 });
     handle.dispose();
-    expect(loadSettings(storage).editorFontSize).toBe(24);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(db.value?.editorFontSize).toBe(24);
     settingsActions.patch(store, { editorFontSize: 12 });
-    vi.advanceTimersByTime(1000);
-    expect(loadSettings(storage).editorFontSize).toBe(24);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(db.value?.editorFontSize).toBe(24);
   });
 
-  it("does not throw when the storage rejects writes", () => {
+  it("does not throw when the store rejects writes", async () => {
     const store = createAppStore();
     const handle = startSettingsPersistence(
       { getSettings: () => store.getState().settings, subscribe: store.subscribe },
-      throwingStorage(),
+      fakeDb(null, true),
     );
     settingsActions.patch(store, { tabSize: 4 });
-    expect(() => vi.advanceTimersByTime(1000)).not.toThrow();
+    await vi.advanceTimersByTimeAsync(1000);
     handle.dispose();
   });
 });
