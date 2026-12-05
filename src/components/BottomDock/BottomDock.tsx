@@ -1,19 +1,25 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, type ComponentType, type KeyboardEvent } from "react";
 import { layoutActions } from "../../app/appStore";
 import { dockTabCommandId } from "../../app/commands";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import type { BottomDockTab } from "../../types/settings";
 import { ResizeHandle } from "../ResizeHandle/ResizeHandle";
+import { ConsoleTab } from "./tabs/ConsoleTab";
+import { DebuggerTab } from "./tabs/DebuggerTab";
+import { ProblemsTab } from "./tabs/ProblemsTab";
+import { StatementsTab } from "./tabs/StatementsTab";
+import { TimelineTab } from "./tabs/TimelineTab";
 import styles from "./BottomDock.module.css";
 
-export const DOCK_TABS: ReadonlyArray<{ id: BottomDockTab; label: string; empty: string }> = [
-  { id: "console", label: "Console", empty: "Console output arrives in Phase 4, when code execution lands." },
-  { id: "problems", label: "Problems", empty: "Diagnostics arrive in Phase 4." },
-  { id: "statements", label: "Statements", empty: "Statement analysis arrives in Phase 4." },
-  { id: "debugger", label: "Debugger", empty: "The record-and-replay debugger arrives in Phase 5." },
-  { id: "timeline", label: "Timeline", empty: "The diagnostic timeline arrives in Phase 5." },
+/** One tab per file under `tabs/`. Feature tasks replace their tab's placeholder file. */
+export const DOCK_TABS: ReadonlyArray<{ id: BottomDockTab; label: string; Panel: ComponentType }> = [
+  { id: "console", label: "Console", Panel: ConsoleTab },
+  { id: "problems", label: "Problems", Panel: ProblemsTab },
+  { id: "statements", label: "Statements", Panel: StatementsTab },
+  { id: "debugger", label: "Debugger", Panel: DebuggerTab },
+  { id: "timeline", label: "Timeline", Panel: TimelineTab },
 ];
 
 export const DOCK_MIN_HEIGHT = 120;
@@ -142,7 +148,7 @@ export function BottomDock({ badges = {}, availableHeight }: BottomDockProps) {
           className={styles.panel}
           data-scroll-container
         >
-          <p className={styles.empty}>{active.empty}</p>
+          <active.Panel />
         </div>
       )}
     </section>
