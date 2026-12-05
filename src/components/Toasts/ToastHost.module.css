@@ -12,6 +12,14 @@
   pointer-events: none;
 }
 
+/*
+ * While the Quick-Symbol Toolbar is drawn, sit above it. The toolbar's height is its 44px key row,
+ * its vertical padding (--space-1 each side), its 1px top border, and the bottom safe-area inset.
+ */
+.aboveToolbar {
+  bottom: calc(var(--space-3) + var(--touch-target) + var(--space-1) * 2 + 1px + var(--safe-bottom));
+}
+
 .toast {
   pointer-events: auto;
   display: flex;

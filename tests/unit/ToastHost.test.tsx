@@ -1,7 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_NOTIFICATIONS, notificationActions } from "../../src/app/appStore";
+import { MAX_NOTIFICATIONS, notificationActions, settingsActions } from "../../src/app/appStore";
 import { AUTO_DISMISS_MS, ToastHost } from "../../src/components/Toasts/ToastHost";
 import { renderWithServices } from "./testUtils";
 
@@ -45,5 +45,18 @@ describe("ToastHost", () => {
     act(() => vi.advanceTimersByTime(AUTO_DISMISS_MS + 10));
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("alert")).toBeInTheDocument();
+  });
+
+  it("lifts above the Quick-Symbol Toolbar only while the toolbar is drawn", () => {
+    const { store } = renderWithServices(<ToastHost />);
+    act(() => notificationActions.push(store, "error", "Failed"));
+    const host = () => screen.getByLabelText("Notifications");
+    expect(host().className).not.toMatch(/aboveToolbar/);
+
+    act(() => settingsActions.patch(store, { quickSymbolToolbar: "always" }));
+    expect(host().className).toMatch(/aboveToolbar/);
+
+    act(() => settingsActions.patch(store, { quickSymbolToolbar: "never" }));
+    expect(host().className).not.toMatch(/aboveToolbar/);
   });
 });
