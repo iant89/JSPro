@@ -1,5 +1,6 @@
 import { asRequestId, type RequestId } from "../../types/ids";
 import type {
+  AnalyzeResult,
   CompilerFailure,
   CompilerResponse,
   TranspileResult,
@@ -54,6 +55,19 @@ export class CompilerClient {
       instrument: options.instrument ?? false,
     });
     if (res.type !== "transpileResult") throw new CompilerError(`Unexpected response: ${res.type}`);
+    return res;
+  }
+
+  /** Replaces the worker's virtual file system. Resolves once the worker has applied it. */
+  async syncFiles(files: VirtualFile[], version: number): Promise<void> {
+    const res = await this.request({ type: "syncFiles", id: this.newId(), files, version });
+    if (res.type !== "syncFilesResult") throw new CompilerError(`Unexpected response: ${res.type}`);
+  }
+
+  /** Checks files of the last synced file system. The caller decides whether the answer is stale. */
+  async analyze(version: number, fileIds: string[], includeStatements = false): Promise<AnalyzeResult> {
+    const res = await this.request({ type: "analyze", id: this.newId(), version, fileIds, includeStatements });
+    if (res.type !== "analyzeResult") throw new CompilerError(`Unexpected response: ${res.type}`);
     return res;
   }
 

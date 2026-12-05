@@ -1,10 +1,11 @@
 import type { RequestId } from "../../types/ids";
 import type { CompilerRequest, CompilerResponse } from "../../types/protocol";
+import { AnalysisSession } from "./analyze";
 import { TranspileError, transpileProject } from "./transpile";
 
 /**
  * Compiler worker: long-lived, the only context that loads `typescript`.
- * Handles `transpile` now; analyze/format/syncFiles arrive with P4-07 and P4-10.
+ * Handles `transpile`, `syncFiles` and `analyze`; format arrives with P4-10.
  */
 
 interface WorkerScope {
@@ -34,4 +35,31 @@ export function handleRequest(req: CompilerRequest): CompilerResponse {
   }
 }
 
-scope.onmessage = (e) => scope.postMessage(handleRequest(e.data));
+/**
+ * Full handler: `syncFiles` and `analyze` (which loads lib files lazily, so it is async) share one
+ * `AnalysisSession`; everything else goes through the synchronous `handleRequest`.
+ */
+export function createHandler(session = new AnalysisSession()): (req: CompilerRequest) => Promise<CompilerResponse> {
+  return async (req) => {
+    try {
+      switch (req.type) {
+        case "syncFiles":
+          session.setFiles(req.files);
+          return { type: "syncFilesResult", id: req.id, version: req.version };
+        case "analyze": {
+          const started = Date.now();
+          const { diagnostics } = await session.analyze(req.fileIds);
+          // Statement analysis is P4-09; `statements` stays empty until then.
+          return { type: "analyzeResult", id: req.id, version: req.version, diagnostics, statements: [], durationMs: Date.now() - started };
+        }
+        default:
+          return handleRequest(req);
+      }
+    } catch (err) {
+      return fail(req.id, "Compiler failure", err instanceof Error ? err.message : String(err));
+    }
+  };
+}
+
+const handle = createHandler();
+scope.onmessage = (e) => void handle(e.data).then((res) => scope.postMessage(res));

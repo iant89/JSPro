@@ -8,6 +8,7 @@ import { AppServicesProvider } from "./app/StoreContext";
 import { FailoverStore } from "./services/files/FailoverStore";
 import { IndexedDBService } from "./services/files/IndexedDBService";
 import { MOBILE_QUERY } from "./hooks/useMediaQuery";
+import { startDiagnostics } from "./services/diagnostics/startDiagnostics";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
 import { startLayoutPersistence } from "./services/layout/LayoutPersistence";
 import { startSettingsPersistence } from "./services/settings/SettingsPersistence";
@@ -33,6 +34,7 @@ async function start() {
   const commands = new CommandRegistry({ store, workspace });
   registerCoreCommands(commands);
   void workspace.start();
+  startDiagnostics(store, workspace.files);
 
   const rootElement = document.getElementById("root");
   if (rootElement === null) throw new Error("Missing #root element");
