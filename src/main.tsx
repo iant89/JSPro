@@ -5,6 +5,7 @@ import { createAppStore, uiActions } from "./app/appStore";
 import { bootstrapPreferences } from "./app/bootstrapPreferences";
 import { CommandRegistry, registerCoreCommands } from "./app/commands";
 import { AppServicesProvider } from "./app/StoreContext";
+import { FailoverStore } from "./services/files/FailoverStore";
 import { IndexedDBService } from "./services/files/IndexedDBService";
 import { MOBILE_QUERY } from "./hooks/useMediaQuery";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
@@ -13,7 +14,8 @@ import { startSettingsPersistence } from "./services/settings/SettingsPersistenc
 import "./styles/global.css";
 
 async function start() {
-  const db = new IndexedDBService();
+  // Falls back to an in-memory store (with a visible banner) if IndexedDB is unavailable.
+  const db = new FailoverStore(new IndexedDBService());
   const store = createAppStore();
   // Services first: they wire storage errors to notifications, so a blocked or failing open is
   // visible from the first render.

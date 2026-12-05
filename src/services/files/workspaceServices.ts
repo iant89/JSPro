@@ -1,7 +1,8 @@
-import { notificationActions, projectActions, workspaceActions, type AppStore, type NodeMeta } from "../../app/appStore";
+import { notificationActions, projectActions, storageActions, workspaceActions, type AppStore, type NodeMeta } from "../../app/appStore";
 import { ConfirmationGate } from "./confirm";
 import { AutosaveService } from "./AutosaveService";
 import { FileService } from "./FileService";
+import { FailoverStore } from "./FailoverStore";
 import { IndexedDBService } from "./IndexedDBService";
 import type { PersistenceStore, SessionState } from "./PersistenceStore";
 import { startDebouncedSync, type DebouncedSyncHandle } from "../persistence/debouncedSync";
@@ -26,7 +27,8 @@ function sameIds(a: readonly string[], b: readonly string[]): boolean {
 }
 
 export interface WorkspaceServices {
-  db: PersistenceStore;
+  /** The real store, or the in-memory fallback when IndexedDB is unavailable (see `db.mode`). */
+  db: FailoverStore;
   files: FileService;
   projects: ProjectService;
   /** The Explorer registers its confirmation dialog here (P3-07). Until then deletes are declined. */
@@ -53,7 +55,7 @@ export interface WorkspaceServicesOptions {
  * into the `projects` and `workspace` slices.
  */
 export function createWorkspaceServices(store: AppStore, options: WorkspaceServicesOptions = {}): WorkspaceServices {
-  const db = options.db ?? new IndexedDBService();
+  const db = options.db instanceof FailoverStore ? options.db : new FailoverStore(options.db ?? new IndexedDBService());
   const confirmations = new ConfirmationGate();
   const files = new FileService(db, { confirm: confirmations.confirm });
   const projects = new ProjectService(db, files, { ...options.project, confirm: confirmations.confirm });
@@ -71,7 +73,9 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     projectActions.setNodes(store, nodes);
   };
 
+  storageActions.setMode(store, db.mode); // the store may have been opened (and failed over) before this point
   const unsubscribers = [
+    db.onModeChange((mode) => storageActions.setMode(store, mode)),
     db.onError((error) => notificationActions.push(store, "error", error.message)),
     files.subscribe((event) => {
       if (event.type === "structure") syncNodes();
@@ -106,8 +110,11 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
   const onVisibility = () => {
     if (document.visibilityState === "hidden") flush();
   };
+  // In memory mode a reload loses everything, so any edit since startup is at risk, saved or not.
+  let memoryBaseline = 0;
   const onBeforeUnload = (event: BeforeUnloadEvent) => {
-    if (files.dirtyIds().length === 0) return;
+    const atRisk = db.mode === "memory" && db.memoryWriteCount > memoryBaseline;
+    if (files.dirtyIds().length === 0 && !atRisk) return;
     event.preventDefault();
     event.returnValue = "";
   };
@@ -143,8 +150,10 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     viewStates,
     async start() {
       try {
+        await db.open(); // decides persistent vs in-memory before anything is read or written
         const session = await db.getSession().catch(() => null);
         await projects.init(session?.activeProjectId);
+        memoryBaseline = db.memoryWriteCount; // seeding the starter project is not user work
         await restoreTabs(session);
         session$ = startDebouncedSync({
           get: () => sessionOf(store),
