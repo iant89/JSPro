@@ -24,6 +24,14 @@ describe("shortcuts", () => {
     expect(matchesShortcut(key("F5", { alt: true }), "F5", false)).toBe(false);
   });
 
+  it("matches Option+letter by physical key when macOS changes the character", () => {
+    const optionF = { key: "ƒ", code: "KeyF", ctrlKey: false, metaKey: true, shiftKey: false, altKey: true };
+    expect(matchesShortcut(optionF, "Mod+Alt+F", true)).toBe(true);
+    expect(matchesShortcut({ ...optionF, metaKey: false, ctrlKey: true }, "Mod+Alt+F", false)).toBe(true);
+    expect(matchesShortcut({ ...optionF, altKey: false }, "Mod+Alt+F", true)).toBe(false);
+    expect(matchesShortcut({ ...optionF, code: "KeyG" }, "Mod+Alt+F", true)).toBe(false);
+  });
+
   it("formats labels per platform", () => {
     expect(formatShortcut("Mod+Shift+P", true)).toBe("⌘⇧P");
     expect(formatShortcut("Mod+Shift+P", false)).toBe("Ctrl+Shift+P");

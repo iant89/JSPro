@@ -102,6 +102,26 @@ export function registerEditCommands(registry: CommandRegistry): void {
     }),
   });
   registry.register({
+    id: "edit.foldAtCursor",
+    title: "Fold at Cursor",
+    category: "Edit",
+    when: whenEditor((s) => s.canFoldAtCursor()),
+    run: withSession((s) => {
+      s.foldAtCursor();
+      s.view.focus();
+    }),
+  });
+  registry.register({
+    id: "edit.unfoldAtCursor",
+    title: "Unfold at Cursor",
+    category: "Edit",
+    when: whenEditor((s) => s.canUnfoldAtCursor()),
+    run: withSession((s) => {
+      s.unfoldAtCursor();
+      s.view.focus();
+    }),
+  });
+  registry.register({
     id: "edit.closeFind",
     title: "Close Find",
     category: "Edit",

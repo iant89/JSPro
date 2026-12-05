@@ -23,7 +23,10 @@ test.beforeEach(async ({ page }) => {
 test.describe("editor", () => {
   test("shows line numbers, folding and syntax highlighting", async ({ page }) => {
     await expect(page.locator(".cm-lineNumbers")).toBeVisible();
-    await expect(page.locator(".cm-foldGutter")).toBeVisible();
+    // Touch devices hide the fold gutter (too small to tap) and use Fold at Cursor instead.
+    const coarse = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
+    if (coarse) await expect(page.locator(".cm-foldGutter")).toHaveCount(0);
+    else await expect(page.locator(".cm-foldGutter")).toBeVisible();
     await tab(page, "main.ts").click();
     // Highlighting wraps tokens in generated classes, so the text is split into several spans.
     await expect.poll(() => page.locator(".cm-line span").count()).toBeGreaterThan(3);
