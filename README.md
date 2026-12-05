@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview, analyze and step through code on a phone, tablet or desktop, with everything running in the browser and hosted as a static site on GitHub Pages.
 
-> **Status: Phase 3 (editor and files), in progress.** The responsive workspace shell is in place: top bar and menus, slide-over/sidebar Explorer, right-side Preview Panel, resizable Bottom Dock, status bar, and a persisted Settings drawer (pinch-zoom lock, editor font size). The CodeMirror 6 editor is live with per-tab undo history. A Quick-Symbol Toolbar sits above the on-screen keyboard; its visibility (Auto on touch, Always On, Always Off) is set in Settings. The Edit menu (Undo, Redo, Find, Find and Replace, Select All) is also in the mobile More drawer. Editor tabs show `*` on unsaved files and ask before closing over unsaved edits. The Explorer creates, renames and deletes files and folders from the ⋯ menu or a long press. Import and export cover single files and a project ZIP. Save (Ctrl/⌘+S) writes to IndexedDB, and so does leaving or hiding the page. Autosave (P3-05), restoring tabs on reload, and in-memory fallback are still to come in Phase 3. Run, preview and diagnostics follow in Phase 4, where Format Document also lands. See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+> **Status: Phase 3 (editor and files) code complete; autosave settings UI still to come.** The responsive workspace shell is in place: top bar and menus, slide-over/sidebar Explorer, right-side Preview Panel, resizable Bottom Dock, status bar, and a persisted Settings drawer (pinch-zoom lock, editor font size). The CodeMirror 6 editor is live with per-tab undo history. A Quick-Symbol Toolbar sits above the on-screen keyboard; its visibility (Auto on touch, Always On, Always Off) is set in Settings. The Edit menu (Undo, Redo, Find, Find and Replace, Select All) is also in the mobile More drawer. Editor tabs show `*` on unsaved files and ask before closing over unsaved edits. The Explorer creates, renames and deletes files and folders from the ⋯ menu or a long press. Import and export cover single files and a project ZIP. Edits autosave after a short pause, and a reload restores your active project, open tabs, active file and cursor position. Save (Ctrl/⌘+S) also writes to IndexedDB, as does leaving or hiding the page. If IndexedDB is unavailable, for example in private browsing or with storage blocked, JSPro switches to an in-memory mode: it still works, nothing is saved, a banner says so, and you can export the project as a ZIP. Run, preview and diagnostics follow in Phase 4, where Format Document also lands. See [`ROADMAP.md`](ROADMAP.md) and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Planned features
 
@@ -18,7 +18,7 @@ A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview
 
 ## Mobile-first
 
-Built for iOS Safari and Android Chrome first: 16px minimum input sizes and a configurable pinch-zoom lock to stop accidental zoom, 44×44px touch targets, `100dvh` layout that survives the virtual keyboard, and slide-over panels.
+Built for iOS Safari and Android Chrome first: 16px minimum input sizes and a configurable pinch-zoom lock to stop accidental zoom, 44×44px touch targets, `100dvh` layout that survives the virtual keyboard, and slide-over panels. On mobile, toasts stack above the Quick-Symbol Toolbar so they never cover its keys.
 
 ## Development
 
@@ -47,6 +47,7 @@ E2E runs three projects: `desktop-chromium`, `mobile-iphone` (WebKit) and `mobil
 - Bare npm imports (`import x from "lodash"`) are not resolved; relative imports and full `https://` URLs are.
 - The debugger records a trace and replays it; it cannot pause live code (GitHub Pages cannot enable `SharedArrayBuffer`).
 - The Quick-Symbol Toolbar's docking above the on-screen keyboard depends on `visualViewport` geometry and is not covered by end-to-end tests; the iPhone/WebKit profile runs only in CI.
+- Restored sessions do not include undo history.
 - Explorer cannot yet move files by drag or delete whole projects from the UI.
 - Import does not yet accept ZIP files or import into a chosen folder. Non-UTF-8 files and unsupported extensions are skipped with a warning.
 
