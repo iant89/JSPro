@@ -13,6 +13,10 @@ export interface SyncFilesRequest extends ProtocolMessage<"syncFiles"> {
   version: number;
 }
 
+export interface SyncFilesResult extends ProtocolMessage<"syncFilesResult"> {
+  version: number;
+}
+
 export interface AnalyzeRequest extends ProtocolMessage<"analyze"> {
   version: number;
   fileIds: string[];
@@ -61,4 +65,9 @@ export interface CompilerFailure extends ProtocolMessage<"compilerError"> {
   error: ProtocolError;
 }
 
-export type CompilerResponse = AnalyzeResult | TranspileResult | FormatResult | CompilerFailure;
+export type CompilerResponse =
+  | SyncFilesResult
+  | AnalyzeResult
+  | TranspileResult
+  | FormatResult
+  | CompilerFailure;

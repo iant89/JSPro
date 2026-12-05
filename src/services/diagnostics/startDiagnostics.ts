@@ -1,0 +1,48 @@
+import { diagnosticsActions, type AppStore } from "../../app/appStore";
+import type { VirtualFile } from "../../types/protocol";
+import type { FileService } from "../files/FileService";
+import { CompilerClient } from "./CompilerClient";
+import { DiagnosticService } from "./DiagnosticService";
+
+export interface DiagnosticsHandle {
+  service: DiagnosticService;
+  dispose(): void;
+}
+
+/**
+ * Connects file edits and project changes to DiagnosticService and the `diagnostics` slice.
+ * The Compiler worker starts lazily on the first analysis, so an empty project costs nothing.
+ */
+export function startDiagnostics(
+  store: AppStore,
+  files: FileService,
+  compiler: CompilerClient = new CompilerClient(),
+): DiagnosticsHandle {
+  const getFiles = (): VirtualFile[] => {
+    const out: VirtualFile[] = [];
+    for (const node of files.nodesOf(files.activeProjectId)) {
+      if (node.kind !== "file") continue;
+      out.push({ fileId: node.id, path: files.pathOf(node.id) ?? node.name, content: node.content });
+    }
+    return out;
+  };
+  const service = new DiagnosticService({
+    compiler,
+    getFiles,
+    getDebounceMs: () => store.getState().settings.diagnosticsDebounceMs,
+    onStart: () => diagnosticsActions.setAnalyzing(store),
+    onResult: (r) => diagnosticsActions.setResult(store, r),
+    onError: (message) => diagnosticsActions.setError(store, message),
+  });
+  const unsubscribe = files.subscribe((event) => {
+    if (event.type === "edit" || event.type === "structure" || event.type === "deleted") service.schedule();
+  });
+  return {
+    service,
+    dispose() {
+      unsubscribe();
+      service.dispose();
+      compiler.dispose();
+    },
+  };
+}
