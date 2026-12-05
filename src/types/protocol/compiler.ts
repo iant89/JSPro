@@ -40,11 +40,20 @@ export interface AnalyzeResult extends ProtocolMessage<"analyzeResult"> {
   durationMs: number;
 }
 
+/** A relative specifier literal (quotes included) at [start, end) in a module's emitted `code`. */
+export interface ImportRange {
+  specifier: string;
+  start: number;
+  end: number;
+}
+
 export interface TranspiledModule {
   path: string;
   code: string;
   /** Relative specifiers exactly as written in the source, e.g. "./utils". */
   relativeImports: string[];
+  /** Positions of those specifiers in `code`, for exact rewriting to Blob URLs. */
+  importRanges: ImportRange[];
   sourceMap?: string;
 }
 
