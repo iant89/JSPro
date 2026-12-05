@@ -36,7 +36,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P2-07 — `useGestureLock` wired to setting (default ON)** · P2-06 · FE/sonnet · *toggle adds/removes `gesturestart` listener live* · *E2E toggle on WebKit*
 - [x] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL*
 
-## Phase 3 — Editor and file management (complete)
+## Phase 3 — Editor and file management (code complete except P3-12)
 
 - [x] **P3-01 — IndexedDBService + schema v1** · P1-04 · DX/sonnet · *stores per ARCHITECTURE §4; typed errors surfaced to UI* · *unit (fake-indexeddb) incl. failure paths*
 - [x] **P3-02 — ProjectService + FileService (CRUD, folders, rename, delete)** · P3-01 · DX/sonnet · *multi-project; path uniqueness; confirm on destructive ops; wire `IndexedDBService.onError` to a user-visible notification (carried over from P3-01)* · *unit + integration*
