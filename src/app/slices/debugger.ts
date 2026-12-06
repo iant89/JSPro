@@ -16,10 +16,12 @@ export interface DebuggerSlice {
   currentStepIndex: number | null;
   /** True while a trace run is recording. */
   recording: boolean;
+  /** When `trace` was stored (ms since epoch), for the stale-trace note. Null with no trace. */
+  traceRecordedAt: number | null;
 }
 
 export function createDebuggerSlice(): DebuggerSlice {
-  return { breakpointsByFile: {}, trace: null, currentStepIndex: null, recording: false };
+  return { breakpointsByFile: {}, trace: null, currentStepIndex: null, recording: false, traceRecordedAt: null };
 }
 
 type HasDebugger = { debugger: DebuggerSlice };
@@ -40,7 +42,7 @@ export const debuggerActions = {
     }),
   /** Stores a finished trace and clears the step selection. */
   setTrace: <S extends HasDebugger>(store: Store<S>, trace: ExecutionTrace | null) =>
-    store.setState((s) => ({ ...s, debugger: { ...s.debugger, trace, currentStepIndex: null } })),
+    store.setState((s) => ({ ...s, debugger: { ...s.debugger, trace, currentStepIndex: null, traceRecordedAt: trace === null ? null : Date.now() } })),
   /** Selects a step. Out-of-range or null values clear the selection. */
   setStepIndex: <S extends HasDebugger>(store: Store<S>, index: number | null) =>
     store.setState((s) => {

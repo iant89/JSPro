@@ -297,6 +297,15 @@ export class EditorSession {
     this.view.dispatch({ changes: { from: start, to: endOld, insert: next.slice(start, endNew) }, userEvent: "input.format" });
     return true;
   }
+  /**
+   * Redraws the gutter from the store after something outside the editor changed `fileId`'s breakpoints
+   * (the Debugger tab's Remove). Files that are not shown resync when activated.
+   */
+  syncBreakpoints(fileId: FileId): void {
+    if (this.activeId !== fileId || this.breakpoints === undefined) return;
+    this.view.dispatch({ effects: setBreakpointLines(this.breakpoints.linesOf(fileId)) });
+  }
+
   /** Toggles a breakpoint on the cursor's line and returns that 1-based line. */
   toggleBreakpointAtCursor(): number {
     return toggleBreakpointAtCursor(this.view);

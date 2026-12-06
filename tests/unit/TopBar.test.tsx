@@ -17,7 +17,7 @@ describe("TopBar (desktop)", () => {
     const names = within(bar)
       .getAllByRole("menuitem")
       .map((el) => el.textContent);
-    expect(names).toEqual(["File", "Edit", "View", "Run", "Help"]);
+    expect(names).toEqual(["File", "Edit", "View", "Run / Debug", "Help"]);
   });
 
   it("renders Run and Stop disabled when nothing can run, and no Userscript control", () => {

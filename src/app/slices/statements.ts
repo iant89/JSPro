@@ -91,6 +91,18 @@ export const statementsActions = {
     store.setState((s) => ({ ...s, statements: { ...s.statements, activeId: statementId, focus } }));
     return focus;
   },
+  /**
+   * Asks the editor to show an arbitrary source range (the Debugger's current step). It highlights like a statement
+   * but does not change the active statement.
+   */
+  requestRangeFocus: <S extends HasStatements>(
+    store: Store<S>,
+    range: Pick<StatementFocus, "fileId" | "startLine" | "startColumn" | "endLine" | "endColumn">,
+  ): void =>
+    store.setState((s) => ({
+      ...s,
+      statements: { ...s.statements, focus: { ...range, statementId: "debugger-step", nonce: ++focusNonce } },
+    })),
   /** Called by the editor once it has shown the request. */
   consumeFocus: <S extends HasStatements>(store: Store<S>, nonce: number) =>
     store.setState((s) =>
