@@ -3,6 +3,11 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent, type Mouse
 export interface ContextMenuPosition {
   x: number;
   y: number;
+  /**
+   * How the menu was opened. A touch-opened menu leaves focus where it is so the soft keyboard stays up;
+   * keyboard and pointer opens move focus into the menu.
+   */
+  via?: "touch" | "pointer" | "keyboard";
 }
 
 /** How long a finger must rest before the menu opens, and how far it may drift (CSS px). */
@@ -55,12 +60,13 @@ export function useContextMenu(): ContextMenuController {
     onContextMenu: (event) => {
       event.preventDefault();
       if (Date.now() - lastLongPressAt.current < NATIVE_DUPLICATE_WINDOW_MS) return;
-      setPosition({ x: event.clientX, y: event.clientY });
+      // detail is 0 for the Menu key / Shift+F10, which have no pointer position.
+      setPosition({ x: event.clientX, y: event.clientY, via: event.detail === 0 ? "keyboard" : "pointer" });
     },
     onPointerDown: (event) => {
       if (event.pointerType !== "touch" || !event.isPrimary) return;
       clearTimer();
-      const start = { x: event.clientX, y: event.clientY };
+      const start = { x: event.clientX, y: event.clientY, via: "touch" as const };
       origin.current = start;
       timer.current = window.setTimeout(() => {
         timer.current = null;

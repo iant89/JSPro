@@ -168,7 +168,10 @@ describe("Console tab", () => {
     const user = userEvent.setup();
     renderWithServices(<BottomDock availableHeight={800} />);
     await user.pointer({ keys: "[MouseRight]", target: screen.getByRole("log", { name: "Console output" }) });
-    expect(screen.getByRole("menu", { name: "Console" })).toBeInTheDocument();
+    const menu = screen.getByRole("menu", { name: "Console" });
+    expect(menu.contains(document.activeElement)).toBe(true);
+    fireEvent(window, new Event("resize"));
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
   it("opens the menu on a touch long-press and not on a quick tap", async () => {
@@ -191,6 +194,12 @@ describe("Console tab", () => {
       fireEvent.pointerDown(log, down);
       act(() => void vi.advanceTimersByTime(600));
       expect(screen.getByRole("menu", { name: "Console" })).toBeInTheDocument();
+      // Touch keeps focus where it was (the soft keyboard stays up) and survives a viewport resize.
+      expect(screen.getByRole("menu", { name: "Console" }).contains(document.activeElement)).toBe(false);
+      fireEvent(window, new Event("resize"));
+      expect(screen.getByRole("menu", { name: "Console" })).toBeInTheDocument();
+      fireEvent.keyDown(document.body, { key: "Escape" });
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

@@ -128,7 +128,7 @@ export function ConsoleTab() {
           aria-expanded={menu.position !== null}
           onClick={(event) => {
             const rect = event.currentTarget.getBoundingClientRect();
-            menu.open({ x: rect.left, y: rect.bottom });
+            menu.open({ x: rect.left, y: rect.bottom, via: event.detail === 0 ? "keyboard" : "pointer" });
           }}
         >
           <MoreVertical size={20} aria-hidden="true" />

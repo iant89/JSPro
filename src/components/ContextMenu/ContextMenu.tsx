@@ -56,25 +56,33 @@ export function ContextMenu({ position, entries, label, onClose }: Props) {
   }, [position, entries.length]);
 
   const isOpen = position !== null;
+  const touchOpened = position?.via === "touch";
   useEffect(() => {
     if (!isOpen) return undefined;
-    const focusFirst = () => menuRef.current?.querySelector<HTMLElement>("[role^='menuitem']:not(:disabled)")?.focus();
-    focusFirst();
+    // A touch long-press keeps focus in the editor: moving it would close the soft keyboard.
+    if (!touchOpened) menuRef.current?.querySelector<HTMLElement>("[role^='menuitem']:not(:disabled)")?.focus();
     const onPointerDown = (event: PointerEvent) => {
       if (menuRef.current !== null && !menuRef.current.contains(event.target as Node)) onClose();
     };
     const dismiss = () => onClose();
+    // Focus may still be outside the menu (touch open), so Escape is also heard on the document.
+    const onEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
     document.addEventListener("pointerdown", onPointerDown, true);
-    window.addEventListener("resize", dismiss);
+    document.addEventListener("keydown", onEscape);
+    // The soft keyboard resizing the viewport must not close a touch-opened menu.
+    if (!touchOpened) window.addEventListener("resize", dismiss);
     window.addEventListener("blur", dismiss);
     document.addEventListener("scroll", dismiss, true);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("keydown", onEscape);
       window.removeEventListener("resize", dismiss);
       window.removeEventListener("blur", dismiss);
       document.removeEventListener("scroll", dismiss, true);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, touchOpened, onClose]);
 
   if (position === null) return null;
 
