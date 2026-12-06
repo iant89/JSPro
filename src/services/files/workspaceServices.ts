@@ -6,6 +6,7 @@ import { FailoverStore } from "./FailoverStore";
 import { IndexedDBService } from "./IndexedDBService";
 import type { PersistenceStore, SessionState } from "./PersistenceStore";
 import { startDebouncedSync, type DebouncedSyncHandle } from "../persistence/debouncedSync";
+import { BreakpointManager } from "../debugger/BreakpointManager";
 import { EditorViewStateService } from "../workspace/EditorViewStateService";
 import { ChoiceGate } from "../workspace/ChoiceGate";
 import { TabService } from "../workspace/TabService";
@@ -39,6 +40,8 @@ export interface WorkspaceServices {
   tabs: TabService;
   /** Cursor and scroll per file, saved with the session and restored on reload. */
   viewStates: EditorViewStateService;
+  /** Breakpoints per file: mirrored into the store and saved to IndexedDB (P5-03). */
+  breakpoints: BreakpointManager;
   /** Opens the last/first project and marks the store ready. Failures are reported as notifications. */
   start(): Promise<void>;
   dispose(): void;
@@ -61,6 +64,7 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
   const projects = new ProjectService(db, files, { ...options.project, confirm: confirmations.confirm });
 
   const viewStates = new EditorViewStateService(db);
+  const breakpoints = new BreakpointManager(store, db);
   const choices = new ChoiceGate();
   const tabs = new TabService(store, files, choices.choose);
 
@@ -82,6 +86,7 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
       else if (event.type === "dirty") workspaceActions.setDirty(store, files.dirtyIds());
       else if (event.type === "deleted") {
         viewStates.forget(event.ids);
+        breakpoints.forget(event.ids);
         workspaceActions.closeFiles(store, event.ids);
       }
     }),
@@ -106,6 +111,7 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
   const flush = () => {
     if (files.dirtyIds().length > 0) files.saveDirty().catch(() => undefined); // reported by db.onError
     void viewStates.flush();
+    void breakpoints.flush();
   };
   const onVisibility = () => {
     if (document.visibilityState === "hidden") flush();
@@ -148,12 +154,14 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
     choices,
     tabs,
     viewStates,
+    breakpoints,
     async start() {
       try {
         await db.open(); // decides persistent vs in-memory before anything is read or written
         const session = await db.getSession().catch(() => null);
         await projects.init(session?.activeProjectId);
         memoryBaseline = db.memoryWriteCount; // seeding the starter project is not user work
+        await breakpoints.load((id) => files.get(id) !== undefined);
         await restoreTabs(session);
         session$ = startDebouncedSync({
           get: () => sessionOf(store),
@@ -176,6 +184,7 @@ export function createWorkspaceServices(store: AppStore, options: WorkspaceServi
       autosave.dispose();
       session$?.dispose();
       viewStates.dispose();
+      breakpoints.dispose();
       for (const u of unsubscribers) u();
       db.close();
     },

@@ -101,7 +101,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     "-",
     "view.openSettings",
   ],
-  Debug: ["run.run", "run.stop", "run.analyze"],
+  Debug: ["run.run", "run.stop", "run.analyze", "-", "run.toggleBreakpoint"],
   Help: ["help.about"],
 };
 

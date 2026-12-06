@@ -38,6 +38,14 @@ import type { DocumentSource, EditorDocument } from "./documents";
 import { insertQuickSymbol } from "../QuickSymbolToolbar/insertSymbol";
 import { runNavKey, type NavKeyId } from "../QuickSymbolToolbar/navKeys";
 import type { QuickSymbol } from "../QuickSymbolToolbar/symbols";
+import {
+  breakpointExtensions,
+  breakpointLines,
+  breakpointsChanged,
+  setBreakpointLines,
+  toggleBreakpointAtCursor,
+  type BreakpointSink,
+} from "./breakpointGutter";
 import { revealStatementRange, statementHighlight } from "./statementHighlight";
 import { diagnosticMarkers, marksForFile, revealDiagnosticRange, setDiagnosticMarks } from "./diagnosticMarkers";
 import { languageExtension, languageForFileName } from "./languages";
@@ -89,6 +97,7 @@ export class EditorSession {
     private readonly documents: DocumentSource,
     options: EditorOptions,
     private readonly viewStates?: ViewStateSink,
+    private readonly breakpoints?: BreakpointSink,
   ) {
     this.options = options;
     this.view = new EditorView({
@@ -115,6 +124,8 @@ export class EditorSession {
     }
     // Cached states may hold markers from an older analysis; always start from the latest.
     state = state.update({ effects: setDiagnosticMarks(marksForFile(this.diagnostics, id, state.doc)) }).state;
+    // The store is the source of truth between visits (the Debugger tab can change it too).
+    if (this.breakpoints !== undefined) state = state.update({ effects: setBreakpointLines(this.breakpoints.linesOf(id)) }).state;
     this.view.setState(state);
     this.activeId = id;
     if (cached?.scroll) this.view.dispatch({ effects: cached.scroll });
@@ -286,6 +297,10 @@ export class EditorSession {
     this.view.dispatch({ changes: { from: start, to: endOld, insert: next.slice(start, endNew) }, userEvent: "input.format" });
     return true;
   }
+  /** Toggles a breakpoint on the cursor's line and returns that 1-based line. */
+  toggleBreakpointAtCursor(): number {
+    return toggleBreakpointAtCursor(this.view);
+  }
   insertSymbol(symbol: QuickSymbol): boolean {
     return insertQuickSymbol(this.view, symbol);
   }
@@ -325,6 +340,7 @@ export class EditorSession {
         languageExtension(languageForFileName(doc.name)),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) this.documents.update(doc.id, update.state.sliceDoc());
+          if (breakpointsChanged(update) && this.activeId === doc.id) this.breakpoints?.replace(doc.id, breakpointLines(update.state));
           if ((update.selectionSet || update.docChanged) && this.activeId === doc.id) this.recordActive();
         }),
         EditorView.domEventHandlers({
@@ -366,6 +382,8 @@ export class EditorSession {
     return [
       this.optionExtensions(),
       editorTheme,
+      // Before lineNumbers() so the breakpoint column sits to its left.
+      breakpointExtensions(),
       lineNumbers(),
       highlightActiveLineGutter(),
       highlightSpecialChars(),
