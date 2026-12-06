@@ -1,8 +1,9 @@
 import ts from "typescript";
-import type { Diagnostic, DiagnosticCategory, DiagnosticSource } from "../../types/diagnostics";
+import type { Diagnostic, DiagnosticCategory, DiagnosticSource, StatementInfo } from "../../types/diagnostics";
 import type { FileId } from "../../types/ids";
 import type { VirtualFile } from "../../types/protocol";
 import { diagnosticFingerprint, normalizeText } from "./DiagnosticFingerprint";
+import { analyzeStatements } from "./statements";
 import { LIB_DIR, LibCache, ROOT_LIBS, type LibLoader, defaultLibLoader } from "./libs";
 
 /**
@@ -48,6 +49,8 @@ interface Entry {
 
 export interface AnalyzeOutput {
   diagnostics: Diagnostic[];
+  /** Empty unless statements were requested. */
+  statements: StatementInfo[];
 }
 
 export class AnalysisSession {
@@ -79,16 +82,22 @@ export class AnalysisSession {
     if (changed) this.projectVersion++;
   }
 
-  async analyze(fileIds: readonly string[]): Promise<AnalyzeOutput> {
+  async analyze(fileIds: readonly string[], includeStatements = false): Promise<AnalyzeOutput> {
     await this.libs.load();
     const service = this.ensureService();
     const wanted = new Set(fileIds);
     const diagnostics: Diagnostic[] = [];
+    const statements: StatementInfo[] = [];
     for (const [key, entry] of this.entries) {
       if (!wanted.has(entry.fileId) || !isCheckable(key)) continue;
-      diagnostics.push(...this.analyzeFile(service, key, entry));
+      const found = this.analyzeFile(service, key, entry);
+      diagnostics.push(...found);
+      if (includeStatements) {
+        const sourceFile = service.getProgram()?.getSourceFile(key);
+        if (sourceFile) statements.push(...analyzeStatements(sourceFile, entry.fileId, found));
+      }
     }
-    return { diagnostics };
+    return { diagnostics, statements };
   }
 
   private ensureService(): ts.LanguageService {

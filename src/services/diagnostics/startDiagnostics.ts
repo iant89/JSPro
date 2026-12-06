@@ -1,4 +1,4 @@
-import { diagnosticsActions, type AppStore } from "../../app/appStore";
+import { diagnosticsActions, statementsActions, type AppStore } from "../../app/appStore";
 import type { VirtualFile } from "../../types/protocol";
 import type { FileService } from "../files/FileService";
 import { CompilerClient } from "./CompilerClient";
@@ -32,7 +32,10 @@ export function startDiagnostics(
     getFiles,
     getDebounceMs: () => store.getState().settings.diagnosticsDebounceMs,
     onStart: () => diagnosticsActions.setAnalyzing(store),
-    onResult: (r) => diagnosticsActions.setResult(store, r),
+    onResult: (r) => {
+      diagnosticsActions.setResult(store, r);
+      statementsActions.setResult(store, { version: r.version, statements: r.statements });
+    },
     onError: (message) => diagnosticsActions.setError(store, message),
   });
   setCompilerClient(compiler);

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { diagnosticsActions } from "../../app/appStore";
+import { diagnosticsActions, statementsActions } from "../../app/appStore";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { useAppServices } from "../../app/StoreContext";
 import type { FileId } from "../../types/ids";
@@ -22,6 +22,7 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
   const { workspace, store } = useAppServices();
   const problems = useStoreSelector((s) => s.diagnostics.items);
   const focus = useStoreSelector((s) => s.diagnostics.focus);
+  const statementFocus = useStoreSelector((s) => s.statements.focus);
   const viewStates = workspace.viewStates;
   const hostRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<EditorSession | null>(null);
@@ -55,6 +56,13 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
     session.revealProblem(focus.fileId, focus);
     diagnosticsActions.consumeFocus(store, focus.nonce);
   }, [documents, viewStates, focus, fileId, store]);
+
+  useEffect(() => {
+    const session = sessionRef.current;
+    if (session === null || statementFocus === null || statementFocus.fileId !== fileId) return;
+    session.revealStatement(statementFocus.fileId, statementFocus);
+    statementsActions.consumeFocus(store, statementFocus.nonce);
+  }, [documents, viewStates, statementFocus, fileId, store]);
 
   useEffect(() => {
     sessionRef.current?.setOptions(options);

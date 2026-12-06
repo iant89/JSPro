@@ -42,6 +42,7 @@ const chrome = EditorView.theme(
     ".cm-problem-warning": { textDecorationColor: "var(--color-warning)" },
     ".cm-problem-information": { textDecorationColor: "var(--color-info)" },
     ".cm-problem-focus": { backgroundColor: "rgba(247, 118, 142, 0.25)", outline: "1px solid var(--color-error)" },
+    ".cm-statement-active": { backgroundColor: "rgba(122, 162, 247, 0.22)", outline: "1px solid var(--color-info)" },
     ".cm-tooltip:has(.cm-problem-tooltip)": {
       backgroundColor: "var(--color-surface-raised)",
       color: "var(--color-text)",

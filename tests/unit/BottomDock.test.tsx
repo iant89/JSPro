@@ -19,7 +19,7 @@ describe("BottomDock", () => {
     const { store } = renderWithServices(<BottomDock availableHeight={800} />);
     await user.click(screen.getByRole("tab", { name: "Statements" }));
     expect(store.getState().layout.dockTab).toBe("statements");
-    expect(screen.getByRole("tabpanel")).toHaveTextContent(/Phase 4/);
+    expect(screen.getByRole("tabpanel")).toHaveTextContent(/Open a file to see its statements/);
     screen.getByRole("tab", { name: "Statements" }).focus();
     await user.keyboard("{ArrowRight}");
     expect(store.getState().layout.dockTab).toBe("debugger");

@@ -1,10 +1,22 @@
-import type { Diagnostic } from "../../types/diagnostics";
+import type { Diagnostic, StatementInfo } from "../../types/diagnostics";
 import type { VirtualFile } from "../../types/protocol";
 
 /** The slice of CompilerClient this service needs (a fake in tests). */
 export interface DiagnosticsCompiler {
   syncFiles(files: VirtualFile[], version: number): Promise<void>;
-  analyze(version: number, fileIds: string[]): Promise<{ version: number; diagnostics: Diagnostic[]; durationMs: number }>;
+  analyze(
+    version: number,
+    fileIds: string[],
+    includeStatements?: boolean,
+  ): Promise<{ version: number; diagnostics: Diagnostic[]; statements?: StatementInfo[]; durationMs: number }>;
+}
+
+export interface DiagnosticsResult {
+  version: number;
+  diagnostics: Diagnostic[];
+  /** Statements of the analyzed files. Empty when the project has nothing to analyze. */
+  statements: StatementInfo[];
+  durationMs: number;
 }
 
 export interface DiagnosticServiceOptions {
@@ -13,7 +25,7 @@ export interface DiagnosticServiceOptions {
   getFiles(): VirtualFile[];
   getDebounceMs(): number;
   onStart(): void;
-  onResult(result: { version: number; diagnostics: Diagnostic[]; durationMs: number }): void;
+  onResult(result: DiagnosticsResult): void;
   onError(message: string): void;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
@@ -58,15 +70,15 @@ export class DiagnosticService {
     const files = this.o.getFiles().filter((f) => CHECKABLE.test(f.path));
     if (files.length === 0) {
       // Nothing to check: do not start the worker just to say so.
-      this.o.onResult({ version, diagnostics: [], durationMs: 0 });
+      this.o.onResult({ version, diagnostics: [], statements: [], durationMs: 0 });
       return;
     }
     this.o.onStart();
     try {
       await this.o.compiler.syncFiles(files, version);
-      const res = await this.o.compiler.analyze(version, files.map((f) => f.fileId));
+      const res = await this.o.compiler.analyze(version, files.map((f) => f.fileId), true);
       if (this.disposed || version !== this.latest || res.version !== version) return; // stale
-      this.o.onResult({ version, diagnostics: res.diagnostics, durationMs: res.durationMs });
+      this.o.onResult({ version, diagnostics: res.diagnostics, statements: res.statements ?? [], durationMs: res.durationMs });
     } catch (err) {
       if (this.disposed || version !== this.latest) return;
       this.o.onError(err instanceof Error ? err.message : String(err));
