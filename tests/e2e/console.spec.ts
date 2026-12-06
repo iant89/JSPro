@@ -41,9 +41,13 @@ test.describe("P4-05 Console", () => {
     await run(page);
     await expect(log(page).getByText("RangeError: kaboom")).toBeVisible({ timeout: 60_000 });
     await expect(page.getByRole("img", { name: "Console: 1 error" })).toBeVisible();
-    const clear = page.getByRole("button", { name: "Clear" });
-    const box = await clear.boundingBox();
+    const more = page.getByRole("button", { name: "Console actions" });
+    const box = await more.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+    expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    await more.click();
+    const clear = page.getByRole("menuitem", { name: "Clear Console" });
+    expect((await clear.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await clear.click();
     await expect(log(page).getByText("RangeError: kaboom")).toHaveCount(0);
   });
@@ -58,7 +62,8 @@ test.describe("P4-05 Console", () => {
     await expect(log(page)).toContainText("second", { timeout: 30_000 });
     await expect(log(page)).not.toContainText("first");
 
-    await page.getByRole("button", { name: "Keep between runs" }).click();
+    await page.getByRole("button", { name: "Console actions" }).click();
+    await page.getByRole("menuitemcheckbox", { name: "Keep Console Between Runs" }).click();
     await replaceMainTs(page, key, 'console.log("third");');
     await run(page);
     await expect(log(page)).toContainText("third", { timeout: 30_000 });

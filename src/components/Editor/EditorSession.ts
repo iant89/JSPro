@@ -209,6 +209,21 @@ export class EditorSession {
   selectAll(): void {
     selectAll(this.view);
   }
+  /** Selected text (ranges joined by line breaks), or "" when nothing is selected. */
+  selectedText(): string {
+    const { state } = this.view;
+    return state.selection.ranges
+      .filter((r) => !r.empty)
+      .map((r) => state.sliceDoc(r.from, r.to))
+      .join(state.lineBreak);
+  }
+  hasSelection(): boolean {
+    return this.view.state.selection.ranges.some((r) => !r.empty);
+  }
+  /** Replaces every selection range with `text` (inserts at the cursor when empty). */
+  replaceSelection(text: string, userEvent: "input.paste" | "delete.cut"): void {
+    this.view.dispatch(this.view.state.replaceSelection(text), { userEvent, scrollIntoView: true });
+  }
   openSearch(): void {
     openSearchPanel(this.view);
   }

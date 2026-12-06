@@ -7,6 +7,8 @@ import type { DocumentSource } from "./documents";
 import { EditorSession, type EditorOptions } from "./EditorSession";
 import { setEditorSession } from "./editorSessionRegistry";
 import styles from "./Editor.module.css";
+import { EditorContextMenu } from "./EditorContextMenu";
+import { useContextMenu } from "../ContextMenu/useContextMenu";
 
 interface Props {
   documents: DocumentSource;
@@ -24,6 +26,7 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
   const focus = useStoreSelector((s) => s.diagnostics.focus);
   const statementFocus = useStoreSelector((s) => s.statements.focus);
   const viewStates = workspace.viewStates;
+  const menu = useContextMenu();
   const hostRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<EditorSession | null>(null);
   const optionsRef = useRef(options);
@@ -76,5 +79,10 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
     }
   }, [documents, fileId, openFileIds]);
 
-  return <div ref={hostRef} className={styles.host} data-testid="code-editor" />;
+  return (
+    <>
+      <div ref={hostRef} className={styles.host} data-testid="code-editor" {...menu.triggerProps} />
+      <EditorContextMenu position={menu.position} onClose={menu.close} />
+    </>
+  );
 }
