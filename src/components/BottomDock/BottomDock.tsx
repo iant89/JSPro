@@ -93,7 +93,7 @@ export function BottomDock({ badges = {}, availableHeight }: BottomDockProps) {
         />
       )}
       <div className={styles.bar}>
-        <div role="tablist" aria-label="Bottom dock tabs" className={styles.tabs} data-scroll-container>
+        <div role="tablist" aria-label="Bottom dock tabs" className={styles.tabs}>
           {DOCK_TABS.map((tab) => {
             const selected = tab.id === activeTab;
             const badge = badges[tab.id];
