@@ -3,7 +3,7 @@ import { act, screen } from "@testing-library/react";
 import { EditorView } from "@codemirror/view";
 import { searchPanelOpen } from "@codemirror/search";
 import { describe, expect, it, vi } from "vitest";
-import { buildMenuModel } from "../../src/components/TopBar/menuModel";
+import { buildMenuModel, flattenMenuItems } from "../../src/components/TopBar/menuModel";
 import { createInMemoryDocuments } from "../../src/components/Editor/documents";
 import { EditorWorkspace } from "../../src/components/Editor/EditorWorkspace";
 import { asFileId } from "../../src/types/ids";
@@ -43,16 +43,16 @@ describe("edit commands", () => {
   it("registers Undo, Redo, Find, Replace and Select All in the Edit menu, with Format Document last", async () => {
     const { commands } = createServices();
     const edit = buildMenuModel(commands).find((m) => m.category === "Edit")!;
-    const titles = edit.items.map((i) => i.title);
+    const titles = flattenMenuItems(edit.entries).map((i) => i.title);
     expect(titles).toEqual([
       "Undo",
       "Redo",
       "Find",
       "Find and Replace",
+      "Close Find",
       "Select All",
       "Fold at Cursor",
       "Unfold at Cursor",
-      "Close Find",
       "Format Document",
     ]);
   });

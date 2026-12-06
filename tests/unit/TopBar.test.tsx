@@ -17,7 +17,7 @@ describe("TopBar (desktop)", () => {
     const names = within(bar)
       .getAllByRole("menuitem")
       .map((el) => el.textContent);
-    expect(names).toEqual(["File", "Edit", "View", "Debug", "Help"]);
+    expect(names).toEqual(["File", "Edit", "View", "Run", "Help"]);
   });
 
   it("renders Run and Stop disabled when nothing can run, and no Userscript control", () => {
@@ -95,6 +95,64 @@ describe("TopBar (desktop)", () => {
   });
 });
 
+describe("TopBar (desktop submenus)", () => {
+  it("opens a submenu on click and dispatches its command", async () => {
+    const user = userEvent.setup();
+    const { store } = renderWithServices(<TopBar mobile={false} />);
+    await user.click(screen.getByRole("menuitem", { name: "View" }));
+    const trigger = screen.getByRole("menuitem", { name: "Bottom Panel" });
+    expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const sub = screen.getByRole("menu", { name: "Bottom Panel" });
+    await user.click(within(sub).getByRole("menuitem", { name: "Show Problems" }));
+    expect(store.getState().layout.dockTab).toBe("problems");
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("opens a submenu on mouse hover and closes it when another item is hovered", async () => {
+    const user = userEvent.setup();
+    renderWithServices(<TopBar mobile={false} />);
+    await user.click(screen.getByRole("menuitem", { name: "View" }));
+    await user.hover(screen.getByRole("menuitem", { name: "Bottom Panel" }));
+    expect(screen.getByRole("menu", { name: "Bottom Panel" })).toBeInTheDocument();
+    await user.hover(screen.getByRole("menuitem", { name: /Toggle Explorer/ }));
+    expect(screen.queryByRole("menu", { name: "Bottom Panel" })).toBeNull();
+  });
+
+  it("ArrowRight opens a submenu, ArrowLeft and Escape return to the trigger", async () => {
+    const user = userEvent.setup();
+    renderWithServices(<TopBar mobile={false} />);
+    await user.click(screen.getByRole("menuitem", { name: "View" }));
+    const trigger = screen.getByRole("menuitem", { name: "Console" });
+    trigger.focus();
+    await user.keyboard("{ArrowRight}");
+    await vi.waitFor(() => expect(screen.getByRole("menu", { name: "Console" })).toBeInTheDocument());
+    await vi.waitFor(() => expect(screen.getByRole("menuitem", { name: "Keep Console Between Runs" })).toHaveFocus());
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.queryByRole("menu", { name: "Console" })).toBeNull();
+    expect(trigger).toHaveFocus();
+    await user.keyboard("{ArrowRight}");
+    await vi.waitFor(() => expect(screen.getByRole("menuitem", { name: "Keep Console Between Runs" })).toHaveFocus());
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu", { name: "Console" })).toBeNull();
+    expect(screen.getByRole("menu", { name: "View" })).toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it("keyboard focus skips disabled items and moves into enabled submenu items", async () => {
+    const user = userEvent.setup();
+    renderWithServices(<TopBar mobile={false} />);
+    await user.click(screen.getByRole("menuitem", { name: "View" }));
+    screen.getByRole("menuitem", { name: "Bottom Panel" }).focus();
+    await user.keyboard("{ArrowRight}");
+    await vi.waitFor(() => expect(screen.getByRole("menuitem", { name: "Show Console" })).toHaveFocus());
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menuitem", { name: "Show Problems" })).toHaveFocus();
+  });
+});
+
 describe("TopBar (mobile)", () => {
   it("has no desktop menu bar; More opens the menu drawer grouped by category", async () => {
     const user = userEvent.setup();
@@ -133,5 +191,22 @@ describe("TopBar (mobile)", () => {
     expect(screen.getByRole("dialog", { name: "Menu" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
     expect(store.getState().ui.mobileMenuOpen).toBe(false);
+  });
+});
+
+describe("MobileMenuDrawer submenus", () => {
+  it("expands a submenu on tap with 44px targets and runs its command", async () => {
+    const user = userEvent.setup();
+    const { store } = renderWithServices(<MobileMenuDrawer />, {
+      ui: { settingsOpen: false, mobileMenuOpen: true, aboutOpen: false, mobileLayout: true },
+    });
+    const trigger = screen.getByRole("button", { name: "Bottom Panel" });
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("button", { name: "Show Problems" })).toBeNull();
+    await user.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await user.click(screen.getByRole("button", { name: "Show Problems" }));
+    expect(store.getState().ui.mobileMenuOpen).toBe(false);
+    expect(store.getState().layout.dockTab).toBe("problems");
   });
 });

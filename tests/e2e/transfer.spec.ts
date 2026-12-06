@@ -5,11 +5,16 @@ import { readFile } from "node:fs/promises";
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
 async function runFileCommand(page: Page, projectName: string, title: string): Promise<void> {
+  // Export File / Export Project (ZIP) live in the File > Export submenu.
+  const inExportSubmenu = title.startsWith("Export");
   if (isMobile(projectName)) {
     await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: new RegExp(title) }).click();
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    if (inExportSubmenu) await drawer.getByRole("button", { name: "Export", exact: true }).click();
+    await drawer.getByRole("button", { name: new RegExp(title) }).click();
   } else {
     await page.getByRole("menuitem", { name: "File" }).click();
+    if (inExportSubmenu) await page.getByRole("menuitem", { name: "Export", exact: true }).click();
     await page.getByRole("menuitem", { name: new RegExp(title) }).click();
   }
 }

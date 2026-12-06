@@ -141,4 +141,25 @@ test.describe("layout shell", () => {
     await page.keyboard.press("Control+b");
     await expect(page.getByRole("complementary", { name: "Explorer sidebar" })).toHaveCount(0);
   });
+
+  test("submenus: hover on desktop, tap with 44px targets on mobile", async ({ page }, testInfo) => {
+    if (isMobile(testInfo.project.name)) {
+      await page.getByRole("button", { name: "More" }).click();
+      const trigger = page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Bottom Panel" });
+      await expect(trigger).toHaveAttribute("aria-expanded", "false");
+      await trigger.click();
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      const item = page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: "Show Problems" });
+      const box = (await item.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect((await trigger.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      await item.click();
+      await expect(page.getByRole("dialog", { name: "Menu" })).toHaveCount(0);
+    } else {
+      await page.getByRole("menuitem", { name: "View" }).click();
+      await page.getByRole("menuitem", { name: "Bottom Panel" }).hover();
+      await page.getByRole("menuitem", { name: "Show Problems" }).click();
+      await expect(page.getByRole("menu")).toHaveCount(0);
+    }
+  });
 });
