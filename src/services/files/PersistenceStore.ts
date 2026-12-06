@@ -47,6 +47,8 @@ export interface PersistenceStore {
 
   addTimelineEvents(events: readonly DiagnosticTimelineEvent[]): Promise<void>;
   listTimeline(projectId: ProjectId, query?: { since?: number; limit?: number }): Promise<DiagnosticTimelineEvent[]>;
+  /** Removes events by id (the Timeline service prunes the oldest beyond its cap). */
+  deleteTimelineEvents(ids: readonly string[]): Promise<void>;
   clearTimeline(projectId: ProjectId): Promise<void>;
 
   /** Validated settings, or null if none were saved yet. */

@@ -101,6 +101,8 @@ describe("IndexedDBService schema and CRUD", () => {
     expect((await svc.listTimeline(P1)).map((e) => e.id)).toEqual(["a", "b", "c"]);
     expect((await svc.listTimeline(P1, { since: 20 })).map((e) => e.id)).toEqual(["b", "c"]);
     expect((await svc.listTimeline(P1, { limit: 2 })).map((e) => e.id)).toEqual(["b", "c"]);
+    await svc.deleteTimelineEvents(["a"]);
+    expect((await svc.listTimeline(P1)).map((e) => e.id)).toEqual(["b", "c"]);
     await svc.clearTimeline(P1);
     expect(await svc.listTimeline(P1)).toEqual([]);
     expect(await svc.listTimeline(P2)).toHaveLength(1);

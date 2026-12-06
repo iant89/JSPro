@@ -18,6 +18,8 @@ export interface Diagnostic {
   endLine?: number;
   endColumn?: number;
   fingerprint: string;
+  /** Fingerprint without the 20-line bucket: equal for the "same" problem that only moved (P5-05). */
+  looseFingerprint?: string;
 }
 
 export type StatementClassification =

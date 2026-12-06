@@ -108,6 +108,7 @@ export class FailoverStore implements PersistenceStore {
     projectId: ProjectId,
     query?: { since?: number; limit?: number },
   ): Promise<DiagnosticTimelineEvent[]> => (await this.use()).listTimeline(projectId, query);
+  deleteTimelineEvents = async (ids: readonly string[]): Promise<void> => (await this.use()).deleteTimelineEvents(ids);
   clearTimeline = async (projectId: ProjectId): Promise<void> => (await this.use()).clearTimeline(projectId);
   getAppSettings = async (): Promise<AppSettings | null> => (await this.use()).getAppSettings();
   putAppSettings = async (s: AppSettings): Promise<void> => (await this.use()).putAppSettings(s);

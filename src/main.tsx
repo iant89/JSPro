@@ -13,6 +13,7 @@ import { startConsoleBridge } from "./services/execution/consoleBridge";
 import { ExecutionService } from "./services/execution/ExecutionService";
 import { startPreview } from "./services/preview/startPreview";
 import { startDiagnostics } from "./services/diagnostics/startDiagnostics";
+import { DiagnosticTimelineService } from "./services/timeline/DiagnosticTimelineService";
 import { snapshotProjectFiles } from "./services/files/projectSnapshot";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
 import { startLayoutPersistence } from "./services/layout/LayoutPersistence";
@@ -50,6 +51,7 @@ async function start() {
   startConsoleBridge(store, execution);
   const { service: preview } = startPreview(store, workspace.files, compiler);
   const { service: diagnostics } = startDiagnostics(store, workspace.files, compiler);
+  new DiagnosticTimelineService({ store, db }).start();
   const commands = new CommandRegistry({ store, workspace, execution, preview, diagnostics });
   registerCoreCommands(commands);
   void workspace.start();
