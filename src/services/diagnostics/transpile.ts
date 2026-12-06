@@ -1,7 +1,8 @@
 import ts from "typescript";
 import type { Diagnostic } from "../../types/diagnostics";
 import type { FileId } from "../../types/ids";
-import type { ImportRange, TranspiledModule, VirtualFile } from "../../types/protocol";
+import type { ImportRange, InstrumentSite, TranspiledModule, VirtualFile } from "../../types/protocol";
+import { createInstrumentContext, instrumentTransformer } from "./instrument";
 import { isRelativeSpecifier, isRunnable, resolveRelative } from "../../utils/virtualPath";
 
 // Kept for existing importers; the helpers live in a typescript-free module.
@@ -73,13 +74,22 @@ function toDiagnostic(file: VirtualFile, d: ts.Diagnostic): Diagnostic {
 export interface TranspileOutput {
   modules: TranspiledModule[];
   diagnostics: Diagnostic[];
+  /** Only when `options.instrument` is set. */
+  sites?: InstrumentSite[];
+}
+
+export interface TranspileOptions {
+  /** Insert debugger step/enter/exit hooks (see instrument.ts). Off: output is unchanged. */
+  instrument?: boolean;
+  maxLocals?: number;
 }
 
 /**
  * Transpiles every module reachable from `entryPath` through relative imports.
  * Unresolvable specifiers are left in `relativeImports` for the Execution worker to report.
  */
-export function transpileProject(files: VirtualFile[], entryPath: string): TranspileOutput {
+export function transpileProject(files: VirtualFile[], entryPath: string, options: TranspileOptions = {}): TranspileOutput {
+  const instrumentCtx = options.instrument ? createInstrumentContext(options.maxLocals) : undefined;
   const byPath = new Map(files.map((f) => [f.path, f]));
   const known = new Set(byPath.keys());
   const entry = byPath.get(entryPath);
@@ -102,6 +112,7 @@ export function transpileProject(files: VirtualFile[], entryPath: string): Trans
       fileName: file.path,
       compilerOptions: COMPILER_OPTIONS,
       reportDiagnostics: true,
+      ...(instrumentCtx ? { transformers: { before: [instrumentTransformer(file.path, instrumentCtx)] } } : {}),
     });
     for (const d of result.diagnostics ?? []) diagnostics.push(toDiagnostic(file, d));
 
@@ -121,5 +132,5 @@ export function transpileProject(files: VirtualFile[], entryPath: string): Trans
       ...(result.sourceMapText ? { sourceMap: result.sourceMapText } : {}),
     });
   }
-  return { modules, diagnostics };
+  return { modules, diagnostics, ...(instrumentCtx ? { sites: instrumentCtx.sites } : {}) };
 }

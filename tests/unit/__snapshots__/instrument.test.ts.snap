@@ -1,0 +1,360 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`snapshot of emitted code > statements, functions, returns, catch, async and generators 1`] = `
+""use strict";
+function add(a, b = 2) {
+    const __jspro_a = __jspro.enter(0, () => [a, b]);
+    try {
+        __jspro.step(1, __jspro_a, () => [a, b, __jspro.T(() => s), add, __jspro.T(() => dbl), load, gen]);
+        const s = a + b;
+        __jspro.step(2, __jspro_a, () => [a, b, s, add, __jspro.T(() => dbl), load, gen]);
+        if (s > 3) {
+            __jspro.step(3, __jspro_a, () => [a, b, s, add, __jspro.T(() => dbl), load, gen]);
+            return __jspro.ret(__jspro_a, s);
+        }
+        __jspro.step(4, __jspro_a, () => [a, b, s, add, __jspro.T(() => dbl), load, gen]);
+        try {
+            __jspro.step(5, __jspro_a, () => [a, b, s, add, __jspro.T(() => dbl), load, gen]);
+            risky();
+        }
+        catch (__jspro_e) {
+            __jspro.rethrow(__jspro_e, __jspro_a);
+            __jspro.step(6, __jspro_a, () => [a, b, s, add, __jspro.T(() => dbl), load, gen]);
+            return __jspro.ret(__jspro_a, -1);
+        }
+        __jspro.step(7, __jspro_a, () => [a, b, s, add, __jspro.T(() => dbl), load, gen]);
+        return __jspro.ret(__jspro_a, s);
+    }
+    finally {
+        __jspro.exit(__jspro_a);
+    }
+}
+__jspro.step(8, null, () => [add, __jspro.T(() => dbl), load, gen]);
+const dbl = (n) => {
+    const __jspro_a = __jspro.enter(9, () => [n]);
+    try {
+        __jspro.step(10, __jspro_a, () => [n, add, __jspro.T(() => dbl), load, gen]);
+        return __jspro.ret(__jspro_a, n * 2);
+    }
+    finally {
+        __jspro.exit(__jspro_a);
+    }
+};
+async function load() {
+    const __jspro_a = __jspro.enter(11);
+    try {
+        __jspro.step(12, __jspro_a, () => [__jspro.T(() => r), add, __jspro.T(() => dbl), load, gen]);
+        const r = __jspro.resume(__jspro_a, await __jspro.suspend(__jspro_a, fetchIt()));
+        __jspro.step(13, __jspro_a, () => [r, add, __jspro.T(() => dbl), load, gen]);
+        return __jspro.ret(__jspro_a, r);
+    }
+    finally {
+        __jspro.exit(__jspro_a);
+    }
+}
+function* gen() {
+    const __jspro_a = __jspro.enter(14);
+    try {
+        __jspro.step(15, __jspro_a, () => [add, __jspro.T(() => dbl), load, gen]);
+        __jspro.resume(__jspro_a, yield __jspro.suspend(__jspro_a, 1));
+    }
+    finally {
+        __jspro.exit(__jspro_a);
+    }
+}
+__jspro.step(16, null, () => [add, dbl, load, gen]);
+for (let i = 0; i < 2; i++) {
+    __jspro.step(17, null, () => [i, add, dbl, load, gen]);
+    add(i);
+}
+"
+`;
+
+exports[`snapshot of emitted code > statements, functions, returns, catch, async and generators 2`] = `
+[
+  {
+    "column": 1,
+    "endColumn": 2,
+    "endLine": 6,
+    "functionName": "add",
+    "id": 0,
+    "kind": "function",
+    "line": 1,
+    "names": [
+      "a",
+      "b",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 3,
+    "endColumn": 19,
+    "endLine": 2,
+    "id": 1,
+    "kind": "statement",
+    "line": 2,
+    "names": [
+      "a",
+      "b",
+      "s",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 3,
+    "endColumn": 23,
+    "endLine": 3,
+    "id": 2,
+    "kind": "statement",
+    "line": 3,
+    "names": [
+      "a",
+      "b",
+      "s",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 14,
+    "endColumn": 23,
+    "endLine": 3,
+    "id": 3,
+    "kind": "statement",
+    "line": 3,
+    "names": [
+      "a",
+      "b",
+      "s",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 3,
+    "endColumn": 40,
+    "endLine": 4,
+    "id": 4,
+    "kind": "statement",
+    "line": 4,
+    "names": [
+      "a",
+      "b",
+      "s",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 9,
+    "endColumn": 17,
+    "endLine": 4,
+    "id": 5,
+    "kind": "statement",
+    "line": 4,
+    "names": [
+      "a",
+      "b",
+      "s",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 28,
+    "endColumn": 38,
+    "endLine": 4,
+    "id": 6,
+    "kind": "statement",
+    "line": 4,
+    "names": [
+      "a",
+      "b",
+      "s",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 3,
+    "endColumn": 12,
+    "endLine": 5,
+    "id": 7,
+    "kind": "statement",
+    "line": 5,
+    "names": [
+      "a",
+      "b",
+      "s",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 1,
+    "endColumn": 34,
+    "endLine": 7,
+    "id": 8,
+    "kind": "statement",
+    "line": 7,
+    "names": [
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 13,
+    "endColumn": 33,
+    "endLine": 7,
+    "functionName": "dbl",
+    "id": 9,
+    "kind": "function",
+    "line": 7,
+    "names": [
+      "n",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 28,
+    "endColumn": 33,
+    "endLine": 7,
+    "id": 10,
+    "kind": "statement",
+    "line": 7,
+    "names": [
+      "n",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 1,
+    "endColumn": 63,
+    "endLine": 8,
+    "functionName": "load",
+    "id": 11,
+    "kind": "function",
+    "line": 8,
+    "names": [],
+    "path": "main.ts",
+  },
+  {
+    "column": 25,
+    "endColumn": 51,
+    "endLine": 8,
+    "id": 12,
+    "kind": "statement",
+    "line": 8,
+    "names": [
+      "r",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 52,
+    "endColumn": 61,
+    "endLine": 8,
+    "id": 13,
+    "kind": "statement",
+    "line": 8,
+    "names": [
+      "r",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 1,
+    "endColumn": 29,
+    "endLine": 9,
+    "functionName": "gen",
+    "id": 14,
+    "kind": "function",
+    "line": 9,
+    "names": [],
+    "path": "main.ts",
+  },
+  {
+    "column": 19,
+    "endColumn": 27,
+    "endLine": 9,
+    "id": 15,
+    "kind": "statement",
+    "line": 9,
+    "names": [
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 1,
+    "endColumn": 36,
+    "endLine": 10,
+    "id": 16,
+    "kind": "statement",
+    "line": 10,
+    "names": [
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+  {
+    "column": 29,
+    "endColumn": 36,
+    "endLine": 10,
+    "id": 17,
+    "kind": "statement",
+    "line": 10,
+    "names": [
+      "i",
+      "add",
+      "dbl",
+      "load",
+      "gen",
+    ],
+    "path": "main.ts",
+  },
+]
+`;

@@ -76,8 +76,9 @@ describe("worker handler", () => {
     const base = { id: asRequestId("1") };
     const bad = handleRequest({ ...base, type: "transpile", files: [], entryPath: "x.ts", instrument: false });
     expect(bad).toMatchObject({ type: "compilerError", id: "1" });
-    const inst = handleRequest({ ...base, type: "transpile", files: [f("x.ts", "")], entryPath: "x.ts", instrument: true });
-    expect(inst.type).toBe("compilerError");
+    // Instrumentation is available since P5-01; the full behavior is covered in instrument.test.ts.
+    const inst = handleRequest({ ...base, type: "transpile", files: [f("x.ts", "let a = 1;")], entryPath: "x.ts", instrument: true });
+    expect(inst.type).toBe("transpileResult");
     expect(handleRequest({ ...base, type: "format" } as CompilerRequest).type).toBe("compilerError");
   });
 });
