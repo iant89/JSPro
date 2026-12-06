@@ -12,7 +12,7 @@ export const MAX_TIMELINE_EVENTS = 2000;
 
 export interface TimelineServiceOptions {
   store: AppStore;
-  db: Pick<PersistenceStore, "addTimelineEvents" | "listTimeline" | "deleteTimelineEvents">;
+  db: Pick<PersistenceStore, "addTimelineEvents" | "listTimeline" | "deleteTimelineEvents" | "clearTimeline">;
   now?: () => number;
   newId?: () => string;
   maxEvents?: number;
@@ -107,6 +107,31 @@ export class DiagnosticTimelineService {
   /** Forgets in-memory state for a project after its timeline was cleared elsewhere. */
   reset(projectId: ProjectId): void {
     this.projects.delete(projectId);
+  }
+
+  /**
+   * Deletes the stored timeline of a project and empties what the tab shows. Does not ask: the
+   * `timeline.clear` command asks first. Resolves false (and sets the timeline error) if storage fails.
+   */
+  async clear(projectId: ProjectId): Promise<boolean> {
+    let ok = false;
+    this.enqueue(async () => {
+      try {
+        await this.o.db.clearTimeline(projectId);
+      } catch (err) {
+        timelineActions.setError(this.o.store, `Could not clear the timeline: ${err instanceof Error ? err.message : String(err)}`);
+        return;
+      }
+      this.reset(projectId);
+      if (this.pending?.projectId === projectId) this.pending = null;
+      if (this.o.store.getState().workspace.activeProjectId === projectId) {
+        timelineActions.clear(this.o.store);
+        timelineActions.setError(this.o.store, null);
+      }
+      ok = true;
+    });
+    await this.chain;
+    return ok;
   }
 
   private onState(): void {

@@ -2,7 +2,8 @@
 export type ConfirmRequest =
   | { kind: "delete-file"; name: string; path: string }
   | { kind: "delete-folder"; name: string; path: string; descendantCount: number }
-  | { kind: "delete-project"; name: string; fileCount: number };
+  | { kind: "delete-project"; name: string; fileCount: number }
+  | { kind: "clear-timeline"; eventCount: number };
 
 /** Resolves true to proceed. Anything else (false, a rejection) cancels the operation. */
 export type ConfirmHandler = (request: ConfirmRequest) => Promise<boolean>;

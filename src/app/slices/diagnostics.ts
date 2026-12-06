@@ -120,6 +120,28 @@ export const diagnosticsActions = {
     store.setState((s) => ({ ...s, diagnostics: { ...s.diagnostics, focus } }));
     return focus;
   },
+  /**
+   * Asks the editor to reveal a recorded location that no live diagnostic matches (Timeline tab).
+   * The editor treats it like a problem focus; `diagnosticId` is empty.
+   */
+  requestFocusAt: <S extends HasDiagnostics>(
+    store: Store<S>,
+    at: { fileId: FileId; startLine: number; startColumn: number | null; endLine: number | null; endColumn: number | null },
+  ): ProblemFocus => {
+    const focus: ProblemFocus = {
+      diagnosticId: "",
+      fileId: at.fileId,
+      startOffset: null,
+      endOffset: null,
+      startLine: at.startLine,
+      startColumn: at.startColumn,
+      endLine: at.endLine,
+      endColumn: at.endColumn,
+      nonce: ++focusNonce,
+    };
+    store.setState((s) => ({ ...s, diagnostics: { ...s.diagnostics, focus } }));
+    return focus;
+  },
   /** Called by the editor once it has shown the request. */
   consumeFocus: <S extends HasDiagnostics>(store: Store<S>, nonce: number) =>
     store.setState((s) =>
