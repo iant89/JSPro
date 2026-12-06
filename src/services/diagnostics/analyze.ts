@@ -2,7 +2,7 @@ import ts from "typescript";
 import type { Diagnostic, DiagnosticCategory, DiagnosticSource, StatementInfo } from "../../types/diagnostics";
 import type { FileId } from "../../types/ids";
 import type { VirtualFile } from "../../types/protocol";
-import { diagnosticFingerprint, normalizeText } from "./DiagnosticFingerprint";
+import { diagnosticFingerprint, looseDiagnosticFingerprint, normalizeText } from "./DiagnosticFingerprint";
 import { analyzeStatements } from "./statements";
 import { LIB_DIR, LibCache, ROOT_LIBS, type LibLoader, defaultLibLoader } from "./libs";
 
@@ -149,14 +149,15 @@ export class AnalysisSession {
       end: number,
     ) => {
       const range = rangeOf(sourceFile, start, end);
-      const fingerprint = diagnosticFingerprint({
+      const fingerprintInput = {
         category,
         ...(code !== undefined ? { code } : {}),
         fileId: entry.fileId,
         message,
         enclosingText: enclosingText(sourceFile, start),
         startLine: range.startLine,
-      });
+      };
+      const fingerprint = diagnosticFingerprint(fingerprintInput);
       // Identical diagnostics (same fingerprint) get distinct ids by occurrence.
       const n = (seen.get(fingerprint) ?? 0) + 1;
       seen.set(fingerprint, n);
@@ -169,6 +170,7 @@ export class AnalysisSession {
         source,
         ...range,
         fingerprint,
+        looseFingerprint: looseDiagnosticFingerprint(fingerprintInput),
       });
     };
 

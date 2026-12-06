@@ -62,6 +62,16 @@ describe("SettingsDrawer", () => {
     expect(store.getState().settings.blockPinchZoom).toBe(true);
   });
 
+  it("the timeline recording switch updates the store", async () => {
+    const user = userEvent.setup();
+    const { store } = renderWithServices(<SettingsDrawer />);
+    act(() => uiActions.setSettingsOpen(store, true));
+    const toggle = screen.getByRole("switch", { name: "Automatic timeline recording" });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    await user.click(toggle);
+    expect(store.getState().settings.timelineAutoRecord).toBe(false);
+  });
+
   it("commits valid font sizes only and warns about the mobile clamp", async () => {
     const user = userEvent.setup();
     const { store } = renderWithServices(<SettingsDrawer />, {

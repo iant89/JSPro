@@ -47,13 +47,25 @@ function cyrb53(text: string): string {
 }
 
 export function diagnosticFingerprint(input: FingerprintInput): string {
+  return hashParts(input, String(lineBucket(input.startLine)));
+}
+
+/**
+ * Same inputs as `diagnosticFingerprint` but without the line bucket, so a problem that only moved
+ * to another bucket keeps its value. The Timeline service uses it to report `location-changed`.
+ */
+export function looseDiagnosticFingerprint(input: FingerprintInput): string {
+  return hashParts(input, null);
+}
+
+function hashParts(input: FingerprintInput, bucket: string | null): string {
   const parts = [
     input.category,
     input.code ?? "",
     input.fileId,
     normalizeText(input.message, 500),
     normalizeText(input.enclosingText),
-    String(lineBucket(input.startLine)),
   ];
+  if (bucket !== null) parts.push(bucket);
   return cyrb53(parts.join("\u0000"));
 }

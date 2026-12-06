@@ -19,10 +19,12 @@ export interface TimelineSlice {
   /** Last load or write failure, shown to the user. Null when none. */
   error: string | null;
   filter: TimelineFilter;
+  /** True when the oldest events were dropped to stay within the per-project cap (2,000). */
+  truncated: boolean;
 }
 
 export function createTimelineSlice(): TimelineSlice {
-  return { events: [], loading: false, error: null, filter: { eventType: null, fileId: null } };
+  return { events: [], loading: false, error: null, filter: { eventType: null, fileId: null }, truncated: false };
 }
 
 type HasTimeline = { timeline: TimelineSlice };
@@ -37,6 +39,8 @@ export const timelineActions = {
     store.setState((s) => (s.timeline.error === error ? s : { ...s, timeline: { ...s.timeline, error, loading: false } })),
   setFilter: <S extends HasTimeline>(store: Store<S>, patch: Partial<TimelineFilter>) =>
     store.setState((s) => ({ ...s, timeline: { ...s.timeline, filter: { ...s.timeline.filter, ...patch } } })),
+  setTruncated: <S extends HasTimeline>(store: Store<S>, truncated: boolean) =>
+    store.setState((s) => (s.timeline.truncated === truncated ? s : { ...s, timeline: { ...s.timeline, truncated } })),
   /** Empties the list in the store. Persistence is cleared separately, behind the confirmation gate. */
   clear: <S extends HasTimeline>(store: Store<S>) =>
     store.setState((s) => ({ ...s, timeline: { ...s.timeline, events: [], error: null } })),

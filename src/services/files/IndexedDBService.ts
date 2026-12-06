@@ -436,6 +436,13 @@ export class IndexedDBService implements PersistenceStore {
     });
   }
 
+  deleteTimelineEvents(ids: readonly string[]): Promise<void> {
+    return this.run("deleteTimelineEvents", [STORE.timeline], "readwrite", (s) => {
+      for (const id of ids) s[STORE.timeline]!.delete(id);
+      return () => undefined;
+    });
+  }
+
   clearTimeline(projectId: ProjectId): Promise<void> {
     return this.run("clearTimeline", [STORE.timeline], "readwrite", (s) => {
       deleteTimelineRange(s[STORE.timeline]!, projectId);

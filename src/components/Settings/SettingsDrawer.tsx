@@ -66,6 +66,10 @@ function SettingsDrawerContent() {
           <EntryFileControl />
         </section>
 
+        <section className={styles.group} aria-label="Diagnostics">
+          <TimelineRecordingControl />
+        </section>
+
         <section className={styles.group} aria-label="Reset">
           <button
             type="button"
@@ -241,6 +245,36 @@ const QUICK_SYMBOL_OPTIONS: ReadonlyArray<{ value: QuickSymbolVisibility; label:
   { value: "always", label: "Always On" },
   { value: "never", label: "Always Off" },
 ];
+
+function TimelineRecordingControl() {
+  const { store } = useAppServices();
+  const on = useStoreSelector((s) => s.settings.timelineAutoRecord);
+  const labelId = useId();
+  const hintId = useId();
+  return (
+    <div className={styles.row}>
+      <div className={styles.text}>
+        <span id={labelId} className={styles.label}>
+          Automatic timeline recording
+        </span>
+        <span id={hintId} className={styles.hint}>
+          Records when problems appear, change, move or are fixed. Keeps the latest 2,000 events per project.
+        </span>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-labelledby={labelId}
+        aria-describedby={hintId}
+        className={styles.switch}
+        onClick={() => settingsActions.patch(store, { timelineAutoRecord: !on })}
+      >
+        <span className={styles.knob} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
 
 function QuickSymbolControl() {
   const { store } = useAppServices();

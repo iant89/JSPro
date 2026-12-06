@@ -122,6 +122,11 @@ export class MemoryStore implements PersistenceStore {
       .map(copy);
     return query.limit !== undefined && all.length > query.limit ? all.slice(all.length - query.limit) : all;
   }
+  async deleteTimelineEvents(ids: readonly string[]): Promise<void> {
+    this.writes++;
+    const drop = new Set(ids);
+    this.timeline = this.timeline.filter((e) => !drop.has(e.id));
+  }
   async clearTimeline(projectId: ProjectId): Promise<void> {
     this.writes++;
     this.timeline = this.timeline.filter((e) => e.projectId !== projectId);

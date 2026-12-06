@@ -67,6 +67,7 @@ describe("timeline slice scaffold", () => {
       loading: false,
       error: null,
       filter: { eventType: null, fileId: null },
+      truncated: false,
     });
   });
 
