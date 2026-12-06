@@ -42,6 +42,8 @@ export interface StatementInfo {
   fileId: FileId;
   /** TypeScript SyntaxKind name, e.g. "VariableStatement". */
   kind: string;
+  /** First line of the statement's source, whitespace-normalized and shortened, for the list. */
+  preview: string;
   range: SourceRange;
   /** Nesting depth in the AST (0 = top level). */
   depth: number;

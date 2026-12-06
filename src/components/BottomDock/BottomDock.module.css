@@ -391,3 +391,117 @@
   background: var(--color-surface-raised);
   font-weight: 600;
 }
+
+.statements {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.statementNav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.navButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  padding: 0 var(--space-3);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: 13px;
+}
+
+.navButton:disabled {
+  color: var(--color-text-muted);
+  opacity: 0.6;
+}
+
+.statementPosition {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.statementNote {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 12px;
+}
+
+.statement {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  width: 100%;
+  min-height: var(--touch-target);
+  padding: var(--space-2);
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: var(--radius);
+  color: var(--color-text);
+  font-size: 13px;
+  text-align: left;
+}
+
+.statementActive {
+  background: var(--color-surface-raised);
+  border-left-color: var(--color-info);
+}
+
+.statementKind {
+  font-weight: 600;
+}
+
+.statementPreview {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.statementMeta {
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.badge {
+  padding: 0 var(--space-2);
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  font-size: 11px;
+}
+
+.toneOk {
+  color: var(--color-text-muted);
+}
+
+.toneError {
+  color: var(--color-error);
+}
+
+.toneWarning {
+  color: var(--color-warning);
+}
+
+.toneUnknown {
+  color: var(--color-info);
+}
+
+.statementDiagnostic {
+  padding: var(--space-1) var(--space-2);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}

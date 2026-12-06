@@ -37,6 +37,7 @@ import type { EditorViewSnapshot } from "../../types/project";
 import type { DocumentSource, EditorDocument } from "./documents";
 import { insertQuickSymbol } from "../QuickSymbolToolbar/insertSymbol";
 import type { QuickSymbol } from "../QuickSymbolToolbar/symbols";
+import { revealStatementRange, statementHighlight } from "./statementHighlight";
 import { diagnosticMarkers, marksForFile, revealDiagnosticRange, setDiagnosticMarks } from "./diagnosticMarkers";
 import { languageExtension, languageForFileName } from "./languages";
 import { editorTheme } from "./theme";
@@ -179,6 +180,13 @@ export class EditorSession {
     this.activate(fileId);
     if (this.activeId !== fileId) return;
     revealDiagnosticRange(this.view, target);
+  }
+
+  /** Shows a statement: activates its file, selects its range and highlights it. */
+  revealStatement(fileId: FileId, target: Parameters<typeof revealStatementRange>[1]): void {
+    this.activate(fileId);
+    if (this.activeId !== fileId) return;
+    revealStatementRange(this.view, target);
   }
 
   // Edit operations. Callers outside this lazily loaded chunk (commands, toolbar) go through
@@ -352,6 +360,7 @@ export class EditorSession {
       highlightActiveLine(),
       highlightSelectionMatches(),
       diagnosticMarkers(),
+      statementHighlight(),
       search({ top: true }),
       // Mobile keyboards: no auto-capitalize, autocorrect or spellcheck inside code.
       EditorView.contentAttributes.of({

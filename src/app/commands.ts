@@ -4,6 +4,7 @@ import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
 import { registerPreviewCommands } from "./previewCommands";
 import { registerProblemCommands } from "./problemCommands";
+import { registerStatementCommands } from "./statementCommands";
 import { registerRunCommands } from "./runCommands";
 import type { PreviewService } from "../services/preview/PreviewService";
 import type { ExecutionService } from "../services/execution/ExecutionService";
@@ -154,6 +155,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerPreviewCommands(registry);
   registerProblemCommands(registry);
   registerRunCommands(registry);
+  registerStatementCommands(registry);
   registerTabCommands(registry);
   registerTransferCommands(registry);
   registry.register({

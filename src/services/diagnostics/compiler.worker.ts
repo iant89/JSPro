@@ -51,9 +51,8 @@ export function createHandler(session = new AnalysisSession()): (req: CompilerRe
           return { type: "syncFilesResult", id: req.id, version: req.version };
         case "analyze": {
           const started = Date.now();
-          const { diagnostics } = await session.analyze(req.fileIds);
-          // Statement analysis is P4-09; `statements` stays empty until then.
-          return { type: "analyzeResult", id: req.id, version: req.version, diagnostics, statements: [], durationMs: Date.now() - started };
+          const { diagnostics, statements } = await session.analyze(req.fileIds, req.includeStatements);
+          return { type: "analyzeResult", id: req.id, version: req.version, diagnostics, statements, durationMs: Date.now() - started };
         }
         default:
           return handleRequest(req);
