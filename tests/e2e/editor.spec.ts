@@ -118,6 +118,38 @@ test.describe("edit commands", () => {
     await expect(page.locator(".cm-searchMatch").first()).toBeVisible();
   });
 
+  test("the editor context menu opens (right-click or long-press) and runs commands", async ({ page }, testInfo) => {
+    if (isMobile(testInfo.project.name)) {
+      // Synthesize a touch long-press: a pointerdown that is held, with no movement.
+      await content(page).evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        el.dispatchEvent(
+          new PointerEvent("pointerdown", {
+            bubbles: true,
+            pointerType: "touch",
+            isPrimary: true,
+            clientX: r.left + 20,
+            clientY: r.top + 20,
+          }),
+        );
+      });
+    } else {
+      await content(page).click({ button: "right" });
+    }
+    const menu = page.getByRole("menu", { name: "Editor" });
+    await expect(menu).toBeVisible();
+    for (const name of ["Cut", "Copy", "Paste", "Select All", "Undo", "Find(?! and)", "Format Document"]) {
+      const item = menu.getByRole("menuitem", { name: new RegExp(`^${name}`) });
+      await expect(item).toBeVisible();
+      expect((await item.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
+    }
+    await expect(menu.getByRole("menuitem", { name: /^Copy/ })).toBeDisabled();
+    await menu.getByRole("menuitem", { name: /^Select All/ }).click();
+    await expect(menu).toBeHidden();
+    await expect(page.locator(".cm-selectionBackground").first()).toBeVisible();
+    await page.keyboard.press("Escape");
+  });
+
   test("Undo works from the keyboard", async ({ page }, testInfo) => {
     const m = mod(testInfo.project.name);
     await content(page).click();

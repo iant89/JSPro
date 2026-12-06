@@ -1,4 +1,4 @@
-import { act, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consoleActions, createAppStore, settingsActions } from "../../src/app/appStore";
@@ -148,13 +148,51 @@ describe("Console tab", () => {
     await user.click(screen.getByRole("button", { name: "TypeError: bad" }));
     expect(log).toHaveTextContent("at x");
 
-    const keep = screen.getByRole("button", { name: "Keep between runs" });
-    await user.click(keep);
+    await user.click(screen.getByRole("button", { name: "Console actions", expanded: false }));
+    await user.click(screen.getByRole("menuitemcheckbox", { name: "Keep Console Between Runs" }));
     expect(store.getState().settings.preserveConsoleBetweenRuns).toBe(true);
-    expect(keep).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /Clear/ }));
+    await user.click(screen.getByRole("button", { name: "Console actions" }));
+    expect(screen.getByRole("menuitemcheckbox", { name: "Keep Console Between Runs" })).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("menuitem", { name: "Clear Console" }));
     expect(store.getState().console.entries).toHaveLength(0);
-    expect(screen.getByRole("button", { name: /Clear/ })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "Console actions" }));
+    expect(screen.getByRole("menuitem", { name: "Clear Console" })).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+  });
+
+  it("opens the same menu with a right-click on the output", async () => {
+    const user = userEvent.setup();
+    renderWithServices(<BottomDock availableHeight={800} />);
+    await user.pointer({ keys: "[MouseRight]", target: screen.getByRole("log", { name: "Console output" }) });
+    expect(screen.getByRole("menu", { name: "Console" })).toBeInTheDocument();
+  });
+
+  it("opens the menu on a touch long-press and not on a quick tap", async () => {
+    vi.useFakeTimers();
+    try {
+      renderWithServices(<BottomDock availableHeight={800} />);
+      const log = screen.getByRole("log", { name: "Console output" });
+      const down = { pointerType: "touch", isPrimary: true, clientX: 10, clientY: 10 };
+      fireEvent.pointerDown(log, down);
+      act(() => void vi.advanceTimersByTime(200));
+      fireEvent.pointerUp(log, down);
+      act(() => void vi.advanceTimersByTime(600));
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+      fireEvent.pointerDown(log, down);
+      fireEvent.pointerMove(log, { ...down, clientX: 60 });
+      act(() => void vi.advanceTimersByTime(600));
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+
+      fireEvent.pointerDown(log, down);
+      act(() => void vi.advanceTimersByTime(600));
+      expect(screen.getByRole("menu", { name: "Console" })).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

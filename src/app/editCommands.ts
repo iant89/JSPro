@@ -3,6 +3,7 @@ import type { EditorSession } from "../components/Editor/EditorSession";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
 import type { CommandRegistry } from "./commands";
 import { isApplePlatform } from "../utils/shortcuts";
+import { notificationActions } from "./appStore";
 
 function activeSession(): EditorSession | null {
   const session = getEditorSession();
@@ -91,6 +92,64 @@ export function registerEditCommands(registry: CommandRegistry): void {
       if (!s.isSearchOpen()) s.openSearch();
       focusSearchField(s.view, "replace");
     }),
+  });
+  // No shortcuts: the browser's own Mod+X/C/V already work in the editor. These serve the context menu.
+  registry.register({
+    id: "edit.cut",
+    hidden: true,
+    title: "Cut",
+    category: "Edit",
+    when: whenEditor((s) => s.hasSelection()),
+    run: async ({ store }) => {
+      const session = activeSession();
+      if (session === null) return;
+      const text = session.selectedText();
+      if (text === "") return;
+      try {
+        await navigator.clipboard.writeText(text);
+        session.replaceSelection("", "delete.cut");
+      } catch {
+        notificationActions.push(store, "warning", "The browser blocked clipboard access, so nothing was cut.");
+      }
+      session.view.focus();
+    },
+  });
+  registry.register({
+    id: "edit.copy",
+    hidden: true,
+    title: "Copy",
+    category: "Edit",
+    when: whenEditor((s) => s.hasSelection()),
+    run: async ({ store }) => {
+      const session = activeSession();
+      if (session === null) return;
+      const text = session.selectedText();
+      if (text === "") return;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        notificationActions.push(store, "warning", "The browser blocked clipboard access, so nothing was copied.");
+      }
+      session.view.focus();
+    },
+  });
+  registry.register({
+    id: "edit.paste",
+    hidden: true,
+    title: "Paste",
+    category: "Edit",
+    when: whenEditor(),
+    run: async ({ store }) => {
+      const session = activeSession();
+      if (session === null) return;
+      try {
+        const text = await navigator.clipboard.readText();
+        session.replaceSelection(text, "input.paste");
+      } catch {
+        notificationActions.push(store, "warning", "The browser blocked clipboard access. Use your keyboard's paste instead.");
+      }
+      session.view.focus();
+    },
   });
   registry.register({
     id: "edit.selectAll",

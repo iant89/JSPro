@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { MoreVertical } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { useAppServices } from "../../../app/StoreContext";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
@@ -6,6 +6,8 @@ import type { ConsoleEntry } from "../../../types/execution";
 import styles from "../BottomDock.module.css";
 import { ValueNode } from "./ConsoleValue";
 import { tableModel } from "./consoleModel";
+import { ContextMenu, type ContextMenuEntry } from "../../ContextMenu/ContextMenu";
+import { useContextMenu } from "../../ContextMenu/useContextMenu";
 
 const LEVEL_LABEL: Partial<Record<ConsoleEntry["level"], string>> = {
   warn: "Warning: ",
@@ -79,6 +81,7 @@ export function ConsoleTab() {
   const { entries, dropped } = useStoreSelector((s) => s.console);
   const preserve = useStoreSelector((s) => s.settings.preserveConsoleBetweenRuns);
   const listRef = useRef<HTMLDivElement>(null);
+  const menu = useContextMenu();
   const stick = useRef(true);
 
   // The dock panel scrolls; follow new output only while the reader is already at the bottom.
@@ -96,28 +99,43 @@ export function ConsoleTab() {
     if (scroller && stick.current) scroller.scrollTop = scroller.scrollHeight;
   }, [entries]);
 
+  const menuEntries: ContextMenuEntry[] = [
+    {
+      kind: "item",
+      id: "console.clear",
+      label: "Clear Console",
+      disabled: !commands.isEnabled("console.clear"),
+      onSelect: () => void commands.execute("console.clear"),
+    },
+    {
+      kind: "item",
+      id: "console.togglePreserve",
+      label: "Keep Console Between Runs",
+      checked: preserve,
+      onSelect: () => void commands.execute("console.togglePreserve"),
+    },
+  ];
+
   const visible = entries.filter((e) => e.level !== "groupEnd");
   return (
     <div className={styles.console}>
       <div className={styles.consoleBar} role="toolbar" aria-label="Console actions">
         <button
           type="button"
-          className={styles.filter}
-          disabled={entries.length === 0 && dropped === 0}
-          onClick={() => void commands.execute("console.clear")}
+          className={styles.iconButton}
+          aria-label="Console actions"
+          aria-haspopup="menu"
+          aria-expanded={menu.position !== null}
+          onClick={(event) => {
+            const rect = event.currentTarget.getBoundingClientRect();
+            menu.open({ x: rect.left, y: rect.bottom });
+          }}
         >
-          <Trash2 size={16} aria-hidden="true" /> Clear
-        </button>
-        <button
-          type="button"
-          className={`${styles.filter} ${preserve ? styles.filterOn : ""}`}
-          aria-pressed={preserve}
-          onClick={() => void commands.execute("console.togglePreserve")}
-        >
-          Keep between runs
+          <MoreVertical size={20} aria-hidden="true" />
         </button>
       </div>
-      <div ref={listRef} role="log" aria-label="Console output" className={styles.consoleLog}>
+      <ContextMenu position={menu.position} entries={menuEntries} label="Console" onClose={menu.close} />
+      <div ref={listRef} role="log" aria-label="Console output" className={styles.consoleLog} {...menu.triggerProps}>
         {dropped > 0 && <p className={styles.status}>{`${dropped} older ${dropped === 1 ? "entry was" : "entries were"} dropped to keep the Console fast.`}</p>}
         {visible.length === 0 && dropped === 0 && (
           <p className={styles.empty}>No console output yet. Run the project to see console output here.</p>
