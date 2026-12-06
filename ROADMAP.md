@@ -84,7 +84,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [ ] **P5-05 — Fingerprinting + DiagnosticTimelineService** · P4-07, P3-01 · DX/sonnet · *all 7 event types; debounced, deduped; persisted per project; auto-record setting* · *unit fingerprint stability + diffing*
 - [ ] **P5-06 — Timeline tab** · P5-05, P2-05 · FE/sonnet · *filter by severity/type/file/time; tap to navigate with "location shifted" note; clear* · *RTL*
 - [x] **P5-07 — Debugger + timeline slice scaffold** · — · QF/haiku · *`src/app/slices/debugger.ts` and `timeline.ts` with state shapes and empty actions, wired into `appStore.ts`; no behavior change* · *unit (initial state)*
-- [~] **P5-08 — Quick-toolbar mode command + Analyze Code** · — · QF/haiku · *`view.toggleQuickToolbarMode` switches `quickToolbarMode` (symbols ↔ navigation) from View menu and More drawer; `run.analyze` runs an immediate analysis and opens Problems, disabled while the compiler is not ready* · *RTL/unit*
+- [~] **P5-08 — Quick-toolbar mode command + Analyze Code** · — · QF/haiku · *`view.toggleQuickToolbarMode` switches `quickToolbarMode` (symbols ↔ navigation) from View menu and More drawer; `run.analyze` runs an immediate analysis and opens Problems, disabled while an analysis is running* · *RTL/unit*
 
 ## Phase 6 — Userscripts
 
