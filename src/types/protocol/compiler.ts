@@ -75,6 +75,8 @@ export interface InstrumentSite {
   endColumn: number;
   /** Locals the emitted thunk returns, in order: names in scope (statement) or parameters (function). */
   names: string[];
+  /** In-scope names left out of `names` because the per-site cap was reached. Absent when none. */
+  omittedNames?: number;
   functionName?: string;
 }
 

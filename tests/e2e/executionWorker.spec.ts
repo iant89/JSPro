@@ -141,3 +141,87 @@ test.describe("P4-03 execution worker", () => {
     expect(err.error.message).toBe('Cannot find module "./missing" imported from main.ts');
   });
 });
+
+/** P5-02: real Compiler worker (instrumented transpile) feeding the real Execution worker in trace mode. */
+async function traceRun(page: import("@playwright/test").Page, files: unknown, entry: string, stepLimit: number) {
+  await page.goto("./");
+  return page.evaluate(
+    async ({ files, entry, stepLimit }) => {
+      const origin = location.origin + location.pathname;
+      const cw = new Worker(origin + "__w/compiler.js", { type: "module" });
+      const compiled = await new Promise<{ modules: unknown[]; sites: unknown[] }>((resolve, reject) => {
+        cw.onmessage = (e) => (e.data.type === "transpileResult" ? resolve(e.data) : reject(new Error(JSON.stringify(e.data))));
+        cw.onerror = (e) => reject(new Error(e.message));
+        cw.postMessage({ type: "transpile", id: "c1", files, entryPath: entry, instrument: true });
+      });
+      cw.terminate();
+
+      const ew = new Worker(origin + "__w/execution.js", { type: "module" });
+      const events: { type: string; [k: string]: unknown }[] = [];
+      await new Promise<void>((resolve, reject) => {
+        const t = setTimeout(() => reject(new Error("timeout " + events.map((e) => e.type).join(","))), 20000);
+        ew.onerror = (e) => reject(new Error(e.message));
+        ew.onmessage = (e) => {
+          events.push(e.data);
+          if (e.data.type === "traceFinished") {
+            clearTimeout(t);
+            resolve();
+          }
+        };
+        ew.postMessage({ type: "run", id: "r1", runId: "run1", modules: compiled.modules, entryPath: entry, trace: { stepLimit, sites: compiled.sites } });
+      });
+      ew.terminate();
+      return events.map((e) => ({
+        type: e.type,
+        frames: e.type === "traceBatch" ? (e.frames as unknown[]).length : undefined,
+        first: e.type === "traceBatch" ? (e.frames as { location: { line: number }; locals: Record<string, unknown> }[])[0] : undefined,
+        endReason: e.endReason,
+        frameCount: e.frameCount,
+        message: e.type === "runtimeError" ? (e.error as { message: string }).message : undefined,
+      }));
+    },
+    { files, entry, stepLimit },
+  );
+}
+
+test.describe("P5-02 trace runtime in the real workers", () => {
+  test("an infinite loop inside try/catch halts at the step cap with a partial trace and no user error", async ({ page }) => {
+    const out = await traceRun(page, [{ fileId: "1", path: "main.ts", content: `try { while (true) {} } catch {}\nconsole.log("never");` }], "main.ts", 1000);
+    const types = out.map((e) => e.type);
+    expect(types.at(-1)).toBe("traceFinished");
+    expect(types).not.toContain("runtimeError");
+    expect(types).not.toContain("runFinished");
+    const end = out.at(-1);
+    expect(end).toMatchObject({ endReason: "step-limit", frameCount: 1000 });
+    const total = out.reduce((n, e) => n + (e.frames ?? 0), 0);
+    expect(total).toBe(1000);
+    expect(out.filter((e) => e.type === "traceBatch").length).toBeLessThan(10); // batched, not per step
+  });
+
+  test("a pending setTimeout keeps the trace open: its callback runs, prints and is recorded", async ({ page }) => {
+    const out = await traceRun(
+      page,
+      [{ fileId: "1", path: "main.ts", content: `console.log("start");\nsetTimeout(() => {\n  console.log("later");\n}, 1200);` }],
+      "main.ts",
+      10_000,
+    );
+    expect(out.at(-1)).toMatchObject({ endReason: "completed" });
+    expect(out.filter((e) => e.type === "console")).toHaveLength(2);
+    const total = out.reduce((n, e) => n + (e.frames ?? 0), 0);
+    expect(total).toBeGreaterThan(3);
+  });
+
+  test("a finite program ends 'completed' after the quiet window and records locals", async ({ page }) => {
+    const out = await traceRun(
+      page,
+      [{ fileId: "1", path: "main.ts", content: `const nums: number[] = [1, 2, 3];\nlet total = 0;\nfor (const n of nums) { total += n; }\nconsole.log(total);` }],
+      "main.ts",
+      10_000,
+    );
+    expect(out.at(-1)).toMatchObject({ endReason: "completed" });
+    expect(out.map((e) => e.type)).toContain("runFinished");
+    expect(out.map((e) => e.type)).toContain("console");
+    const batch = out.find((e) => e.type === "traceBatch");
+    expect(batch?.first?.location.line).toBe(1);
+  });
+});

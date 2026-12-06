@@ -108,6 +108,18 @@ describe("SettingsDrawer", () => {
     expect(select).toBeEnabled();
   });
 
+  it("the Debugger trace step limit select changes the persisted setting and keeps an off-list value", async () => {
+    const user = userEvent.setup();
+    const { store } = renderWithServices(<SettingsDrawer />);
+    act(() => uiActions.setSettingsOpen(store, true));
+    const select = screen.getByLabelText("Debugger trace step limit");
+    expect(select).toHaveValue(String(DEFAULT_SETTINGS.debuggerStepLimit));
+    await user.selectOptions(select, "100000");
+    expect(store.getState().settings.debuggerStepLimit).toBe(100_000);
+    act(() => settingsActions.patch(store, { debuggerStepLimit: 2_500 }));
+    expect(screen.getByLabelText("Debugger trace step limit")).toHaveValue("2500");
+  });
+
   it("reset layout restores the default layout", async () => {
     const user = userEvent.setup();
     const { store } = renderWithServices(<SettingsDrawer />);
