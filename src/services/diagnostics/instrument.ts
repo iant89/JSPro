@@ -13,7 +13,7 @@ import type { InstrumentSite } from "../../types/protocol";
  *   return __jspro.ret(__jspro_a, value)                     records the return value
  *   await/yield -> __jspro.resume(a, await __jspro.suspend(a, v))   depth pops while suspended
  *   catch (e) { __jspro.rethrow(e, a); ... }                 user code can never swallow the step-cap sentinel
- * A local that may be in its temporal dead zone (or an import TypeScript erased) is read as
+ * A local that may be in its temporal dead zone (or an import TypeScript erased anyway) is read as
  * `__jspro.T(() => name)`: T calls the reader in a try/catch and returns `__jspro.U` ("unavailable")
  * instead of throwing.
  */
@@ -78,10 +78,39 @@ function isLexicalList(list: ts.VariableDeclarationList): boolean {
   return (list.flags & ts.NodeFlags.BlockScoped) !== 0;
 }
 
+/**
+ * Identifier texts the file uses in value positions (types, import clauses and property names
+ * excluded). An import whose name never appears here is type-only in practice and TypeScript erases
+ * it, so it is not listed as a local: reading it could pick up a same-named global (`Response`,
+ * `Event`, `Node`...) and show a value that was never the import's.
+ */
+function valueReferences(root: ts.SourceFile): Set<string> {
+  const out = new Set<string>();
+  const walk = (node: ts.Node): void => {
+    if (ts.isTypeNode(node) || ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node) || ts.isImportDeclaration(node)) return;
+    if (ts.isHeritageClause(node) && node.token === ts.SyntaxKind.ImplementsKeyword) return;
+    if (ts.isIdentifier(node)) {
+      const p = node.parent;
+      const isPropertyName =
+        (ts.isPropertyAccessExpression(p) && p.name === node) ||
+        (ts.isPropertyAssignment(p) && p.name === node) ||
+        (ts.isQualifiedName(p) && p.right === node);
+      if (!isPropertyName) out.add(node.text);
+      return;
+    }
+    ts.forEachChild(node, walk);
+  };
+  walk(root);
+  return out;
+}
+
 /** Names a statement list declares in its own (block) scope. `var`s are hoisted separately. */
-function declareStatements(stmts: readonly ts.Statement[], decls: Map<string, Decl>, alwaysSafe: boolean): void {
+function declareStatements(stmts: readonly ts.Statement[], decls: Map<string, Decl>, alwaysSafe: boolean, valueRefs?: Set<string>): void {
   const add = (name: string, d: Decl): void => {
     if (!name.startsWith("__jspro")) decls.set(name, d);
+  };
+  const addImport = (name: string, end: number): void => {
+    if (valueRefs === undefined || valueRefs.has(name)) add(name, { lexical: true, end, alwaysSafe: true });
   };
   for (const s of stmts) {
     if (hasModifier(s, ts.SyntaxKind.DeclareKeyword)) continue;
@@ -98,10 +127,10 @@ function declareStatements(stmts: readonly ts.Statement[], decls: Map<string, De
       add(s.name.text, { lexical: false, end: s.end, alwaysSafe: false });
     } else if (ts.isImportDeclaration(s) && s.importClause && !s.importClause.isTypeOnly) {
       const c = s.importClause;
-      if (c.name) add(c.name.text, { lexical: true, end: s.end, alwaysSafe: true });
+      if (c.name) addImport(c.name.text, s.end);
       const nb = c.namedBindings;
-      if (nb && ts.isNamespaceImport(nb)) add(nb.name.text, { lexical: true, end: s.end, alwaysSafe: true });
-      else if (nb) for (const el of nb.elements) if (!el.isTypeOnly) add(el.name.text, { lexical: true, end: s.end, alwaysSafe: true });
+      if (nb && ts.isNamespaceImport(nb)) addImport(nb.name.text, s.end);
+      else if (nb) for (const el of nb.elements) if (!el.isTypeOnly) addImport(el.name.text, s.end);
     }
   }
 }
@@ -481,7 +510,7 @@ export function instrumentTransformer(path: string, ctx: InstrumentContext): ts.
       const vars: string[] = [];
       collectVars(root, vars);
       for (const v of vars) if (!v.startsWith("__jspro")) decls.set(v, { lexical: false, end: 0, alwaysSafe: false });
-      declareStatements(root.statements, decls, false);
+      declareStatements(root.statements, decls, false, valueReferences(root));
       return withScope(decls, 0, () => f.updateSourceFile(root, visitStatements(root.statements)));
     };
   };

@@ -248,9 +248,18 @@ describe("locals and TDZ", () => {
     expect(exit?.returnValue).toBe(4);
   });
 
-  it("reads an import TypeScript erased as unavailable instead of throwing", () => {
-    const { modules } = transpileProject([vf("m.ts", 'import { T } from "./t";\nconst x: T = 1;\nconsole.log(x);'), vf("t.ts", "export type T = number;")], "m.ts", { instrument: true });
-    expect(modules[0]?.code).toContain("__jspro.T(() => T)");
+  it("reads imports defensively and leaves out imports used only as types", () => {
+    const files = [
+      vf("m.ts", 'import { T, v } from "./t";\nimport { Response } from "./t";\nconst x: T = v;\nconst r: Response | null = null;\nconsole.log(x, r, { v });'),
+      vf("t.ts", "export type T = number;\nexport interface Response { ok: boolean }\nexport const v = 1;"),
+    ];
+    const { modules, sites } = transpileProject(files, "m.ts", { instrument: true });
+    const main = modules.find((m) => m.path === "m.ts");
+    expect(main?.code).toContain("__jspro.T(() => v)");
+    // A type-only import must not be listed: reading it would show a same-named global (Response) instead.
+    expect(main?.code).not.toContain("() => T)");
+    expect(main?.code).not.toContain("() => Response)");
+    expect(sites?.filter((s) => s.path === "m.ts").every((s) => !s.names.includes("Response") && !s.names.includes("T"))).toBe(true);
   });
 
   it("caps the locals listed per site", () => {
