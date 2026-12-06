@@ -1,7 +1,7 @@
 import { act, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createAppStore, settingsActions, uiActions } from "../../src/app/appStore";
+import { createAppStore, settingsActions, storageActions, uiActions, workspaceActions } from "../../src/app/appStore";
 import { UpdateDialog } from "../../src/components/Dialogs/UpdateDialog";
 import { VersionCheckService } from "../../src/services/version/VersionCheckService";
 import { startVersionCheck } from "../../src/services/version/startVersionCheck";
@@ -74,6 +74,17 @@ describe("UpdateDialog", () => {
   it("renders nothing without an update", () => {
     renderWithServices(<UpdateDialog />);
     expect(screen.queryByRole("alertdialog")).toBeNull();
+  });
+
+  it("says what a refresh keeps: saved files, unsaved changes, or nothing in memory mode", () => {
+    const { store } = renderWithServices(<UpdateDialog />);
+    act(() => uiActions.setUpdateAvailable(store, "b"));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("Your files are saved in this browser.");
+    act(() => workspaceActions.setDirty(store, ["f1" as never]));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("You have unsaved changes.");
+    expect(screen.getByRole("alertdialog")).not.toHaveTextContent("Your files are saved");
+    act(() => storageActions.setMode(store, "memory"));
+    expect(screen.getByRole("alertdialog")).toHaveTextContent("refreshing loses your work");
   });
 
   it("Later dismisses without changing the setting", async () => {

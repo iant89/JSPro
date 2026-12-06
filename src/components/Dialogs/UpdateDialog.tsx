@@ -18,6 +18,14 @@ function UpdateDialogContent() {
   const dialogRef = useRef<HTMLDivElement>(null);
   const laterRef = useRef<HTMLButtonElement>(null);
   const [dontNotify, setDontNotify] = useState(false);
+  const memoryMode = useStoreSelector((s) => s.storage.mode === "memory");
+  const unsaved = useStoreSelector((s) => s.workspace.dirtyFileIds.length > 0);
+  // Honest about what a reload keeps: in memory mode nothing survives it, and unsaved edits are not stored yet.
+  const safety = memoryMode
+    ? "Browser storage is unavailable, so refreshing loses your work. Export the project as a ZIP first."
+    : unsaved
+      ? "You have unsaved changes. Save them first (Ctrl/⌘+S); the browser will ask before leaving."
+      : "Your files are saved in this browser.";
 
   const dismiss = () => {
     if (dontNotify) settingsActions.patch(store, { notifyOnUpdate: false });
@@ -65,7 +73,7 @@ function UpdateDialogContent() {
           New version available
         </h2>
         <p id={messageId} className={styles.message}>
-          A newer version of JSPro has been deployed. Refresh the page to launch it. Your files are saved in this browser.
+          A newer version of JSPro has been deployed. Refresh the page to launch it. {safety}
         </p>
         <label htmlFor={checkboxId} className={styles.check}>
           <input id={checkboxId} type="checkbox" checked={dontNotify} onChange={(e) => setDontNotify(e.target.checked)} />
