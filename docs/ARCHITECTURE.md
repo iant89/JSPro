@@ -144,6 +144,8 @@ Documented limits: async callbacks and generators are recorded in the order they
 
 `commands.ts` exports a typed registry: `{ id, title, category, shortcut?, when?(state), hidden?, run(ctx) }`. `execute(id, args?)` accepts optional arguments. The workspace is injected at construction (`new CommandRegistry({ store, workspace })`). Desktop menu bar, mobile action drawer, toolbars, the Quick-Symbol Toolbar visibility toggle, and keybindings are all generated from it. A command whose `when` is false renders disabled, never hidden-but-broken. Quick-Symbol insertion is editor text input (like a keystroke) and goes straight to the active `EditorView` via `insertQuickSymbol`, not through the registry.
 
+**Post-Phase-4 UI notes**: menu grouping lives in `src/components/TopBar/menuModel.ts` as a declarative layout over registry command ids. Commands without a named slot are appended to their category. The `Debug` category is labelled Run, but its id stays `Debug`. Submenus open on hover, click or ArrowRight on desktop, and as an accordion on mobile. The reusable `ContextMenu` and `useContextMenu` live in `src/components/ContextMenu/` and back the editor context menu and the Console actions menu. Hidden commands `edit.cut`, `edit.copy` and `edit.paste` serve those menus. The `quickToolbarMode` setting (`symbols` or `navigation`) drives the Quick-Symbol Toolbar. Navigation keys live in `QuickSymbolToolbar/navKeys.ts` and call `EditorSession.navigate`.
+
 ## 10. Build and deploy
 
 - Vite `base: "/JSPro/"` (repo name, case-sensitive) for `vite build` and `vite preview`; the dev server uses `/`. Playwright runs against the built site under `/JSPro/`.

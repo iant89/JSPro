@@ -67,6 +67,14 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P4-12 — Mac Find and Replace shortcut + touch folding** · P3-09 · QF/haiku · *Find and Replace uses Cmd+Option+F on Apple and Ctrl+H elsewhere (restored by PR 32); fold gutter hidden on touch, with Fold/Unfold at Cursor in the Edit menu and More drawer; desktop keeps the gutter* · *unit*
 - [x] **P4-13 — Store slices + Bottom Dock tab scaffold** · P2-05 · QF/haiku · *execution state moved into `src/app/slices/`; Bottom Dock tabs in `src/components/BottomDock/tabs/`* · *unit + RTL*
 
+## Post-Phase-4 changes
+
+- [x] **Bottom-dock tab strip locked to horizontal scrolling** · PR #38
+- [x] **Editor context menu and Console actions menu** · PR #39 (adds reusable `ContextMenu`)
+- [x] **Navigation keys mode for the Quick-Symbol toolbar** · PR #40
+- [x] **Editor caret made visible (2px accent line)** · PR #41
+- [x] **Menus organized, with submenus** · PR #42
+
 ## Phase 5 — Debugger and timeline
 
 - [ ] **P5-01 — Instrumentation transformer** · P4-02 · EX/sonnet · *step/enter/exit hooks; scope-aware locals with TDZ safety; source positions preserved* · *unit snapshot of transformed output*
@@ -75,6 +83,8 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [ ] **P5-04 — TracePlayer + Debugger tab** · P5-02, P5-03, P2-05 · EX/sonnet + FE/sonnet · *Forward/Back/Over/Into/Out, next/prev breakpoint, call stack, variables, exception; editor highlight* · *unit navigation + E2E record & step*
 - [ ] **P5-05 — Fingerprinting + DiagnosticTimelineService** · P4-07, P3-01 · DX/sonnet · *all 7 event types; debounced, deduped; persisted per project; auto-record setting* · *unit fingerprint stability + diffing*
 - [ ] **P5-06 — Timeline tab** · P5-05, P2-05 · FE/sonnet · *filter by severity/type/file/time; tap to navigate with "location shifted" note; clear* · *RTL*
+- [~] **P5-07 — Debugger + timeline slice scaffold** · — · QF/haiku · *`src/app/slices/debugger.ts` and `timeline.ts` with state shapes and empty actions, wired into `appStore.ts`; no behavior change* · *unit (initial state)*
+- [~] **P5-08 — Quick-toolbar mode command + Analyze Code** · — · QF/haiku · *`view.toggleQuickToolbarMode` switches `quickToolbarMode` (symbols ↔ navigation) from View menu and More drawer; `run.analyze` runs an immediate analysis and opens Problems, disabled while the compiler is not ready* · *RTL/unit*
 
 ## Phase 6 — Userscripts
 
