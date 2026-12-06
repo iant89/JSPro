@@ -23,9 +23,8 @@ export function handleRequest(req: CompilerRequest): CompilerResponse {
   try {
     switch (req.type) {
       case "transpile": {
-        if (req.instrument) return fail(req.id, "Debugger instrumentation is not available yet.");
-        const { modules, diagnostics } = transpileProject(req.files, req.entryPath);
-        return { type: "transpileResult", id: req.id, modules, diagnostics };
+        const { modules, diagnostics, sites } = transpileProject(req.files, req.entryPath, { instrument: req.instrument });
+        return { type: "transpileResult", id: req.id, modules, diagnostics, ...(sites ? { sites } : {}) };
       }
       case "format":
         return { type: "formatResult", id: req.id, content: formatSource(req.file, req.tabSize) };

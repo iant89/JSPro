@@ -61,9 +61,28 @@ export interface TranspiledModule {
   sourceMap?: string;
 }
 
+/**
+ * One instrumentation point, referenced by the numeric `id` in emitted `__jspro.step/enter` calls.
+ * Locations are 1-based line/column in the original source (CodeMirror conventions, CRLF counts once).
+ */
+export interface InstrumentSite {
+  id: number;
+  kind: "statement" | "function";
+  path: string;
+  line: number;
+  column: number;
+  endLine: number;
+  endColumn: number;
+  /** Locals the emitted thunk returns, in order: names in scope (statement) or parameters (function). */
+  names: string[];
+  functionName?: string;
+}
+
 export interface TranspileResult extends ProtocolMessage<"transpileResult"> {
   modules: TranspiledModule[];
   diagnostics: Diagnostic[];
+  /** Present only for instrumented transpiles. */
+  sites?: InstrumentSite[];
 }
 
 export interface FormatResult extends ProtocolMessage<"formatResult"> {
