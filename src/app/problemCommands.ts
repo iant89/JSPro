@@ -1,9 +1,27 @@
 import type { CommandArgs, CommandRegistry } from "./commands";
-import { diagnosticsActions } from "./appStore";
+import { diagnosticsActions, layoutActions } from "./appStore";
 
 function diagnosticIdArg(args: CommandArgs | undefined): string | null {
   const id = args?.["diagnosticId"];
   return typeof id === "string" && id !== "" ? id : null;
+}
+
+/**
+ * Run menu "Analyze Code": runs one diagnostics analysis now (no debounce) and shows the Problems tab.
+ * Disabled while diagnostics are not wired or an analysis is already running.
+ */
+export function registerAnalyzeCommand(registry: CommandRegistry): void {
+  registry.register({
+    id: "run.analyze",
+    title: "Analyze Code",
+    category: "Debug",
+    when: ({ diagnostics, store }) => diagnostics !== undefined && store.getState().diagnostics.status !== "analyzing",
+    run: async ({ store, diagnostics }) => {
+      if (diagnostics === undefined) return;
+      layoutActions.showDockTab(store, "problems");
+      await diagnostics.runNow();
+    },
+  });
 }
 
 /**
