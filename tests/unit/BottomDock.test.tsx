@@ -1,3 +1,4 @@
+import styles from "../../src/components/BottomDock/BottomDock.module.css";
 import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
@@ -45,6 +46,14 @@ describe("BottomDock", () => {
     await user.click(screen.getByRole("button", { name: "Collapse bottom dock" }));
     await user.click(screen.getByRole("button", { name: "Expand bottom dock" }));
     expect(store.getState().layout.dockOpen).toBe(true);
+  });
+
+  it("tab strip is a horizontal-only pan container, not a generic scroll container", () => {
+    renderWithServices(<BottomDock availableHeight={800} />);
+    const strip = screen.getByRole("tablist");
+    expect(styles.tabs).toBeDefined();
+    expect(strip.className).toContain(styles.tabs ?? "");
+    expect(strip).not.toHaveAttribute("data-scroll-container");
   });
 
   it("renders badges only when count > 0", () => {
