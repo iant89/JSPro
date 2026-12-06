@@ -1,8 +1,8 @@
-import type { ExecutionTrace } from "../debugger";
+import type { ExecutionTrace, TraceCaptureNotes, TraceEndReason, TraceFrame } from "../debugger";
 import type { ConsoleEntry, RunResult, RuntimeError } from "../execution";
 import type { RunId } from "../ids";
 import type { ProtocolMessage } from "./common";
-import type { TranspiledModule } from "./compiler";
+import type { InstrumentSite, TranspiledModule } from "./compiler";
 
 /**
  * Main thread <-> Execution worker. A fresh worker is created per run and
@@ -13,8 +13,8 @@ export interface RunRequest extends ProtocolMessage<"run"> {
   runId: RunId;
   modules: TranspiledModule[];
   entryPath: string;
-  /** Present only for record-and-replay runs. */
-  trace?: { stepLimit: number };
+  /** Present only for record-and-replay runs; the modules must come from an instrumented transpile. */
+  trace?: { stepLimit: number; sites: InstrumentSite[] };
 }
 
 export type ExecutionRequest = RunRequest;
@@ -37,4 +37,26 @@ export interface RunFinishedEvent extends ProtocolMessage<"runFinished"> {
   trace?: ExecutionTrace;
 }
 
-export type ExecutionEvent = ReadyEvent | ConsoleEvent | RuntimeErrorEvent | RunFinishedEvent;
+/** A batch of recorded frames. Frames are never sent one by one. Locations carry `fileId: null`; the main thread resolves paths. */
+export interface TraceBatchEvent extends ProtocolMessage<"traceBatch"> {
+  runId: RunId;
+  frames: TraceFrame[];
+}
+
+/** The trace has ended inside the worker (step cap, size budget, or the entry settled and the worker went quiet). */
+export interface TraceFinishedEvent extends ProtocolMessage<"traceFinished"> {
+  runId: RunId;
+  endReason: Extract<TraceEndReason, "completed" | "exception" | "step-limit" | "size-limit" | "idle">;
+  stepLimit: number;
+  frameCount: number;
+  error?: RuntimeError;
+  capture: TraceCaptureNotes;
+}
+
+export type ExecutionEvent =
+  | ReadyEvent
+  | ConsoleEvent
+  | RuntimeErrorEvent
+  | RunFinishedEvent
+  | TraceBatchEvent
+  | TraceFinishedEvent;

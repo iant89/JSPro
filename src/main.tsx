@@ -10,6 +10,7 @@ import { IndexedDBService } from "./services/files/IndexedDBService";
 import { MOBILE_QUERY } from "./hooks/useMediaQuery";
 import { CompilerClient } from "./services/diagnostics/CompilerClient";
 import { startConsoleBridge } from "./services/execution/consoleBridge";
+import { DebuggerService } from "./services/debugger/DebuggerService";
 import { ExecutionService } from "./services/execution/ExecutionService";
 import { startPreview } from "./services/preview/startPreview";
 import { startDiagnostics } from "./services/diagnostics/startDiagnostics";
@@ -39,9 +40,19 @@ async function start() {
   startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe }, db);
   // One Compiler worker (and one copy of `typescript`) serves diagnostics and Run.
   const compiler = new CompilerClient();
+  const debuggerService = new DebuggerService({
+    store,
+    resolveFileId: (path) => {
+      const projectId = workspace.files.activeProjectId;
+      if (projectId === null) return null;
+      const node = workspace.files.findByPath(projectId, path);
+      return node?.kind === "file" ? node.id : null;
+    },
+  });
   const execution = new ExecutionService({
     store,
     compiler,
+    traceSink: debuggerService,
     getFiles: () => snapshotProjectFiles(workspace.files),
     getActivePath: () => {
       const id = store.getState().workspace.activeFileId;

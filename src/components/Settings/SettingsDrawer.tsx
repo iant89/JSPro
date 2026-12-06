@@ -64,6 +64,7 @@ function SettingsDrawerContent() {
 
         <section className={styles.group} aria-label="Run">
           <EntryFileControl />
+          <StepLimitControl />
         </section>
 
         <section className={styles.group} aria-label="Diagnostics">
@@ -299,6 +300,46 @@ function QuickSymbolControl() {
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+const STEP_LIMIT_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
+  { value: 1_000, label: "1,000 steps" },
+  { value: 10_000, label: "10,000 steps (default)" },
+  { value: 100_000, label: "100,000 steps" },
+  { value: 1_000_000, label: "1,000,000 steps" },
+];
+
+function StepLimitControl() {
+  const { store } = useAppServices();
+  const limit = useStoreSelector((s) => s.settings.debuggerStepLimit);
+  const selectId = useId();
+  const hintId = useId();
+  const options = STEP_LIMIT_OPTIONS.some((o) => o.value === limit)
+    ? STEP_LIMIT_OPTIONS
+    : [...STEP_LIMIT_OPTIONS, { value: limit, label: `${limit.toLocaleString("en-US")} steps` }].sort((a, b) => a.value - b.value);
+  return (
+    <div className={styles.field}>
+      <label htmlFor={selectId} className={styles.label}>
+        Debugger trace step limit
+      </label>
+      <select
+        id={selectId}
+        className={styles.select}
+        value={limit}
+        aria-describedby={hintId}
+        onChange={(event) => settingsActions.patch(store, { debuggerStepLimit: Number(event.target.value) })}
+      >
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <span id={hintId} className={styles.hint}>
+        A recorded run stops after this many steps, which also ends infinite loops. Very large traces are cut at a size limit.
+      </span>
     </div>
   );
 }
