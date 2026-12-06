@@ -9,17 +9,21 @@ import {
 } from "../types/settings";
 import { createStore, type Store } from "./createStore";
 import { createConsoleSlice, type ConsoleSlice } from "./slices/console";
+import { createDebuggerSlice, type DebuggerSlice } from "./slices/debugger";
 import { createDiagnosticsSlice, type DiagnosticsSlice } from "./slices/diagnostics";
 import { createExecutionSlice, type ExecutionSlice } from "./slices/execution";
 import { createPreviewSlice, type PreviewSlice } from "./slices/preview";
 import { createStatementsSlice, type StatementsSlice } from "./slices/statements";
+import { createTimelineSlice, type TimelineSlice } from "./slices/timeline";
 
-export type { ConsoleSlice, DiagnosticsSlice, ExecutionSlice, PreviewSlice, StatementsSlice };
+export type { ConsoleSlice, DebuggerSlice, DiagnosticsSlice, ExecutionSlice, PreviewSlice, StatementsSlice, TimelineSlice };
 export { consoleActions } from "./slices/console";
+export { debuggerActions } from "./slices/debugger";
 export { diagnosticsActions } from "./slices/diagnostics";
 export { executionActions } from "./slices/execution";
 export { previewActions } from "./slices/preview";
 export { statementsActions } from "./slices/statements";
+export { timelineActions } from "./slices/timeline";
 
 export interface WorkspaceSlice {
   activeProjectId: ProjectId | null;
@@ -92,6 +96,8 @@ export interface AppState {
   diagnostics: DiagnosticsSlice;
   statements: StatementsSlice;
   preview: PreviewSlice;
+  debugger: DebuggerSlice;
+  timeline: TimelineSlice;
   ui: UiSlice;
 }
 
@@ -109,6 +115,8 @@ export function createInitialState(): AppState {
     diagnostics: createDiagnosticsSlice(),
     statements: createStatementsSlice(),
     preview: createPreviewSlice(),
+    debugger: createDebuggerSlice(),
+    timeline: createTimelineSlice(),
     ui: { settingsOpen: false, mobileMenuOpen: false, aboutOpen: false, mobileLayout: false },
   };
 }
