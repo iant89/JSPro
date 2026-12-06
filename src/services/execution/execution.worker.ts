@@ -3,6 +3,7 @@ import type { ExecutionEvent, ExecutionRequest } from "../../types/protocol";
 import type { RuntimeError } from "../../types/execution";
 import { installConsole, type ConsoleLike } from "../console/consoleHook";
 import { runModules } from "./runModules";
+import { startTraceSession, type TraceSession } from "./traceRuntime";
 
 /**
  * Execution worker: disposable, one per run, terminated by the main thread on
@@ -19,10 +20,14 @@ interface WorkerScope {
 const scope = self as unknown as WorkerScope;
 
 let activeRun: ExecutionRequest | null = null;
+/** Set for trace runs. Once it has ended (step cap, size budget) the sentinel's fallout is not a user error. */
+let trace: TraceSession | null = null;
 let seq = 0;
 const evId = () => asRequestId(`x${seq++}`);
 
 function postError(runId: ExecutionRequest["runId"], error: RuntimeError): void {
+  if (trace && !trace.accepting()) return; // the trace already ended; this is the step-cap sentinel unwinding
+  trace?.userError(error);
   scope.postMessage({ type: "runtimeError", id: evId(), runId, error });
 }
 
@@ -53,6 +58,15 @@ scope.onmessage = (e) => {
   const req = e.data;
   if (req.type !== "run" || activeRun) return; // one run per worker
   activeRun = req;
+  if (req.trace) {
+    trace = startTraceSession({
+      runId: req.runId,
+      stepLimit: req.trace.stepLimit,
+      sites: req.trace.sites,
+      post: (m) => scope.postMessage(m),
+      target: globalThis as unknown as Record<string, unknown>,
+    });
+  }
   // Forward console calls (serialized, bounded) to the Console tab. One worker serves one run, so this is never undone.
   installConsole(console as unknown as ConsoleLike, {
     idPrefix: req.runId,
@@ -68,6 +82,9 @@ scope.onmessage = (e) => {
     onReady: () => scope.postMessage({ type: "ready", id: req.id, runId: req.runId }),
     onError: (error) => postError(req.runId, error),
   }).then((result) => {
+    // A halted trace has already been posted and the main thread is terminating this worker.
+    if (trace && !trace.accepting()) return;
     scope.postMessage({ type: "runFinished", id: req.id, result });
+    trace?.entrySettled();
   });
 };

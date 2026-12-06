@@ -182,7 +182,14 @@ export function instrumentTransformer(path: string, ctx: InstrumentContext): ts.
       return { line: lc.line + 1, column: lc.character + 1 };
     };
 
-    function register(kind: InstrumentSite["kind"], start: number, end: number, names: string[], functionName?: string): number {
+    function register(
+      kind: InstrumentSite["kind"],
+      start: number,
+      end: number,
+      names: string[],
+      functionName?: string,
+      omittedNames = 0,
+    ): number {
       const a = loc(start);
       const b = loc(end);
       const id = ctx.sites.length;
@@ -195,28 +202,33 @@ export function instrumentTransformer(path: string, ctx: InstrumentContext): ts.
         endLine: b.line,
         endColumn: b.column,
         names,
+        ...(omittedNames > 0 ? { omittedNames } : {}),
         ...(functionName !== undefined ? { functionName } : {}),
       });
       return id;
     }
 
     /** Names visible at `pos` (innermost first, shadowed names dropped) and which need a defensive read. */
-    function visibleAt(pos: number): { names: string[]; safe: Set<string> } {
+    function visibleAt(pos: number): { names: string[]; safe: Set<string>; omitted: number } {
       const level = scopes.at(-1)?.fnLevel ?? 0;
       const names: string[] = [];
       const safe = new Set<string>();
       const seen = new Set<string>();
+      let omitted = 0;
       for (let i = scopes.length - 1; i >= 0; i--) {
         const sc = scopes[i] as Scope;
         for (const [name, d] of sc.decls) {
           if (seen.has(name)) continue;
           seen.add(name);
-          if (names.length >= ctx.maxLocals) continue;
+          if (names.length >= ctx.maxLocals) {
+            omitted++;
+            continue;
+          }
           names.push(name);
           if (d.lexical && (d.alwaysSafe || sc.fnLevel < level || d.end > pos)) safe.add(name);
         }
       }
-      return { names, safe };
+      return { names, safe, omitted };
     }
 
     function thunk(names: string[], safe: Set<string>): ts.Expression {
@@ -230,8 +242,8 @@ export function instrumentTransformer(path: string, ctx: InstrumentContext): ts.
 
     function stepFor(node: ts.Node): ts.Statement {
       const start = node.getStart(sf);
-      const { names, safe } = visibleAt(start);
-      const id = register("statement", start, node.end, names);
+      const { names, safe, omitted } = visibleAt(start);
+      const id = register("statement", start, node.end, names, undefined, omitted);
       const args: ts.Expression[] = [f.createNumericLiteral(id), activation()];
       if (names.length > 0) args.push(thunk(names, safe));
       return f.createExpressionStatement(call("step", args));
