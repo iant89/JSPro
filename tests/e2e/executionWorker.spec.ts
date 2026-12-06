@@ -198,6 +198,19 @@ test.describe("P5-02 trace runtime in the real workers", () => {
     expect(out.filter((e) => e.type === "traceBatch").length).toBeLessThan(10); // batched, not per step
   });
 
+  test("a pending setTimeout keeps the trace open: its callback runs, prints and is recorded", async ({ page }) => {
+    const out = await traceRun(
+      page,
+      [{ fileId: "1", path: "main.ts", content: `console.log("start");\nsetTimeout(() => {\n  console.log("later");\n}, 1200);` }],
+      "main.ts",
+      10_000,
+    );
+    expect(out.at(-1)).toMatchObject({ endReason: "completed" });
+    expect(out.filter((e) => e.type === "console")).toHaveLength(2);
+    const total = out.reduce((n, e) => n + (e.frames ?? 0), 0);
+    expect(total).toBeGreaterThan(3);
+  });
+
   test("a finite program ends 'completed' after the quiet window and records locals", async ({ page }) => {
     const out = await traceRun(
       page,

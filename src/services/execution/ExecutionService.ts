@@ -41,6 +41,7 @@ const END_NOTES: Partial<Record<TraceEndReason, string>> = {
   "step-limit": "Trace stopped at the step limit. Raise it in Settings to record more.",
   "size-limit": "Trace stopped at its size limit; later steps were not recorded.",
   "time-limit": "Trace stopped at the 30 s time limit; later steps were not recorded.",
+  idle: "Trace ended after inactivity while a setInterval was still running; the program may not be finished.",
 };
 
 export type ExecutionListener = (event: ExecutionEvent, runId: RunId) => void;
@@ -240,7 +241,7 @@ export class ExecutionService {
     if (note) notificationActions.push(this.store, "warning", note);
     if (error) executionActions.setError(this.store, error);
     executionActions.finish(this.store, {
-      status: reason === "exception" ? "Failed" : "Completed",
+      status: reason === "exception" || (reason === "idle" && error) ? "Failed" : "Completed",
       durationMs: this.now() - this.startedAt,
       stopped: false,
     });

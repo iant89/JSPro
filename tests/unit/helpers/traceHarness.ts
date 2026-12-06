@@ -11,6 +11,7 @@ export interface HarnessResult {
   frames: TraceFrame[];
   session: TraceSession;
   logs: string[];
+  /** Earlier-registered timers can write here. */
   /** Error that escaped the program, if any. */
   error: unknown;
   finished: Extract<ExecutionEvent, { type: "traceFinished" }> | undefined;
@@ -28,7 +29,13 @@ export async function runTraced(
   });
   const code = (modules[0] as { code: string }).code.replace(/^export \{\};?\s*$/m, "");
   const events: ExecutionEvent[] = [];
-  const target: Record<string, unknown> = {};
+  // The worker global stands in as a plain object that owns the timer functions, so the session can wrap them.
+  const target: Record<string, unknown> = {
+    setTimeout: globalThis.setTimeout,
+    clearTimeout: globalThis.clearTimeout,
+    setInterval: globalThis.setInterval,
+    clearInterval: globalThis.clearInterval,
+  };
   const session = startTraceSession({
     runId: asRunId("run1"),
     stepLimit: opts.stepLimit ?? 10_000,
@@ -39,7 +46,14 @@ export async function runTraced(
   });
   const logs: string[] = [];
   const fmt = (v: unknown): string => (typeof v === "string" ? v : JSON.stringify(v));
-  const globals = { console: { log: (...a: unknown[]) => logs.push(a.map(fmt).join(" ")) }, __jspro: target["__jspro"] };
+  const globals = {
+    console: { log: (...a: unknown[]) => logs.push(a.map(fmt).join(" ")) },
+    __jspro: target["__jspro"],
+    setTimeout: target["setTimeout"],
+    clearTimeout: target["clearTimeout"],
+    setInterval: target["setInterval"],
+    clearInterval: target["clearInterval"],
+  };
   const names = Object.keys(globals);
   let error: unknown;
   try {

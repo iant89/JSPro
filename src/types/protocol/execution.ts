@@ -46,7 +46,7 @@ export interface TraceBatchEvent extends ProtocolMessage<"traceBatch"> {
 /** The trace has ended inside the worker (step cap, size budget, or the entry settled and the worker went quiet). */
 export interface TraceFinishedEvent extends ProtocolMessage<"traceFinished"> {
   runId: RunId;
-  endReason: Extract<TraceEndReason, "completed" | "exception" | "step-limit" | "size-limit">;
+  endReason: Extract<TraceEndReason, "completed" | "exception" | "step-limit" | "size-limit" | "idle">;
   stepLimit: number;
   frameCount: number;
   error?: RuntimeError;

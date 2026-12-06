@@ -29,7 +29,7 @@ export const MAX_STACK_ENTRIES = 100;
 /** Frames per postMessage, and the longest a buffered frame waits (both bound what a Stop can lose). */
 export const BATCH_SIZE = 500;
 export const FLUSH_MS = 100;
-/** The trace ends when the entry settled and no step ran for this long. */
+/** The trace ends when the entry settled, no timeout is pending, and no step ran for this long. */
 export const QUIET_MS = 500;
 
 export const STEP_LIMIT_ERROR_NAME = "JSProStepLimit";
@@ -434,10 +434,55 @@ export interface TraceSession {
 
 export function startTraceSession(o: TraceSessionOptions): TraceSession {
   const now = o.now ?? (() => Date.now());
-  const setTimer = o.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
   const quiet = o.quietMs ?? QUIET_MS;
   let finished = false;
   let seq = 0;
+
+  // Timers the user program sets must not end the trace early: count pending one-shot timeouts and live
+  // intervals by wrapping the worker globals. The runtime's own timers use the originals, captured first.
+  type TimerFn = (...args: unknown[]) => unknown;
+  const g = o.target as { setTimeout?: TimerFn; clearTimeout?: TimerFn; setInterval?: TimerFn; clearInterval?: TimerFn };
+  const origSet = g.setTimeout;
+  const origClear = g.clearTimeout;
+  const origSetInterval = g.setInterval;
+  const origClearInterval = g.clearInterval;
+  const pendingTimeouts = new Set<unknown>();
+  const liveIntervals = new Set<unknown>();
+  if (typeof origSet === "function" && typeof origClear === "function") {
+    g.setTimeout = (fn: unknown, ms?: unknown, ...args: unknown[]) => {
+      if (typeof fn !== "function") return origSet.call(g, fn, ms, ...args);
+      const handle: unknown = origSet.call(
+        g,
+        (...cbArgs: unknown[]) => {
+          pendingTimeouts.delete(handle);
+          return (fn as TimerFn)(...cbArgs);
+        },
+        ms,
+        ...args,
+      );
+      pendingTimeouts.add(handle);
+      return handle;
+    };
+    g.clearTimeout = (handle?: unknown) => {
+      pendingTimeouts.delete(handle);
+      return origClear.call(g, handle);
+    };
+  }
+  if (typeof origSetInterval === "function" && typeof origClearInterval === "function") {
+    g.setInterval = (fn: unknown, ms?: unknown, ...args: unknown[]) => {
+      const handle: unknown = origSetInterval.call(g, fn, ms, ...args);
+      liveIntervals.add(handle);
+      return handle;
+    };
+    g.clearInterval = (handle?: unknown) => {
+      liveIntervals.delete(handle);
+      return origClearInterval.call(g, handle);
+    };
+  }
+  const setTimer =
+    o.setTimer ?? ((fn: () => void, ms: number) => (typeof origSet === "function" ? origSet.call(g, fn, ms) : setTimeout(fn, ms)));
+  const clearTimer =
+    o.clearTimer ?? ((h: unknown) => (typeof origClear === "function" ? origClear.call(g, h) : clearTimeout(h as ReturnType<typeof setTimeout>)));
 
   const post = (frames: TraceFrame[]) =>
     o.post({ type: "traceBatch", id: asRequestId(`trace-batch-${seq++}`), runId: o.runId, frames });
@@ -456,8 +501,8 @@ export function startTraceSession(o: TraceSessionOptions): TraceSession {
     emitBatch: post,
     onHalt: (reason) => endWith(reason),
     now,
-    setTimer: o.setTimer,
-    clearTimer: o.clearTimer,
+    setTimer,
+    clearTimer,
     byteBudget: o.byteBudget,
     batchSize: o.batchSize,
   });
@@ -466,8 +511,16 @@ export function startTraceSession(o: TraceSessionOptions): TraceSession {
   const watch = (): void => {
     if (finished) return;
     const idle = now() - runtime.lastActivity();
-    if (idle >= quiet) endWith(runtime.firstError() ? "exception" : "completed");
-    else setTimer(watch, quiet - idle);
+    if (idle < quiet) {
+      setTimer(watch, quiet - idle);
+    } else if (pendingTimeouts.size > 0) {
+      // A setTimeout is still waiting to run: the program is not finished. The wall-clock cap and Stop still bound this.
+      setTimer(watch, quiet);
+    } else if (liveIntervals.size > 0) {
+      endWith("idle"); // a setInterval never settles; this is inactivity, not completion
+    } else {
+      endWith(runtime.firstError() ? "exception" : "completed");
+    }
   };
 
   return {

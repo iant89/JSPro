@@ -156,6 +156,38 @@ describe("trace runtime: end of trace", () => {
     expect(r.events.flatMap((e) => (e.type === "traceBatch" ? e.frames : [])).some((f) => f.location.line === 2 && f.depth === 1)).toBe(true);
   });
 
+  it("does not end the trace while a setTimeout is pending, and records the callback that runs later", async () => {
+    const r = await runTraced(`console.log("start");\nsetTimeout(() => {\n  console.log("later");\n}, 1000);`);
+    r.session.entrySettled();
+    await vi.advanceTimersByTimeAsync(QUIET_MS * 2);
+    expect(r.events.some((e) => e.type === "traceFinished")).toBe(false); // 1000 ms timer still pending
+    await vi.advanceTimersByTimeAsync(600);
+    expect(r.logs).toEqual(["start", "later"]);
+    await vi.advanceTimersByTimeAsync(QUIET_MS + 10);
+    expect(r.events.find((e) => e.type === "traceFinished")).toMatchObject({ endReason: "completed" });
+    const frames = r.events.flatMap((e) => (e.type === "traceBatch" ? e.frames : []));
+    expect(frames.some((f) => f.location.line === 3 && f.depth === 1)).toBe(true);
+  });
+
+  it("a cleared timeout no longer holds the trace open", async () => {
+    const r = await runTraced(`const t = setTimeout(() => {}, 100000);\nclearTimeout(t);`);
+    r.session.entrySettled();
+    await vi.advanceTimersByTimeAsync(QUIET_MS + 10);
+    expect(r.events.find((e) => e.type === "traceFinished")).toMatchObject({ endReason: "completed" });
+  });
+
+  it("a quiet window with a live setInterval ends as 'idle', not 'completed'; clearing it ends 'completed'", async () => {
+    const live = await runTraced(`setInterval(() => {}, 100000);`);
+    live.session.entrySettled();
+    await vi.advanceTimersByTimeAsync(QUIET_MS + 10);
+    expect(live.events.find((e) => e.type === "traceFinished")).toMatchObject({ endReason: "idle" });
+
+    const cleared = await runTraced(`const i = setInterval(() => {}, 100000);\nclearInterval(i);`);
+    cleared.session.entrySettled();
+    await vi.advanceTimersByTimeAsync(QUIET_MS + 10);
+    expect(cleared.events.find((e) => e.type === "traceFinished")).toMatchObject({ endReason: "completed" });
+  });
+
   it("reports 'exception' with the first recorded error", async () => {
     const r = await runTraced(`console.log(1);`);
     r.session.userError({ kind: "exception", name: "RangeError", message: "first" });

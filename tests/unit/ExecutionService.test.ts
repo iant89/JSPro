@@ -316,7 +316,7 @@ describe("ExecutionService trace runs (P5-02)", () => {
     return { store, service, sink, calls, workers, transpile };
   }
   const batch = (n: number): ExecutionEvent => ({ type: "traceBatch", id: asRequestId("b"), runId: asRunId("run1"), frames: Array.from({ length: n }, (_, i) => frame(i)) });
-  const traceFinished = (endReason: "completed" | "exception" | "step-limit" | "size-limit", error?: { name: string; message: string }): ExecutionEvent => ({
+  const traceFinished = (endReason: "completed" | "exception" | "step-limit" | "size-limit" | "idle", error?: { name: string; message: string }): ExecutionEvent => ({
     type: "traceFinished",
     id: asRequestId("t"),
     runId: asRunId("run1"),
@@ -366,6 +366,17 @@ describe("ExecutionService trace runs (P5-02)", () => {
     expect(exec(store).status).toBe("Completed");
     expect(w.terminated).toBe(true);
     expect(store.getState().notifications.items.some((n) => n.message.includes("step limit"))).toBe(true);
+  });
+
+  it("an idle end completes the run and warns that the program may not be finished", async () => {
+    const { service, workers, store, calls } = traced();
+    await service.record();
+    const w = workers[0] as FakeWorker;
+    w.emit({ type: "ready", id: asRequestId("x0"), runId: asRunId("run1") });
+    w.emit(traceFinished("idle"));
+    expect(exec(store).status).toBe("Completed");
+    expect(calls.at(-1)).toBe("finish:idle");
+    expect(store.getState().notifications.items.some((n) => n.message.includes("inactivity"))).toBe(true);
   });
 
   it("an exception trace ends the run as Failed with the error", async () => {

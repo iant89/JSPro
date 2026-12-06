@@ -44,8 +44,10 @@ export interface TraceFrame {
  * "exception": same, but an uncaught error was recorded. "step-limit": the step cap halted the run.
  * "stopped": the user pressed Stop. "time-limit": the wall-clock cap ended it.
  * "size-limit": the total trace size budget ended it.
+ * "idle": the entry settled and nothing ran for the quiet window, but a setInterval was still live
+ * (it never settles), so the program may not be finished. Word it as "ended after inactivity", not "completed".
  */
-export type TraceEndReason = "completed" | "exception" | "step-limit" | "stopped" | "time-limit" | "size-limit";
+export type TraceEndReason = "completed" | "exception" | "step-limit" | "stopped" | "time-limit" | "size-limit" | "idle";
 
 /** What the recorder left out, so the Debugger tab can say so instead of implying a full capture. */
 export interface TraceCaptureNotes {
