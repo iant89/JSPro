@@ -75,16 +75,16 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **Editor caret made visible (2px accent line)** · PR #41
 - [x] **Menus organized, with submenus** · PR #42
 
-## Phase 5 — Debugger and timeline
+## Phase 5 — Debugger and timeline (complete)
 
-- [ ] **P5-01 — Instrumentation transformer** · P4-02 · EX/sonnet · *step/enter/exit hooks; scope-aware locals with TDZ safety; source positions preserved* · *unit snapshot of transformed output*
-- [ ] **P5-02 — Trace runtime + step cap** · P5-01, P4-03 · EX/sonnet · *records frames, stack, locals; cap from setting halts infinite loops; partial trace on exception* · *unit*
-- [ ] **P5-03 — BreakpointManager + gutter** · P3-03 · EX/sonnet + FE/sonnet · *tap gutter toggles; persisted per file; survives edits by line mapping* · *unit + RTL*
-- [ ] **P5-04 — TracePlayer + Debugger tab** · P5-02, P5-03, P2-05 · EX/sonnet + FE/sonnet · *Forward/Back/Over/Into/Out, next/prev breakpoint, call stack, variables, exception; editor highlight* · *unit navigation + E2E record & step*
-- [ ] **P5-05 — Fingerprinting + DiagnosticTimelineService** · P4-07, P3-01 · DX/sonnet · *all 7 event types; debounced, deduped; persisted per project; auto-record setting* · *unit fingerprint stability + diffing*
-- [ ] **P5-06 — Timeline tab** · P5-05, P2-05 · FE/sonnet · *filter by severity/type/file/time; tap to navigate with "location shifted" note; clear* · *RTL*
+- [x] **P5-01 — Instrumentation transformer** · P4-02 · EX/sonnet · *step/enter/exit hooks; scope-aware locals with TDZ safety; source positions preserved* · *unit snapshot of transformed output*
+- [x] **P5-02 — Trace runtime + step cap** · P5-01, P4-03 · EX/sonnet · *records frames, stack, locals; cap from setting halts infinite loops; partial trace on exception* · *unit*
+- [x] **P5-03 — BreakpointManager + gutter** · P3-03 · EX/sonnet + FE/sonnet · *tap gutter toggles; persisted per file; survives edits by line mapping* · *unit + RTL*
+- [x] **P5-04 — TracePlayer + Debugger tab** · P5-02, P5-03, P2-05 · EX/sonnet + FE/sonnet · *Forward/Back/Over/Into/Out, next/prev breakpoint, call stack, variables, exception; editor highlight* · *unit navigation + E2E record & step*
+- [x] **P5-05 — Fingerprinting + DiagnosticTimelineService** · P4-07, P3-01 · DX/sonnet · *all 7 event types; debounced, deduped; persisted per project; auto-record setting* · *unit fingerprint stability + diffing*
+- [x] **P5-06 — Timeline tab** · P5-05, P2-05 · FE/sonnet · *filter by severity/type/file/time; tap to navigate with "location shifted" note; clear* · *RTL*
 - [x] **P5-07 — Debugger + timeline slice scaffold** · — · QF/haiku · *`src/app/slices/debugger.ts` and `timeline.ts` with state shapes and empty actions, wired into `appStore.ts`; no behavior change* · *unit (initial state)*
-- [~] **P5-08 — Quick-toolbar mode command + Analyze Code** · — · QF/haiku · *`view.toggleQuickToolbarMode` switches `quickToolbarMode` (symbols ↔ navigation) from View menu and More drawer; `run.analyze` runs an immediate analysis and opens Problems, disabled while an analysis is running* · *RTL/unit*
+- [x] **P5-08 — Quick-toolbar mode command + Analyze Code** · — · QF/haiku · *`view.toggleQuickToolbarMode` switches `quickToolbarMode` (symbols ↔ navigation) from View menu and More drawer; `run.analyze` runs an immediate analysis and opens Problems, disabled while an analysis is running* · *RTL/unit*
 
 ## Phase 6 — Userscripts
 
