@@ -20,7 +20,14 @@ const chrome = EditorView.theme(
       overscrollBehavior: "contain",
     },
     ".cm-content": { caretColor: "var(--color-accent)", padding: "var(--space-2) 0" },
-    ".cm-cursor, .cm-dropCursor": { borderLeftColor: "var(--color-accent)" },
+    /* Our caret, drawn by drawSelection(). Two pixels wide so it stays visible on dense
+       mobile screens; the base theme's 1.2px black line is overridden here. */
+    ".cm-cursor, .cm-dropCursor": {
+      borderLeftColor: "var(--color-accent)",
+      borderLeftWidth: "2px",
+      borderLeftStyle: "solid",
+      marginLeft: "-1px",
+    },
     ".cm-gutters": {
       backgroundColor: "var(--color-surface)",
       color: "var(--color-text-muted)",
