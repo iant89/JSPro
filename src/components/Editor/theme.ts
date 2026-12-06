@@ -72,6 +72,25 @@ const chrome = EditorView.theme(
       borderRadius: "var(--radius)",
       fontSize: "14px",
     },
+    /* Breakpoints: a dot column left of the numbers, and the number itself turns red and bold. */
+    ".cm-breakpoint-gutter .cm-gutterElement": {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      minWidth: "16px",
+      color: "var(--color-error)",
+      cursor: "pointer",
+    },
+    ".cm-lineNumbers .cm-gutterElement": { cursor: "pointer" },
+    ".cm-lineNumbers .cm-gutterElement.cm-breakpoint-line": { color: "var(--color-error)", fontWeight: "700" },
+    /* Touch: after a tap the gutter widens so a line number is a finger-sized target (rows stay one line tall). */
+    ".cm-scroller.cm-bp-expanded .cm-breakpoint-gutter .cm-gutterElement": { minWidth: "24px" },
+    ".cm-scroller.cm-bp-expanded .cm-lineNumbers .cm-gutterElement": {
+      minWidth: "44px",
+      textAlign: "center",
+      boxSizing: "border-box",
+    },
+    ".cm-scroller.cm-bp-expanded .cm-gutters": { backgroundColor: "var(--color-surface-raised)" },
     ".cm-foldGutter span": { display: "inline-flex", alignItems: "center", justifyContent: "center", minWidth: "24px" },
     ".cm-foldPlaceholder": {
       backgroundColor: "var(--color-surface-raised)",

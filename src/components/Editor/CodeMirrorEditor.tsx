@@ -26,6 +26,7 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
   const focus = useStoreSelector((s) => s.diagnostics.focus);
   const statementFocus = useStoreSelector((s) => s.statements.focus);
   const viewStates = workspace.viewStates;
+  const breakpoints = workspace.breakpoints;
   const menu = useContextMenu();
   const hostRef = useRef<HTMLDivElement>(null);
   const sessionRef = useRef<EditorSession | null>(null);
@@ -35,7 +36,7 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
   useEffect(() => {
     const host = hostRef.current;
     if (host === null) return;
-    const session = new EditorSession(host, documents, optionsRef.current, viewStates);
+    const session = new EditorSession(host, documents, optionsRef.current, viewStates, breakpoints);
     sessionRef.current = session;
     setEditorSession(session);
     return () => {
@@ -43,7 +44,7 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
       session.destroy();
       sessionRef.current = null;
     };
-  }, [documents, viewStates]);
+  }, [documents, viewStates, breakpoints]);
 
   useEffect(() => {
     sessionRef.current?.activate(fileId);

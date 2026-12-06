@@ -1,4 +1,5 @@
 import type { WorkspaceServices } from "../services/files/workspaceServices";
+import { registerBreakpointCommands } from "./breakpointCommands";
 import { registerConsoleCommands } from "./consoleCommands";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
@@ -181,6 +182,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerProblemCommands(registry);
   registerAnalyzeCommand(registry);
   registerRunCommands(registry);
+  registerBreakpointCommands(registry);
   registerStatementCommands(registry);
   registerTabCommands(registry);
   registerTransferCommands(registry);

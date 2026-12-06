@@ -17,14 +17,14 @@ function foreignTextFieldFocused(view: EditorView): boolean {
   return el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement;
 }
 
-function whenEditor(extra?: (session: EditorSession) => boolean): () => boolean {
+export function whenEditor(extra?: (session: EditorSession) => boolean): () => boolean {
   return () => {
     const session = activeSession();
     return session !== null && !foreignTextFieldFocused(session.view) && (extra?.(session) ?? true);
   };
 }
 
-function withSession(action: (session: EditorSession) => void): () => void {
+export function withSession(action: (session: EditorSession) => void): () => void {
   return () => {
     const session = activeSession();
     if (session === null) return;
