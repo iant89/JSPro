@@ -66,7 +66,7 @@ describe("timeline slice scaffold", () => {
       events: [],
       loading: false,
       error: null,
-      filter: { eventType: null, fileId: null },
+      filter: { eventType: null, fileId: null, severity: null, range: "all" },
       truncated: false,
     });
   });
@@ -78,7 +78,7 @@ describe("timeline slice scaffold", () => {
     timelineActions.setError(store, "Storage unavailable");
     expect(store.getState().timeline).toMatchObject({ loading: false, error: "Storage unavailable" });
     timelineActions.setFilter(store, { eventType: "created" });
-    expect(store.getState().timeline.filter).toEqual({ eventType: "created", fileId: null });
+    expect(store.getState().timeline.filter).toEqual({ eventType: "created", fileId: null, severity: null, range: "all" });
     timelineActions.setEvents(store, []);
     expect(store.getState().timeline.error).toBeNull();
   });

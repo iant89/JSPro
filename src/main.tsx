@@ -51,8 +51,9 @@ async function start() {
   startConsoleBridge(store, execution);
   const { service: preview } = startPreview(store, workspace.files, compiler);
   const { service: diagnostics } = startDiagnostics(store, workspace.files, compiler);
-  new DiagnosticTimelineService({ store, db }).start();
-  const commands = new CommandRegistry({ store, workspace, execution, preview, diagnostics });
+  const timeline = new DiagnosticTimelineService({ store, db });
+  timeline.start();
+  const commands = new CommandRegistry({ store, workspace, execution, preview, diagnostics, timeline });
   registerCoreCommands(commands);
   void workspace.start();
 
