@@ -146,8 +146,9 @@ test.describe("edit commands", () => {
     await expect(menu.getByRole("menuitem", { name: /^Copy/ })).toBeDisabled();
     await menu.getByRole("menuitem", { name: /^Select All/ }).click();
     await expect(menu).toBeHidden();
-    await expect(page.locator(".cm-selectionBackground").first()).toBeVisible();
-    await page.keyboard.press("Escape");
+    // Select All ran: the editor is focused and its selection covers the document (the native selection mirrors it).
+    await expect(content(page)).toBeFocused();
+    await expect.poll(() => page.evaluate(() => window.getSelection()?.toString().length ?? 0)).toBeGreaterThan(10);
   });
 
   test("Undo works from the keyboard", async ({ page }, testInfo) => {
