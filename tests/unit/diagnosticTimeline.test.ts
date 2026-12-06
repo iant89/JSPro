@@ -185,3 +185,26 @@ describe("DiagnosticTimelineService", () => {
     expect((await db.listTimeline(P)).map((e) => e.eventType)).toEqual(["resolved", "reintroduced", "analysis-completed"]);
   });
 });
+
+describe("DiagnosticTimelineService.clear", () => {
+  it("deletes stored events, empties the store and forgets the baseline", async () => {
+    const s = setup();
+    await s.analyze([diag()]);
+    expect(await s.events()).toHaveLength(2);
+    expect(await s.svc.clear(P)).toBe(true);
+    expect(await s.events()).toEqual([]);
+    expect(s.store.getState().timeline).toMatchObject({ events: [], truncated: false, error: null });
+    // The baseline is gone, so the same problem is recorded as created again.
+    await s.analyze([diag()]);
+    expect((await s.events()).map((e) => e.eventType)).toEqual(["created", "analysis-completed"]);
+  });
+
+  it("reports a storage failure and keeps the events", async () => {
+    const s = setup();
+    await s.analyze([diag()]);
+    s.db.clearTimeline = () => Promise.reject(new Error("disk full"));
+    expect(await s.svc.clear(P)).toBe(false);
+    expect(s.store.getState().timeline.error).toContain("disk full");
+    expect(s.store.getState().timeline.events).toHaveLength(2);
+  });
+});

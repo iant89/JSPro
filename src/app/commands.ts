@@ -10,9 +10,11 @@ import { registerRunCommands } from "./runCommands";
 import type { PreviewService } from "../services/preview/PreviewService";
 import type { ExecutionService } from "../services/execution/ExecutionService";
 import { registerFormatCommands } from "./formatCommands";
+import { registerTimelineCommands } from "./timelineCommands";
 import { registerTabCommands } from "./tabCommands";
 import { registerTransferCommands } from "./transferCommands";
 import type { AppStore } from "./appStore";
+import type { DiagnosticTimelineService } from "../services/timeline/DiagnosticTimelineService";
 import type { DiagnosticService } from "../services/diagnostics/DiagnosticService";
 import type { BottomDockTab } from "../types/settings";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
@@ -34,6 +36,8 @@ export interface CommandContext {
   preview?: PreviewService;
   /** On-demand diagnostics. Absent in tests that do not wire it; Analyze Code is then disabled. */
   diagnostics?: DiagnosticService;
+  /** Diagnostic history. Absent in tests that do not wire it; Clear Timeline is then disabled. */
+  timeline?: DiagnosticTimelineService;
 }
 
 export interface Command {
@@ -180,6 +184,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerFileCommands(registry);
   registerPreviewCommands(registry);
   registerProblemCommands(registry);
+  registerTimelineCommands(registry);
   registerAnalyzeCommand(registry);
   registerRunCommands(registry);
   registerBreakpointCommands(registry);

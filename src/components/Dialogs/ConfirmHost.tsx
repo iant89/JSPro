@@ -22,6 +22,13 @@ function describe(request: ConfirmRequest): { title: string; message: string } {
         title: `Delete project ${request.name}?`,
         message: `The project and its ${request.fileCount} ${request.fileCount === 1 ? "file" : "files"} will be permanently deleted. This can't be undone.`,
       };
+    case "clear-timeline": {
+      const n = request.eventCount;
+      return {
+        title: "Clear the timeline?",
+        message: `${n} ${n === 1 ? "event" : "events"} of this project's diagnostic history will be permanently deleted. This can't be undone.`,
+      };
+    }
   }
 }
 
@@ -66,7 +73,7 @@ export function ConfirmHost() {
     <ConfirmDialog
       title={title}
       message={message}
-      actions={[{ id: "delete", label: "Delete", tone: "danger" }]}
+      actions={[{ id: "delete", label: pending.request.kind === "clear-timeline" ? "Clear" : "Delete", tone: "danger" }]}
       onChoose={() => settle(true)}
       onCancel={() => settle(false)}
     />
