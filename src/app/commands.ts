@@ -3,7 +3,7 @@ import { registerConsoleCommands } from "./consoleCommands";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
 import { registerPreviewCommands } from "./previewCommands";
-import { registerProblemCommands } from "./problemCommands";
+import { registerAnalyzeCommand, registerProblemCommands } from "./problemCommands";
 import { registerStatementCommands } from "./statementCommands";
 import { registerRunCommands } from "./runCommands";
 import type { PreviewService } from "../services/preview/PreviewService";
@@ -12,6 +12,7 @@ import { registerFormatCommands } from "./formatCommands";
 import { registerTabCommands } from "./tabCommands";
 import { registerTransferCommands } from "./transferCommands";
 import type { AppStore } from "./appStore";
+import type { DiagnosticService } from "../services/diagnostics/DiagnosticService";
 import type { BottomDockTab } from "../types/settings";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
 import { isQuickSymbolToolbarVisible } from "../components/QuickSymbolToolbar/visibility";
@@ -30,6 +31,8 @@ export interface CommandContext {
   execution?: ExecutionService;
   /** Live preview. Absent in tests that do not wire it; its commands are then disabled. */
   preview?: PreviewService;
+  /** On-demand diagnostics. Absent in tests that do not wire it; Analyze Code is then disabled. */
+  diagnostics?: DiagnosticService;
 }
 
 export interface Command {
@@ -47,6 +50,8 @@ export interface Command {
   claimShortcut?: boolean;
   /** True for commands that need arguments (invoked by UI controls, not listed in menus). */
   hidden?: boolean;
+  /** Optional label that depends on current state (e.g. the next mode). Falls back to `title`. */
+  displayTitle?: (ctx: CommandContext) => string;
   run: (ctx: CommandContext, args?: CommandArgs) => void | Promise<void>;
 }
 
@@ -72,6 +77,13 @@ export class CommandRegistry {
   list(category?: CommandCategory): Command[] {
     const all = [...this.commands.values()];
     return category === undefined ? all : all.filter((c) => c.category === category);
+  }
+
+  /** The label to show for a command right now (its `displayTitle` when it has one). */
+  titleOf(id: string): string | undefined {
+    const command = this.commands.get(id);
+    if (command === undefined) return undefined;
+    return command.displayTitle?.(this.ctx) ?? command.title;
   }
 
   isEnabled(id: string, args?: CommandArgs): boolean {
@@ -127,6 +139,19 @@ export function registerCoreCommands(registry: CommandRegistry): void {
     },
   });
   registry.register({
+    id: "view.toggleQuickToolbarMode",
+    title: "Toggle Quick Toolbar Mode",
+    category: "View",
+    displayTitle: ({ store }) =>
+      store.getState().settings.quickToolbarMode === "navigation"
+        ? "Switch Quick Toolbar to Symbols"
+        : "Switch Quick Toolbar to Navigation Keys",
+    run: ({ store }) => {
+      const next = store.getState().settings.quickToolbarMode === "navigation" ? "symbols" : "navigation";
+      settingsActions.patch(store, { quickToolbarMode: next });
+    },
+  });
+  registry.register({
     id: "view.openSettings",
     title: "Application Settings",
     category: "View",
@@ -154,6 +179,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerFileCommands(registry);
   registerPreviewCommands(registry);
   registerProblemCommands(registry);
+  registerAnalyzeCommand(registry);
   registerRunCommands(registry);
   registerStatementCommands(registry);
   registerTabCommands(registry);

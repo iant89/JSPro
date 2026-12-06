@@ -82,6 +82,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     "view.togglePreview",
     "view.toggleDock",
     "view.toggleQuickSymbolToolbar",
+    "view.toggleQuickToolbarMode",
     "-",
     {
       submenu: "panel",
@@ -100,7 +101,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     "-",
     "view.openSettings",
   ],
-  Debug: ["run.run", "run.stop"],
+  Debug: ["run.run", "run.stop", "run.analyze"],
   Help: ["help.about"],
 };
 
@@ -110,7 +111,7 @@ function toEntry(registry: CommandRegistry, id: string): MenuItemModel | null {
   return {
     kind: "item",
     id: c.id,
-    title: c.title,
+    title: registry.titleOf(c.id) ?? c.title,
     ...(c.shortcut !== undefined ? { shortcut: c.shortcut } : {}),
     enabled: registry.isEnabled(c.id),
   };

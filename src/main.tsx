@@ -49,10 +49,10 @@ async function start() {
   });
   startConsoleBridge(store, execution);
   const { service: preview } = startPreview(store, workspace.files, compiler);
-  const commands = new CommandRegistry({ store, workspace, execution, preview });
+  const { service: diagnostics } = startDiagnostics(store, workspace.files, compiler);
+  const commands = new CommandRegistry({ store, workspace, execution, preview, diagnostics });
   registerCoreCommands(commands);
   void workspace.start();
-  startDiagnostics(store, workspace.files, compiler);
 
   const rootElement = document.getElementById("root");
   if (rootElement === null) throw new Error("Missing #root element");
