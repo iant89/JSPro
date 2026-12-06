@@ -1,6 +1,6 @@
 import { startDebouncedSync, type DebouncedSyncHandle } from "../persistence/debouncedSync";
 import type { PersistenceStore } from "../files/PersistenceStore";
-import { DEFAULT_SETTINGS, type AppSettings, type QuickSymbolVisibility, type ThemeId } from "../../types/settings";
+import { DEFAULT_SETTINGS, type AppSettings, type QuickSymbolVisibility, type QuickToolbarMode, type ThemeId } from "../../types/settings";
 
 /** Legacy localStorage key. Settings now live in IndexedDB; this is only read once to migrate. */
 export const SETTINGS_STORAGE_KEY = "jspro.settings.v1";
@@ -17,6 +17,7 @@ export const SETTINGS_LIMITS = {
 
 const THEMES: readonly ThemeId[] = ["dark-graphite"];
 const QUICK_SYMBOLS: readonly QuickSymbolVisibility[] = ["auto", "always", "never"];
+const QUICK_MODES: readonly QuickToolbarMode[] = ["symbols", "navigation"];
 const MAX_FONT_FAMILY_LENGTH = 300;
 const MAX_ENTRY_FILE_LENGTH = 500;
 
@@ -58,6 +59,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     tabSize: pickInt(r.tabSize, D.tabSize, L.tabSize.min, L.tabSize.max),
     lineWrapping: pickBool(r.lineWrapping, D.lineWrapping),
     quickSymbolToolbar: pickEnum(r.quickSymbolToolbar, QUICK_SYMBOLS, D.quickSymbolToolbar),
+    quickToolbarMode: pickEnum(r.quickToolbarMode, QUICK_MODES, D.quickToolbarMode),
     blockPinchZoom: pickBool(r.blockPinchZoom, D.blockPinchZoom),
     autosaveEnabled: pickBool(r.autosaveEnabled, D.autosaveEnabled),
     autosaveDebounceMs: pickInt(r.autosaveDebounceMs, D.autosaveDebounceMs, L.autosaveDebounceMs.min, L.autosaveDebounceMs.max),

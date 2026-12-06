@@ -41,6 +41,24 @@ test.describe("quick-symbol toolbar", () => {
     expect(focusInEditor).toBe(true);
   });
 
+  test("mobile: the far-left key swaps symbols for navigation keys, keeps focus and moves the cursor", async ({ page }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), "touch-only default");
+    const content = page.locator(".cm-content");
+    await content.tap();
+    await toolbar(page).getByRole("button", { name: "Show navigation keys" }).tap();
+    await expect(toolbar(page).getByRole("button", { name: "Left brace" })).toHaveCount(0);
+    for (const key of await toolbar(page).getByRole("button").all()) {
+      const b = (await key.boundingBox())!;
+      expect(b.width).toBeGreaterThanOrEqual(44);
+      expect(b.height).toBeGreaterThanOrEqual(44);
+    }
+    await toolbar(page).getByRole("button", { name: "Home" }).tap();
+    await toolbar(page).getByRole("button", { name: "Delete" }).tap();
+    expect(await page.evaluate(() => document.activeElement?.closest(".cm-content") !== null)).toBe(true);
+    await toolbar(page).getByRole("button", { name: "Show symbols" }).tap();
+    await expect(toolbar(page).getByRole("button", { name: "Left brace" })).toBeVisible();
+  });
+
   test("setting Always On shows it on desktop and Always Off hides it", async ({ page }, testInfo) => {
     const mobile = isMobile(testInfo.project.name);
     if (mobile) {

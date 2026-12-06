@@ -36,6 +36,7 @@ import type { FileId } from "../../types/ids";
 import type { EditorViewSnapshot } from "../../types/project";
 import type { DocumentSource, EditorDocument } from "./documents";
 import { insertQuickSymbol } from "../QuickSymbolToolbar/insertSymbol";
+import { runNavKey, type NavKeyId } from "../QuickSymbolToolbar/navKeys";
 import type { QuickSymbol } from "../QuickSymbolToolbar/symbols";
 import { revealStatementRange, statementHighlight } from "./statementHighlight";
 import { diagnosticMarkers, marksForFile, revealDiagnosticRange, setDiagnosticMarks } from "./diagnosticMarkers";
@@ -287,6 +288,11 @@ export class EditorSession {
   }
   insertSymbol(symbol: QuickSymbol): boolean {
     return insertQuickSymbol(this.view, symbol);
+  }
+
+  /** Cursor movement / forward delete from the mobile toolbar's navigation keys. */
+  navigate(key: NavKeyId): boolean {
+    return runNavKey(this.view, key);
   }
 
   destroy(): void {

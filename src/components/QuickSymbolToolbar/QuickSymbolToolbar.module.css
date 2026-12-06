@@ -34,3 +34,13 @@
 .key:disabled {
   opacity: 0.5;
 }
+
+.modeKey {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
