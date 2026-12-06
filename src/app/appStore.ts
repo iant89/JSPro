@@ -11,12 +11,14 @@ import { createStore, type Store } from "./createStore";
 import { createConsoleSlice, type ConsoleSlice } from "./slices/console";
 import { createDiagnosticsSlice, type DiagnosticsSlice } from "./slices/diagnostics";
 import { createExecutionSlice, type ExecutionSlice } from "./slices/execution";
+import { createPreviewSlice, type PreviewSlice } from "./slices/preview";
 import { createStatementsSlice, type StatementsSlice } from "./slices/statements";
 
-export type { ConsoleSlice, DiagnosticsSlice, ExecutionSlice, StatementsSlice };
+export type { ConsoleSlice, DiagnosticsSlice, ExecutionSlice, PreviewSlice, StatementsSlice };
 export { consoleActions } from "./slices/console";
 export { diagnosticsActions } from "./slices/diagnostics";
 export { executionActions } from "./slices/execution";
+export { previewActions } from "./slices/preview";
 export { statementsActions } from "./slices/statements";
 
 export interface WorkspaceSlice {
@@ -89,6 +91,7 @@ export interface AppState {
   console: ConsoleSlice;
   diagnostics: DiagnosticsSlice;
   statements: StatementsSlice;
+  preview: PreviewSlice;
   ui: UiSlice;
 }
 
@@ -105,6 +108,7 @@ export function createInitialState(): AppState {
     console: createConsoleSlice(),
     diagnostics: createDiagnosticsSlice(),
     statements: createStatementsSlice(),
+    preview: createPreviewSlice(),
     ui: { settingsOpen: false, mobileMenuOpen: false, aboutOpen: false, mobileLayout: false },
   };
 }

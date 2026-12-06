@@ -11,6 +11,7 @@ import { MOBILE_QUERY } from "./hooks/useMediaQuery";
 import { CompilerClient } from "./services/diagnostics/CompilerClient";
 import { startConsoleBridge } from "./services/execution/consoleBridge";
 import { ExecutionService } from "./services/execution/ExecutionService";
+import { startPreview } from "./services/preview/startPreview";
 import { startDiagnostics } from "./services/diagnostics/startDiagnostics";
 import { snapshotProjectFiles } from "./services/files/projectSnapshot";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
@@ -47,7 +48,8 @@ async function start() {
     },
   });
   startConsoleBridge(store, execution);
-  const commands = new CommandRegistry({ store, workspace, execution });
+  const { service: preview } = startPreview(store, workspace.files, compiler);
+  const commands = new CommandRegistry({ store, workspace, execution, preview });
   registerCoreCommands(commands);
   void workspace.start();
   startDiagnostics(store, workspace.files, compiler);
@@ -57,7 +59,7 @@ async function start() {
 
   createRoot(rootElement).render(
     <StrictMode>
-      <AppServicesProvider value={{ store, commands, workspace }}>
+      <AppServicesProvider value={{ store, commands, workspace, preview }}>
         <App />
       </AppServicesProvider>
     </StrictMode>,
