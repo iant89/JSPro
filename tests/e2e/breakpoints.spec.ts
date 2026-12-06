@@ -42,7 +42,7 @@ test("desktop: F9 and the Run menu toggle the cursor line", async ({ page }, tes
   await page.keyboard.press("F9");
   await expect(marked(page)).toHaveCount(0);
 
-  await page.getByRole("menuitem", { name: "Run", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Run / Debug", exact: true }).click();
   await page.getByRole("menuitem", { name: /^Toggle Breakpoint/ }).click();
   await expect(marked(page)).toHaveText("2");
 });

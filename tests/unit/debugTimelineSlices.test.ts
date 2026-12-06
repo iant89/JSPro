@@ -28,6 +28,7 @@ describe("debugger slice scaffold", () => {
       trace: null,
       currentStepIndex: null,
       recording: false,
+      traceRecordedAt: null,
     });
   });
 

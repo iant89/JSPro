@@ -37,12 +37,12 @@ type LayoutEntry = string | "-" | { submenu: string; title: string; items: Layou
 
 const CATEGORY_ORDER: readonly CommandCategory[] = ["File", "Edit", "View", "Debug", "Help"];
 
-/** PROMPT.md section 5 calls the Debug category "Debug / Run"; Run and Stop live here, so it reads "Run". */
+/** PROMPT.md section 5 calls the Debug category "Debug / Run"; it holds Run, Stop and the debugger, so it reads "Run / Debug". */
 const CATEGORY_LABEL: Readonly<Record<CommandCategory, string>> = {
   File: "File",
   Edit: "Edit",
   View: "View",
-  Debug: "Run",
+  Debug: "Run / Debug",
   Help: "Help",
 };
 
@@ -101,7 +101,30 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     "-",
     "view.openSettings",
   ],
-  Debug: ["run.run", "run.stop", "run.analyze", "-", "run.toggleBreakpoint"],
+  Debug: [
+    "run.run",
+    "run.stop",
+    "run.analyze",
+    "debug.recordTrace",
+    "-",
+    {
+      submenu: "steps",
+      title: "Step Through Trace",
+      items: [
+        "debug.first",
+        "debug.back",
+        "debug.forward",
+        "debug.into",
+        "debug.over",
+        "debug.out",
+        "debug.last",
+        "-",
+        "debug.previousBreakpoint",
+        "debug.nextBreakpoint",
+      ],
+    },
+    "run.toggleBreakpoint",
+  ],
   Help: ["help.about"],
 };
 
