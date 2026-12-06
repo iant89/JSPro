@@ -111,3 +111,57 @@ describe("QuickSymbolToolbar", () => {
     expect(store.getState().settings.quickSymbolToolbar).toBe("always");
   });
 });
+
+describe("QuickSymbolToolbar navigation keys", () => {
+  it("swaps symbols for navigation keys and back, remembering the mode", async () => {
+    const user = userEvent.setup();
+    const { store } = await setup(true);
+    await user.click(screen.getByRole("button", { name: "Show navigation keys" }));
+    expect(store.getState().settings.quickToolbarMode).toBe("navigation");
+    expect(screen.queryByRole("button", { name: "Left brace" })).toBeNull();
+    for (const n of ["Left", "Right", "Up", "Down", "Delete", "Home", "End", "Page Up", "Page Down"]) {
+      expect(screen.getByRole("button", { name: n })).toBeTruthy();
+    }
+    await user.click(screen.getByRole("button", { name: "Show symbols" }));
+    expect(store.getState().settings.quickToolbarMode).toBe("symbols");
+    expect(screen.getByRole("button", { name: "Left brace" })).toBeTruthy();
+  });
+
+  it("moves the cursor and deletes forward", async () => {
+    const user = userEvent.setup();
+    const { view } = await setup(true);
+    await user.click(screen.getByRole("button", { name: "Show navigation keys" }));
+    act(() => view().dispatch({ selection: EditorSelection.cursor(0) }));
+    await user.click(screen.getByRole("button", { name: "Right" }));
+    expect(view().state.selection.main.head).toBe(1);
+    await user.click(screen.getByRole("button", { name: "Left" }));
+    expect(view().state.selection.main.head).toBe(0);
+    await user.click(screen.getByRole("button", { name: "End" }));
+    expect(view().state.selection.main.head).toBe(2);
+    await user.click(screen.getByRole("button", { name: "Home" }));
+    expect(view().state.selection.main.head).toBe(0);
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(view().state.doc.toString()).toBe("b");
+  });
+
+  it("repeats while held and does not double-act on the trailing click", async () => {
+    const { view, store } = await setup(true);
+    act(() => settingsActions.patch(store, { quickToolbarMode: "navigation" }));
+    act(() => view().dispatch({ selection: EditorSelection.cursor(0) }));
+    vi.useFakeTimers();
+    try {
+      const btn = screen.getByRole("button", { name: "Right" });
+      fireEvent.pointerDown(btn);
+      act(() => void vi.advanceTimersByTime(400));
+      expect(view().state.selection.main.head).toBe(1);
+      act(() => void vi.advanceTimersByTime(60));
+      expect(view().state.selection.main.head).toBe(2);
+      fireEvent.pointerUp(btn);
+      fireEvent.click(btn);
+      act(() => void vi.advanceTimersByTime(500));
+      expect(view().state.selection.main.head).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

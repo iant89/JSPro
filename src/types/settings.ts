@@ -1,5 +1,7 @@
 export type ThemeId = "dark-graphite";
 export type QuickSymbolVisibility = "auto" | "always" | "never";
+/** Which key set the Quick-Symbol toolbar shows. */
+export type QuickToolbarMode = "symbols" | "navigation";
 export type BottomDockTab = "console" | "problems" | "statements" | "debugger" | "timeline";
 
 /** Minimum font size for inputs/editor on mobile to prevent iOS focus-zoom. */
@@ -14,6 +16,7 @@ export interface AppSettings {
   tabSize: number;
   lineWrapping: boolean;
   quickSymbolToolbar: QuickSymbolVisibility;
+  quickToolbarMode: QuickToolbarMode;
   /** iOS Safari gesturestart lock. ON by default. */
   blockPinchZoom: boolean;
   autosaveEnabled: boolean;
@@ -35,6 +38,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   tabSize: 2,
   lineWrapping: false,
   quickSymbolToolbar: "auto",
+  quickToolbarMode: "symbols",
   blockPinchZoom: true,
   autosaveEnabled: true,
   autosaveDebounceMs: 800,
