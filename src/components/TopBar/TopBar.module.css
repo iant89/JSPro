@@ -110,3 +110,34 @@
   font-size: 12px;
   font-family: var(--font-mono);
 }
+
+.dropdownItemOpen {
+  background: var(--color-border);
+}
+
+.chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.separator {
+  height: 1px;
+  margin: var(--space-1) 0;
+  background: var(--color-border);
+}
+
+.submenuWrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.submenu {
+  top: calc(-1 * var(--space-1) - 1px);
+  left: 100%;
+}
+
+.submenuFlip {
+  left: auto;
+  right: 100%;
+}

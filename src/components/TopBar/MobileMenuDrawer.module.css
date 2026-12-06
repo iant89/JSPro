@@ -42,8 +42,11 @@
 }
 
 .item {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   width: 100%;
+  min-height: 44px;
   text-align: left;
   padding: 0 var(--space-3);
   background: transparent;
@@ -60,4 +63,30 @@
   color: var(--color-text-muted);
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.submenuTrigger {
+  color: var(--color-text);
+}
+
+.chevron,
+.chevronOpen {
+  flex: none;
+  color: var(--color-text-muted);
+  transition: transform 120ms ease;
+}
+
+.chevronOpen {
+  transform: rotate(90deg);
+}
+
+.submenuBody {
+  border-left: 2px solid var(--color-border);
+  margin-left: var(--space-3);
+}
+
+.separator {
+  height: 1px;
+  margin: var(--space-1) var(--space-3);
+  background: var(--color-border);
 }
