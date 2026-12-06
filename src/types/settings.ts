@@ -28,6 +28,8 @@ export interface AppSettings {
   debuggerStepLimit: number;
   /** Project path of the file Run starts from (e.g. "src/main.ts"). Empty = automatic (active file, else main.ts, else the first runnable file). */
   entryFile: string;
+  /** Show a dialog when a newer deployed build is detected. Turned off by "Don't notify me again". */
+  notifyOnUpdate: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -48,6 +50,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   preserveConsoleBetweenRuns: false,
   debuggerStepLimit: 10_000,
   entryFile: "",
+  notifyOnUpdate: true,
 };
 
 export interface LayoutState {

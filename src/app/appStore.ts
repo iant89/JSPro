@@ -63,6 +63,8 @@ export interface UiSlice {
   /** Mobile slide-over menu drawer. Mutually exclusive with the explorer/preview drawers on mobile. */
   mobileMenuOpen: boolean;
   aboutOpen: boolean;
+  /** Build id of a newer deployed version the user has not dismissed yet, or null. */
+  updateAvailable: string | null;
   /** Mirrors the mobile breakpoint (set by AppLayout) so store actions can enforce one-slide-over-at-a-time. */
   mobileLayout: boolean;
 }
@@ -117,7 +119,7 @@ export function createInitialState(): AppState {
     preview: createPreviewSlice(),
     debugger: createDebuggerSlice(),
     timeline: createTimelineSlice(),
-    ui: { settingsOpen: false, mobileMenuOpen: false, aboutOpen: false, mobileLayout: false },
+    ui: { settingsOpen: false, mobileMenuOpen: false, aboutOpen: false, updateAvailable: null, mobileLayout: false },
   };
 }
 
@@ -193,6 +195,8 @@ export const uiActions = {
       const next = { ...s, ui: { ...s.ui, mobileMenuOpen: open } };
       return open ? openExclusive(next, "menu") : next;
     }),
+  setUpdateAvailable: (store: AppStore, version: string | null) =>
+    store.setState((s) => (s.ui.updateAvailable === version ? s : { ...s, ui: { ...s.ui, updateAvailable: version } })),
   setAboutOpen: (store: AppStore, open: boolean) =>
     store.setState((s) => (s.ui.aboutOpen === open ? s : { ...s, ui: { ...s.ui, aboutOpen: open } })),
   /**

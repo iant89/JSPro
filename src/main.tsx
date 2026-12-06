@@ -19,6 +19,7 @@ import { snapshotProjectFiles } from "./services/files/projectSnapshot";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
 import { startLayoutPersistence } from "./services/layout/LayoutPersistence";
 import { startSettingsPersistence } from "./services/settings/SettingsPersistence";
+import { startVersionCheck } from "./services/version/startVersionCheck";
 import "./styles/global.css";
 
 async function start() {
@@ -67,6 +68,7 @@ async function start() {
   const commands = new CommandRegistry({ store, workspace, execution, preview, diagnostics, timeline });
   registerCoreCommands(commands);
   void workspace.start();
+  startVersionCheck(store);
 
   const rootElement = document.getElementById("root");
   if (rootElement === null) throw new Error("Missing #root element");

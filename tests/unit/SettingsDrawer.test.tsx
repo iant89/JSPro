@@ -75,7 +75,7 @@ describe("SettingsDrawer", () => {
   it("commits valid font sizes only and warns about the mobile clamp", async () => {
     const user = userEvent.setup();
     const { store } = renderWithServices(<SettingsDrawer />, {
-      ui: { settingsOpen: true, mobileMenuOpen: false, aboutOpen: false, mobileLayout: true },
+      ui: { settingsOpen: true, mobileMenuOpen: false, aboutOpen: false, updateAvailable: null, mobileLayout: true },
     });
     const input = screen.getByLabelText("Editor font size (px)");
     expect(screen.queryByRole("alert")).toBeNull();
