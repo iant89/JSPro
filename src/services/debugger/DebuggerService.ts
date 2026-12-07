@@ -37,7 +37,7 @@ export class DebuggerService implements TraceSink {
     this.stepLimit = stepLimit;
     this.fileIds.clear();
     debuggerActions.setTrace(this.options.store, null);
-    debuggerActions.setRecording(this.options.store, true);
+    debuggerActions.setRecording(this.options.store, true, stepLimit);
   }
 
   append(frames: TraceFrame[]): void {
@@ -48,6 +48,7 @@ export class DebuggerService implements TraceSink {
       for (const s of frame.callStack) this.resolve(s.location);
       this.frames.push(frame);
     }
+    debuggerActions.setRecordedSteps(this.options.store, this.frames.length);
   }
 
   finish(info: { endReason: TraceEndReason; error?: RuntimeError; capture?: TraceCaptureNotes }): void {

@@ -1,7 +1,7 @@
 import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { debuggerActions } from "../../src/app/appStore";
+import { debuggerActions, executionActions } from "../../src/app/appStore";
 import { DebuggerTab } from "../../src/components/BottomDock/tabs/DebuggerTab";
 import { endReasonText, omittedLocalsNote, staleFileIds } from "../../src/components/BottomDock/tabs/debuggerModel";
 import { buildMenuModel, flattenMenuItems } from "../../src/components/TopBar/menuModel";
@@ -163,5 +163,30 @@ describe("debugger model", () => {
     expect(staleFileIds(t, 100, () => 200)).toEqual([F]);
     expect(staleFileIds(t, 100, () => 50)).toEqual([]);
     expect(staleFileIds(t, null, () => 200)).toEqual([]);
+  });
+});
+
+describe("debugger panel progress and toolbar", () => {
+  it("Record & Trace is an icon-only button with an accessible name, in the fixed toolbar", () => {
+    setup(null);
+    const bar = screen.getByRole("toolbar", { name: "Debugger controls" });
+    const record = within(bar).getByRole("button", { name: "Record & Trace" });
+    expect(record).toHaveAttribute("title", "Record & Trace");
+    expect(record.textContent).toBe("");
+  });
+
+  it("shows a compile state while the run starts, then real recording progress", () => {
+    const { store } = setup(null);
+    act(() => executionActions.begin(store, "main.ts"));
+    expect(screen.getByRole("status")).toHaveTextContent("Compiling instrumented code");
+    expect(screen.getByRole("progressbar")).not.toHaveAttribute("value");
+    act(() => {
+      debuggerActions.setRecording(store, true, 200);
+      debuggerActions.setRecordedSteps(store, 50);
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("Recording trace…");
+    expect(screen.getByRole("status")).toHaveTextContent("50 steps");
+    expect(screen.getByRole("progressbar")).toHaveAttribute("value", "25");
+    expect(screen.queryByText(/No trace yet/)).toBeNull();
   });
 });

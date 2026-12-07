@@ -18,11 +18,14 @@ describe("DebuggerService", () => {
     expect(store.getState().debugger.recording).toBe(true);
     expect(store.getState().debugger.trace).toBeNull();
     svc.append([frame(0), frame(1, "gone.ts")]);
+    expect(store.getState().debugger).toMatchObject({ recordedSteps: 2, recordingStepLimit: 100 });
     svc.append([frame(2)]);
+    expect(store.getState().debugger.recordedSteps).toBe(3);
     expect(store.getState().debugger.trace).toBeNull(); // never a half-built trace
     svc.finish({ endReason: "step-limit", capture: { stepsWithOmittedLocals: 1, localsStoppedAtStep: null } });
     const { trace, recording } = store.getState().debugger;
     expect(recording).toBe(false);
+    expect(store.getState().debugger.recordedSteps).toBe(0);
     expect(trace).toMatchObject({ runId: "run1", endReason: "step-limit", stepLimit: 100, capture: { stepsWithOmittedLocals: 1 } });
     expect(trace?.frames.map((f) => f.location.fileId)).toEqual(["f1", null, "f1"]);
     expect(trace?.frames[0]?.callStack[0]?.location.fileId).toBe("f1");

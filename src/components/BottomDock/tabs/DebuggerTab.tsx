@@ -18,6 +18,7 @@ import type { FileId } from "../../../types/ids";
 import styles from "../BottomDock.module.css";
 import own from "./DebuggerTab.module.css";
 import { ValueNode } from "./ConsoleValue";
+import { ProgressStatus } from "./ProgressStatus";
 import { endReasonText, isTruncated, kindLabel, locationText, omittedLocalsNote, staleFileIds } from "./debuggerModel";
 
 const STEP_BUTTONS: ReadonlyArray<{ id: string; label: string; Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }> = [
@@ -38,8 +39,9 @@ const STEP_BUTTONS: ReadonlyArray<{ id: string; label: string; Icon: ComponentTy
  */
 export function DebuggerTab() {
   const { commands, workspace } = useAppServices();
-  const { trace, currentStepIndex, recording, breakpointsByFile, traceRecordedAt } = useStoreSelector((s) => s.debugger);
-  useStoreSelector((s) => s.execution.status); // Record & Trace enablement follows the run state
+  const { trace, currentStepIndex, recording, recordedSteps, recordingStepLimit, breakpointsByFile, traceRecordedAt } = useStoreSelector((s) => s.debugger);
+  const runStatus = useStoreSelector((s) => s.execution.status); // Record & Trace enablement follows the run state
+  const compiling = !recording && runStatus === "Starting";
   const [, bump] = useReducer((n: number) => n + 1, 0);
   // A file saved after the recording makes the trace stale; the file service reports every edit.
   useEffect(() => workspace.files.subscribe(() => bump()), [workspace]);
@@ -61,11 +63,12 @@ export function DebuggerTab() {
         <button
           type="button"
           className={`${own.btn} ${own.record}`}
+          aria-label="Record & Trace"
+          title="Record & Trace"
           disabled={!commands.isEnabled("debug.recordTrace")}
           onClick={() => void commands.execute("debug.recordTrace")}
         >
           <CircleDot size={16} aria-hidden={true} />
-          Record &amp; Trace
         </button>
         {STEP_BUTTONS.map(({ id, label, Icon }) => (
           <button
@@ -82,8 +85,15 @@ export function DebuggerTab() {
         ))}
       </div>
 
-      {recording && <p className={own.note} role="status">Recording…</p>}
-      {!recording && trace === null && (
+      {compiling && <ProgressStatus state="Compiling instrumented code…" />}
+      {recording && (
+        <ProgressStatus
+          state="Recording trace…"
+          detail={`${recordedSteps.toLocaleString()} steps`}
+          {...(recordingStepLimit > 0 ? { fraction: recordedSteps / recordingStepLimit } : {})}
+        />
+      )}
+      {!recording && !compiling && trace === null && (
         <p className={styles.empty}>
           No trace yet. Record &amp; Trace runs the entry file once and records each step, so you can step back and forth through it. Breakpoints
           mark the steps you can jump to.
