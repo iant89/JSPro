@@ -69,6 +69,12 @@ describe("ProblemsTab", () => {
     expect(screen.getByRole("button", { name: /^Errors 1/ })).toHaveAttribute("aria-pressed", "false");
   });
 
+  it("shows the severity counts together in one labelled bar", () => {
+    setupTab();
+    const bar = screen.getByRole("group", { name: "Filter by severity" });
+    expect(within(bar).getAllByRole("button").map((b) => b.textContent)).toEqual(["Errors 1", "Warnings 1", "Info 1"]);
+  });
+
   it("says so honestly when there is nothing, and while the compiler starts", () => {
     const { store } = renderWithServices(<ProblemsTab />);
     expect(screen.getByText(/appear here after the first analysis/)).toBeInTheDocument();

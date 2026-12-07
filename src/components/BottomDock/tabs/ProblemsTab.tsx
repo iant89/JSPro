@@ -51,7 +51,7 @@ export function ProblemsTab() {
               className={`${styles.filter} ${on ? styles.filterOn : ""}`}
               onClick={() => diagnosticsActions.toggleSeverity(store, category)}
             >
-              <Icon size={16} aria-hidden="true" className={styles[ICON_CLASS[category]]} />
+              <Icon size={14} aria-hidden="true" className={styles[ICON_CLASS[category]]} />
               {plural} {countOf(counts, category)}
             </button>
           );
