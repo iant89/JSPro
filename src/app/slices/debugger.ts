@@ -16,12 +16,17 @@ export interface DebuggerSlice {
   currentStepIndex: number | null;
   /** True while a trace run is recording. */
   recording: boolean;
+  /** Steps received so far by the current recording, and its step cap (for the progress bar). Zero when not recording. */
+  recordedSteps: number;
+  recordingStepLimit: number;
+  /** True from Record & Trace until the recording starts or the run fails: the instrumented compile. */
+  preparing: boolean;
   /** When `trace` was stored (ms since epoch), for the stale-trace note. Null with no trace. */
   traceRecordedAt: number | null;
 }
 
 export function createDebuggerSlice(): DebuggerSlice {
-  return { breakpointsByFile: {}, trace: null, currentStepIndex: null, recording: false, traceRecordedAt: null };
+  return { breakpointsByFile: {}, trace: null, currentStepIndex: null, recording: false, recordedSteps: 0, recordingStepLimit: 0, preparing: false, traceRecordedAt: null };
 }
 
 type HasDebugger = { debugger: DebuggerSlice };
@@ -50,6 +55,16 @@ export const debuggerActions = {
       const valid = index !== null && Number.isInteger(index) && index >= 0 && index < max;
       return { ...s, debugger: { ...s.debugger, currentStepIndex: valid ? index : null } };
     }),
-  setRecording: <S extends HasDebugger>(store: Store<S>, recording: boolean) =>
-    store.setState((s) => (s.debugger.recording === recording ? s : { ...s, debugger: { ...s.debugger, recording } })),
+  setRecording: <S extends HasDebugger>(store: Store<S>, recording: boolean, stepLimit = 0) =>
+    store.setState((s) =>
+      s.debugger.recording === recording && s.debugger.recordedSteps === 0 && !s.debugger.preparing
+        ? s
+        : { ...s, debugger: { ...s.debugger, recording, recordedSteps: 0, recordingStepLimit: recording ? stepLimit : 0, preparing: false } },
+    ),
+  /** Record & Trace was requested; cleared when the recording starts (setRecording) or the run ends without one. */
+  setPreparing: <S extends HasDebugger>(store: Store<S>, preparing: boolean) =>
+    store.setState((s) => (s.debugger.preparing === preparing ? s : { ...s, debugger: { ...s.debugger, preparing } })),
+  /** Live count of steps received by the running recording. */
+  setRecordedSteps: <S extends HasDebugger>(store: Store<S>, recordedSteps: number) =>
+    store.setState((s) => (s.debugger.recordedSteps === recordedSteps ? s : { ...s, debugger: { ...s.debugger, recordedSteps } })),
 } as const;

@@ -49,7 +49,13 @@ export function registerDebuggerCommands(registry: CommandRegistry): void {
     when: ({ execution, store }) => (execution?.canRun() ?? false) && !store.getState().debugger.recording,
     run: async ({ execution, store }) => {
       layoutActions.showDockTab(store, "debugger");
-      await execution?.record();
+      debuggerActions.setPreparing(store, true);
+      try {
+        await execution?.record();
+      } finally {
+        // record() resolves once the worker has started or the run failed; either way the compile is over.
+        debuggerActions.setPreparing(store, false);
+      }
     },
   });
 

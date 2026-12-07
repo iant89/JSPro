@@ -10,6 +10,7 @@ import { ConsoleTab } from "./tabs/ConsoleTab";
 import { ProblemsTab } from "./tabs/ProblemsTab";
 import { StatementsTab } from "./tabs/StatementsTab";
 import styles from "./BottomDock.module.css";
+import { ProgressStatus } from "./tabs/ProgressStatus";
 
 // Debugger and Timeline are fetched on first open, which keeps them out of the entry chunk.
 const loadDebuggerTab = () => import("./tabs/DebuggerTab").then((m) => ({ default: m.DebuggerTab }));
@@ -58,9 +59,7 @@ function LazyPanel({ id, label, Panel }: { id: BottomDockTab; label: string; Pan
     <PanelLoadBoundary label={label} onRetry={retry}>
       <Suspense
         fallback={
-          <div className={styles.panelStatus} role="status" aria-live="polite">
-            <p>Loading {label}…</p>
-          </div>
+          <ProgressStatus state={`Loading ${label}…`} />
         }
       >
         <Current />
