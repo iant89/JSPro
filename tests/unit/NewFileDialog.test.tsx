@@ -76,6 +76,19 @@ describe("NewFileDialog", () => {
     expect(screen.getByRole("radio", { name: /Blank/ })).toBeChecked();
   });
 
+  it("filters multi-dot names by their real extension and partial extensions by prefix", async () => {
+    const user = userEvent.setup();
+    await setup();
+    await user.type(nameBox(), "app.test.ts");
+    expect(radios().some((t) => /TypeScript class/.test(t))).toBe(true);
+    expect(radios().some((t) => /CSS/.test(t))).toBe(false);
+    await user.clear(nameBox());
+    await user.type(nameBox(), "a.t");
+    expect(radios().some((t) => /TypeScript module/.test(t))).toBe(true);
+    expect(radios().some((t) => /React component \(TSX\)/.test(t))).toBe(true);
+    expect(radios().some((t) => /JSON/.test(t))).toBe(false);
+  });
+
   it("shows bad-name and duplicate errors inline and stays open", async () => {
     const user = userEvent.setup();
     const { workspace } = await setup();

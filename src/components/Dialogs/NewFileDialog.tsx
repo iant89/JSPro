@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Form
 import { projectDialogActions } from "../../app/appStore";
 import { submitNewFile } from "../../app/fileCommands";
 import { useAppServices } from "../../app/StoreContext";
-import { FILE_TEMPLATES, fileTemplatesFor, type FileTemplate, type FileTemplateGroup } from "../../services/templates";
+import { FILE_TEMPLATES, type FileTemplate, type FileTemplateGroup } from "../../services/templates";
 import styles from "./NewFileDialog.module.css";
 
 const GROUPS: readonly FileTemplateGroup[] = ["Scripts", "Web", "Data", "Userscripts"];
@@ -21,10 +21,20 @@ function splitName(name: string): { base: string; ext: string } {
   return dot > 0 ? { base: name.slice(0, dot), ext: name.slice(dot) } : { base: name, ext: "" };
 }
 
-/** What the user has typed after the base name's first dot, used to filter templates (`a.user.j` → `user.j`). */
-function typedExtension(name: string): string {
-  const dot = name.indexOf(".");
-  return dot > 0 ? name.slice(dot + 1) : "";
+/**
+ * Templates that fit the typed extension: Blank, plus those whose suffix the name already ends with
+ * (`app.test.ts` → `.ts`, `a.user.js` → `.user.js` and `.js`) or that the typed extension is the start
+ * of (`a.t` → `.ts`, `.tsx`). No extension yet: all of them.
+ */
+function templatesForName(name: string): FileTemplate[] {
+  const { ext } = splitName(name.trim());
+  if (ext === "" || ext === ".") return [...FILE_TEMPLATES];
+  const lower = name.trim().toLowerCase();
+  const typed = ext.toLowerCase();
+  return FILE_TEMPLATES.filter((t) => {
+    const suffix = t.extension.toLowerCase();
+    return suffix === "" || lower.endsWith(suffix) || suffix.startsWith(typed);
+  });
 }
 
 /** New File chooser (P6B-05). Mounted lazily; renders while `projectDialogs.newFileOpen` is set. */
@@ -40,7 +50,7 @@ export function NewFileDialog() {
   const titleId = useId();
   const errorId = useId();
 
-  const visible = useMemo(() => fileTemplatesFor(typedExtension(name)), [name]);
+  const visible = useMemo(() => templatesForName(name), [name]);
   // A selection that the typed extension filtered out falls back to Blank.
   const effectiveId = visible.some((t) => t.id === selectedId) ? selectedId : BLANK_ID;
   const close = () => projectDialogActions.closeNewFile(store);
