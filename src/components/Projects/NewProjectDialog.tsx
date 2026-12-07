@@ -104,7 +104,9 @@ export function NewProjectDialog() {
               <span className={styles.cardTitle}>
                 From GitHub repository
               </span>
-              <span className={styles.cardText}>Import a repository as a new project.</span>
+              <span className={styles.cardText}>
+                {importEnabled ? "Import a repository as a new project." : "Not available while offline."}
+              </span>
             </button>
           )}
         </div>

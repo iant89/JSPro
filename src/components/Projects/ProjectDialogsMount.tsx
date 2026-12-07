@@ -11,7 +11,7 @@ const loadHost = () => import("./ProjectDialogs");
  * first time one opens; if loading fails the user gets a message and Retry, not a blank screen.
  */
 export function ProjectDialogsMount() {
-  const open = useStoreSelector((s) => s.projectDialogs.dialog === "new-project" || s.projectDialogs.dialog === "switcher");
+  const open = useStoreSelector((s) => s.projectDialogs.dialog !== null);
   const [Host, setHost] = useState(() => lazy(loadHost));
   const { store } = useAppServices();
   if (!open) return null;

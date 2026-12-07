@@ -166,7 +166,7 @@ export class GitHubClient {
       return new GitHubError("rate-limited", `GitHub's request limit has been reached.${resets}${hint}`, resetAt !== undefined ? { resetAt } : {});
     }
     if (s === 403) {
-      return new GitHubError("forbidden", "GitHub refused the request. The token may lack access to this repository, or it may need SSO authorization.");
+      return new GitHubError("forbidden", "GitHub refused the request. You may be sending requests too fast (wait a minute and retry), or the token may lack access to this repository or need SSO authorization.");
     }
     return new GitHubError("network", `GitHub replied with an error (${s}).`);
   }
