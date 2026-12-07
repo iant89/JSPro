@@ -168,6 +168,21 @@ describe("StatementsTab", () => {
     expect(store.getState().statements.activeId).toBe("s2");
   });
 
+  it("keeps the nav pane fixed and scrolls only the active statement into view", async () => {
+    const user = userEvent.setup();
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    setup();
+    const nav = screen.getByRole("group", { name: "Statement navigation" });
+    expect(nav.className).toMatch(/statementNav/);
+    expect(nav.querySelectorAll("button")).toHaveLength(4);
+    expect(screen.getByRole("list", { name: "Statements" }).contains(nav)).toBe(false);
+    await user.click(screen.getByRole("button", { name: "Last" }));
+    expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    expect(scroll.mock.contexts.at(-1)).toBe(screen.getByRole("button", { name: /stmt s3/ }));
+    expect(nav.contains(scroll.mock.contexts.at(-1) as Node)).toBe(false);
+  });
+
   it("navigation is disabled when the file has no statements", () => {
     const { store } = setup();
     act(() => workspaceActions.activate(store, B));
