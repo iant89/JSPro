@@ -17,8 +17,10 @@ import { createProjectDialogsSlice, type ProjectDialogsSlice } from "./slices/pr
 import { createStatementsSlice, type StatementsSlice } from "./slices/statements";
 import { createTimelineSlice, type TimelineSlice } from "./slices/timeline";
 import { createUserscriptSlice, type UserscriptSlice } from "./slices/userscript";
+import { createVaultSlice, type VaultSlice } from "./slices/vault";
+import { createGitSlice, type GitSlice } from "./slices/git";
 
-export type { ConsoleSlice, DebuggerSlice, DiagnosticsSlice, ExecutionSlice, PreviewSlice, ProjectDialogsSlice, StatementsSlice, TimelineSlice, UserscriptSlice };
+export type { ConsoleSlice, DebuggerSlice, DiagnosticsSlice, ExecutionSlice, GitSlice, PreviewSlice, ProjectDialogsSlice, StatementsSlice, TimelineSlice, UserscriptSlice, VaultSlice };
 export { consoleActions } from "./slices/console";
 export { debuggerActions } from "./slices/debugger";
 export { diagnosticsActions } from "./slices/diagnostics";
@@ -28,6 +30,8 @@ export { projectDialogActions } from "./slices/projects";
 export { statementsActions } from "./slices/statements";
 export { timelineActions } from "./slices/timeline";
 export { userscriptActions } from "./slices/userscript";
+export { vaultActions } from "./slices/vault";
+export { gitActions } from "./slices/git";
 
 export interface WorkspaceSlice {
   activeProjectId: ProjectId | null;
@@ -113,6 +117,8 @@ export interface AppState {
   debugger: DebuggerSlice;
   timeline: TimelineSlice;
   userscript: UserscriptSlice;
+  vault: VaultSlice;
+  git: GitSlice;
   ui: UiSlice;
 }
 
@@ -134,6 +140,8 @@ export function createInitialState(): AppState {
     debugger: createDebuggerSlice(),
     timeline: createTimelineSlice(),
     userscript: createUserscriptSlice(),
+    vault: createVaultSlice(),
+    git: createGitSlice(),
     ui: { settingsOpen: false, mobileMenuOpen: false, aboutOpen: false, updateAvailable: null, mobileLayout: false },
   };
 }
