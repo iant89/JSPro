@@ -638,3 +638,8 @@
   padding: 0 var(--space-3);
   touch-action: manipulation;
 }
+
+/* scrollIntoView must stop below the sticky Statements nav pane, not under it. */
+.statementNav ~ .problemList button {
+  scroll-margin-top: calc(var(--touch-target) + 2 * var(--space-2) + 1px);
+}
