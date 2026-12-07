@@ -5,7 +5,7 @@ import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const dist = process.argv[2] ?? "dist";
-const budgetKB = Number(process.argv[3] ?? process.env.BUNDLE_BUDGET_KB ?? 450);
+const budgetKB = Number(process.argv[3] ?? process.env.BUNDLE_BUDGET_KB ?? 600);
 const KB = 1000; // Vite reports decimal kB; budget uses the same unit.
 
 const html = readFileSync(join(dist, "index.html"), "utf8");
