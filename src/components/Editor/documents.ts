@@ -14,6 +14,8 @@ export interface EditorDocument {
 export interface DocumentSource {
   list(): EditorDocument[];
   get(id: FileId): EditorDocument | undefined;
+  /** Project-relative path of a file, when known. Lets the compiler resolve relative imports for completion. */
+  pathOf?(id: FileId): string | undefined;
   /** Called with the full text whenever the user edits a document. */
   update(id: FileId, content: string): void;
 }

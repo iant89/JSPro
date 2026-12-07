@@ -6,7 +6,7 @@ import { TranspileError, transpileProject } from "./transpile";
 
 /**
  * Compiler worker: long-lived, the only context that loads `typescript`.
- * Handles `transpile`, `syncFiles`, `analyze` and `format`.
+ * Handles `transpile`, `syncFiles`, `analyze`, `format`, `completions` and `completionDetails`.
  */
 
 interface WorkerScope {
@@ -38,7 +38,7 @@ export function handleRequest(req: CompilerRequest): CompilerResponse {
 }
 
 /**
- * Full handler: `syncFiles` and `analyze` (which loads lib files lazily, so it is async) share one
+ * Full handler: `syncFiles`, `analyze`, `completions` and `completionDetails` (which loads lib files lazily, so it is async) share one
  * `AnalysisSession`; everything else goes through the synchronous `handleRequest`.
  */
 export function createHandler(session = new AnalysisSession()): (req: CompilerRequest) => Promise<CompilerResponse> {
@@ -52,6 +52,14 @@ export function createHandler(session = new AnalysisSession()): (req: CompilerRe
           const started = Date.now();
           const { diagnostics, statements } = await session.analyze(req.fileIds, req.includeStatements);
           return { type: "analyzeResult", id: req.id, version: req.version, diagnostics, statements, durationMs: Date.now() - started };
+        }
+        case "completions": {
+          const r = await session.completions(req.file, req.position, req.triggerCharacter);
+          return { type: "completionsResult", id: req.id, ...r };
+        }
+        case "completionDetails": {
+          const r = await session.completionDetails(req.file, req.position, req.name, req.source);
+          return { type: "completionDetailsResult", id: req.id, ...r };
         }
         default:
           return handleRequest(req);

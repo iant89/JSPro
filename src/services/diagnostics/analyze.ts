@@ -1,7 +1,7 @@
 import ts from "typescript";
 import type { Diagnostic, DiagnosticCategory, DiagnosticSource, StatementInfo } from "../../types/diagnostics";
 import type { FileId } from "../../types/ids";
-import type { VirtualFile } from "../../types/protocol";
+import type { CompletionItem, VirtualFile } from "../../types/protocol";
 import { diagnosticFingerprint, looseDiagnosticFingerprint, normalizeText } from "./DiagnosticFingerprint";
 import { analyzeStatements } from "./statements";
 import { LIB_DIR, LibCache, ROOT_LIBS, type LibLoader, defaultLibLoader } from "./libs";
@@ -80,6 +80,71 @@ export class AnalysisSession {
     this.entries.clear();
     for (const [k, v] of next) this.entries.set(k, v);
     if (changed) this.projectVersion++;
+  }
+
+  /**
+   * Makes `file` current without touching other files (completion runs between debounced syncs).
+   * Content is kept as given; an unchanged file keeps its version so TS reuses its work.
+   */
+  upsertFile(file: VirtualFile): string {
+    const key = `/${file.path}`;
+    const prev = this.entries.get(key);
+    if (!prev || prev.content !== file.content || prev.fileId !== file.fileId) {
+      this.entries.set(key, { fileId: file.fileId as FileId, content: file.content, version: (prev?.version ?? 0) + 1 });
+      this.projectVersion++;
+    }
+    return key;
+  }
+
+  async completions(
+    file: VirtualFile,
+    position: number,
+    triggerCharacter?: string,
+  ): Promise<{ items: CompletionItem[]; isMemberCompletion: boolean }> {
+    if (!isCheckable(file.path)) return { items: [], isMemberCompletion: false };
+    await this.libs.load();
+    const key = this.upsertFile(file);
+    const service = this.ensureService();
+    const options: ts.GetCompletionsAtPositionOptions = {
+      includeCompletionsWithInsertText: true,
+      includeCompletionsForModuleExports: false,
+      includeExternalModuleExports: false,
+      useLabelDetailsInCompletionEntries: false,
+      ...(isTriggerCharacter(triggerCharacter) ? { triggerCharacter } : {}),
+    };
+    const info = service.getCompletionsAtPosition(key, Math.max(0, Math.min(position, file.content.length)), options);
+    if (!info) return { items: [], isMemberCompletion: false };
+    const items: CompletionItem[] = info.entries.map((e) => {
+      const span = e.replacementSpan;
+      return {
+        name: e.name,
+        kind: e.kind,
+        sortText: e.sortText,
+        ...(e.insertText !== undefined && e.insertText !== e.name ? { insertText: e.insertText } : {}),
+        ...(span ? { replaceStart: span.start, replaceEnd: span.start + span.length } : {}),
+        ...(e.source ? { source: e.source } : {}),
+        ...(e.kindModifiers?.includes("optional") ? { optional: true } : {}),
+        ...(e.kindModifiers?.includes("deprecated") ? { deprecated: true } : {}),
+      };
+    });
+    return { items, isMemberCompletion: info.isMemberCompletion };
+  }
+
+  async completionDetails(
+    file: VirtualFile,
+    position: number,
+    name: string,
+    source?: string,
+  ): Promise<{ display: string; documentation: string }> {
+    await this.libs.load();
+    const key = this.upsertFile(file);
+    const service = this.ensureService();
+    const d = service.getCompletionEntryDetails(key, position, name, undefined, source, undefined, undefined);
+    if (!d) return { display: "", documentation: "" };
+    return {
+      display: ts.displayPartsToString(d.displayParts),
+      documentation: ts.displayPartsToString(d.documentation),
+    };
   }
 
   async analyze(fileIds: readonly string[], includeStatements = false): Promise<AnalyzeOutput> {
@@ -194,6 +259,11 @@ export class AnalysisSession {
     }
     return out.sort((a, b) => (a.startOffset ?? 0) - (b.startOffset ?? 0) || a.id.localeCompare(b.id));
   }
+}
+
+const TRIGGER_CHARACTERS = new Set([".", '"', "'", "`", "/", "@", "<", "#", " "]);
+function isTriggerCharacter(c: string | undefined): c is ts.CompletionsTriggerCharacter {
+  return c !== undefined && TRIGGER_CHARACTERS.has(c);
 }
 
 function mapCategory(c: ts.DiagnosticCategory): DiagnosticCategory {

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { diagnosticsActions, statementsActions } from "../../app/appStore";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { useAppServices } from "../../app/StoreContext";
+import { getCompilerClient } from "../../services/diagnostics/compilerRegistry";
 import type { FileId } from "../../types/ids";
 import type { DocumentSource } from "./documents";
 import { EditorSession, type EditorOptions } from "./EditorSession";
@@ -36,7 +37,7 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
   useEffect(() => {
     const host = hostRef.current;
     if (host === null) return;
-    const session = new EditorSession(host, documents, optionsRef.current, viewStates, breakpoints);
+    const session = new EditorSession(host, documents, optionsRef.current, viewStates, breakpoints, getCompilerClient);
     sessionRef.current = session;
     setEditorSession(session);
     return () => {

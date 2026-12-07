@@ -2,6 +2,8 @@ import { asRequestId, type RequestId } from "../../types/ids";
 import type {
   AnalyzeResult,
   CompilerFailure,
+  CompletionDetailsResult,
+  CompletionsResult,
   CompilerResponse,
   TranspileResult,
   VirtualFile,
@@ -76,6 +78,32 @@ export class CompilerClient {
     const res = await this.request({ type: "format", id: this.newId(), file, tabSize });
     if (res.type !== "formatResult") throw new CompilerError(`Unexpected response: ${res.type}`);
     return res.content;
+  }
+
+  /** Completions at a string offset of `file.content` (the file's current text, which may be newer than the last sync). */
+  async completions(file: VirtualFile, position: number, triggerCharacter?: string): Promise<CompletionsResult> {
+    const res = await this.request({
+      type: "completions",
+      id: this.newId(),
+      file,
+      position,
+      ...(triggerCharacter ? { triggerCharacter } : {}),
+    });
+    if (res.type !== "completionsResult") throw new CompilerError(`Unexpected response: ${res.type}`);
+    return res;
+  }
+
+  async completionDetails(file: VirtualFile, position: number, name: string, source?: string): Promise<CompletionDetailsResult> {
+    const res = await this.request({
+      type: "completionDetails",
+      id: this.newId(),
+      file,
+      position,
+      name,
+      ...(source ? { source } : {}),
+    });
+    if (res.type !== "completionDetailsResult") throw new CompilerError(`Unexpected response: ${res.type}`);
+    return res;
   }
 
   dispose(): void {

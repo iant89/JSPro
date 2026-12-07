@@ -48,7 +48,8 @@ import {
 } from "./breakpointGutter";
 import { revealStatementRange, statementHighlight } from "./statementHighlight";
 import { diagnosticMarkers, marksForFile, revealDiagnosticRange, setDiagnosticMarks } from "./diagnosticMarkers";
-import { languageExtension, languageForFileName } from "./languages";
+import { autocompleteUi, scriptCompletionSource, type CompletionBackend } from "./autocomplete";
+import { isScriptLanguage, languageExtension, languageForFileName } from "./languages";
 import { editorTheme } from "./theme";
 
 /** True when the primary pointer is coarse (finger). Desktop keeps the compact fold gutter. */
@@ -98,6 +99,8 @@ export class EditorSession {
     options: EditorOptions,
     private readonly viewStates?: ViewStateSink,
     private readonly breakpoints?: BreakpointSink,
+    /** The compiler used for completions; read per request so a restarted worker is picked up. */
+    private readonly completionBackend?: () => CompletionBackend | null,
   ) {
     this.options = options;
     this.view = new EditorView({
@@ -366,6 +369,7 @@ export class EditorSession {
         EditorState.lineSeparator.of(detectLineSeparator(doc.content)),
         this.baseExtensions(),
         languageExtension(languageForFileName(doc.name)),
+        ...(isScriptLanguage(languageForFileName(doc.name)) ? [this.completionSourceExtension()] : []),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) this.documents.update(doc.id, update.state.sliceDoc());
           if (breakpointsChanged(update) && this.activeId === doc.id) this.breakpoints?.replace(doc.id, breakpointLines(update.state));
@@ -380,11 +384,25 @@ export class EditorSession {
     });
   }
 
+  private completionSourceExtension(): Extension {
+    return scriptCompletionSource({
+      backend: () => this.completionBackend?.() ?? null,
+      file: () => {
+        const id = this.activeId;
+        if (id === null) return null;
+        const doc = this.documents.get(id);
+        if (doc === undefined) return null;
+        return { fileId: id, path: this.documents.pathOf?.(id) ?? doc.name };
+      },
+    });
+  }
+
   private optionExtensions(): Extension {
     return [
       this.tabSizeCompartment.of(this.tabSizeExtension()),
       this.wrapCompartment.of(this.options.lineWrapping ? EditorView.lineWrapping : []),
       this.fontCompartment.of(this.fontExtension()),
+      autocompleteUi(),
     ];
   }
 

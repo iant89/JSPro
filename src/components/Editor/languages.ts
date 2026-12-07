@@ -53,3 +53,8 @@ export function languageExtension(language: FileLanguage): Extension {
       return [];
   }
 }
+
+/** Languages the Compiler worker can complete (JavaScript and TypeScript, with or without JSX). */
+export function isScriptLanguage(language: FileLanguage): boolean {
+  return language === "javascript" || language === "jsx" || language === "typescript" || language === "tsx";
+}
