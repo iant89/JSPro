@@ -1,4 +1,4 @@
-import { MoreHorizontal } from "lucide-react";
+import { Check, FolderPlus, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { projectDialogActions } from "../../app/appStore";
 import { openProject, renameProject } from "../../app/projectCommands";
@@ -91,6 +91,7 @@ export function ProjectSwitcher() {
                         setRenameId(p.id);
                       }}
                     >
+                      <Pencil size={16} aria-hidden="true" />
                       Rename
                     </button>
                     <button
@@ -102,6 +103,7 @@ export function ProjectSwitcher() {
                         void commands.execute("project.delete", { projectId: p.id });
                       }}
                     >
+                      <Trash2 size={16} aria-hidden="true" />
                       Delete
                     </button>
                   </div>
@@ -113,10 +115,12 @@ export function ProjectSwitcher() {
         <div className={styles.actions}>
           {commands.isEnabled("project.new") && (
             <button type="button" className={styles.button} onClick={() => projectDialogActions.openDialog(store, "new-project")}>
+              <FolderPlus size={16} aria-hidden="true" />
               New Project…
             </button>
           )}
           <button type="button" className={`${styles.button} ${styles.primary}`} onClick={close}>
+            <X size={16} aria-hidden="true" />
             Close
           </button>
         </div>
@@ -170,9 +174,11 @@ function RenameForm({
       )}
       <div className={styles.actions}>
         <button type="button" className={styles.button} onClick={onDone}>
+          <X size={16} aria-hidden="true" />
           Cancel
         </button>
         <button type="submit" className={`${styles.button} ${styles.primary}`}>
+          <Check size={16} aria-hidden="true" />
           Rename
         </button>
       </div>

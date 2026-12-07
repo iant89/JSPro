@@ -206,3 +206,10 @@
   border-color: var(--color-accent);
   color: var(--color-accent-contrast);
 }
+
+.action, .danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}

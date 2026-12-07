@@ -1,4 +1,4 @@
-import { PanelRightClose, RefreshCw, Zap } from "lucide-react";
+import { FilePlus, PanelRightClose, RefreshCw, Zap } from "lucide-react";
 import { useCallback } from "react";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
@@ -77,6 +77,7 @@ export function PreviewPanel() {
               className={styles.primaryButton}
               onClick={() => void commands.execute("preview.createIndex")}
             >
+              <FilePlus size={16} aria-hidden="true" />
               Create index.html
             </button>
           </div>

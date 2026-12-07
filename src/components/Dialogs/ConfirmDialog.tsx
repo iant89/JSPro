@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from "react";
+import { Check, Trash2, X } from "lucide-react";
 import styles from "./ConfirmDialog.module.css";
 
 export interface ConfirmAction {
@@ -85,6 +86,7 @@ export function ConfirmDialog({ title, message, actions, cancelLabel = "Cancel",
         </p>
         <div className={styles.buttons}>
           <button ref={cancelRef} type="button" className={styles.button} onClick={onCancel}>
+            <X size={16} aria-hidden="true" />
             {cancelLabel}
           </button>
           {actions.map((a) => (
@@ -95,6 +97,7 @@ export function ConfirmDialog({ title, message, actions, cancelLabel = "Cancel",
               className={`${styles.button} ${a.tone === "danger" ? styles.danger : a.tone === "primary" ? styles.primary : ""}`}
               onClick={() => onChoose(a.id)}
             >
+              {a.tone === "danger" ? <Trash2 size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}
               {a.label}
             </button>
           ))}

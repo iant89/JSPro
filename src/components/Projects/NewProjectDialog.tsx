@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { FolderPlus, X } from "lucide-react";
 import { projectDialogActions } from "../../app/appStore";
 import { createProjectFromTemplate, suggestProjectName } from "../../app/projectCommands";
 import { useAppServices } from "../../app/StoreContext";
@@ -112,9 +113,11 @@ export function NewProjectDialog() {
         </div>
         <div className={styles.actions}>
           <button type="button" className={styles.button} onClick={close}>
+            <X size={16} aria-hidden="true" />
             Cancel
           </button>
           <button type="submit" className={`${styles.button} ${styles.primary}`} disabled={busy}>
+            <FolderPlus size={16} aria-hidden="true" />
             Create
           </button>
         </div>

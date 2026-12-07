@@ -37,6 +37,7 @@ export function EditorContextMenu({ position, onClose }: { position: ContextMenu
         kind: "item",
         id,
         label: command.title,
+        icon: id,
         ...(command.shortcut !== undefined ? { shortcut: command.shortcut } : {}),
         disabled: !commands.isEnabled(id),
         onSelect: () => void commands.execute(id),

@@ -1,4 +1,4 @@
-import { X } from "lucide-react";
+import { LayoutPanelLeft, RotateCcw, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { layoutActions, settingsActions, uiActions } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
@@ -81,6 +81,7 @@ function SettingsDrawerContent() {
               setLayoutReset(true);
             }}
           >
+            <LayoutPanelLeft size={16} aria-hidden="true" />
             Reset layout
           </button>
           {layoutReset && (
@@ -100,15 +101,18 @@ function SettingsDrawerContent() {
                     setConfirmingReset(false);
                   }}
                 >
+                  <RotateCcw size={16} aria-hidden="true" />
                   Confirm reset
                 </button>
                 <button type="button" className={styles.action} autoFocus onClick={() => setConfirmingReset(false)}>
+                  <X size={16} aria-hidden="true" />
                   Cancel
                 </button>
               </div>
             </div>
           ) : (
             <button type="button" className={styles.action} onClick={() => setConfirmingReset(true)}>
+              <RotateCcw size={16} aria-hidden="true" />
               Reset all settings
             </button>
           )}

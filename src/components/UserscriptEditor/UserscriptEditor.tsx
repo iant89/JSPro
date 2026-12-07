@@ -1,4 +1,4 @@
-import { Plus, X } from "lucide-react";
+import { Check, Plus, RefreshCw, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { notificationActions, userscriptActions } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
@@ -222,6 +222,7 @@ export function UserscriptEditor({ fileId }: { fileId: FileId }) {
             <div className={styles.alert} role="alert">
               <p>The metadata block in the file changed since this form was loaded, so nothing was applied.</p>
               <button type="button" className={styles.action} onClick={() => reload()}>
+                <RefreshCw size={16} aria-hidden="true" />
                 Reload from file
               </button>
             </div>
@@ -236,6 +237,7 @@ export function UserscriptEditor({ fileId }: { fileId: FileId }) {
             <section className={styles.group} aria-label="No metadata block">
               <p className={styles.hint}>This file has no userscript metadata block yet.</p>
               <button type="button" className={styles.primary} disabled={unavailable !== null} onClick={addBlock}>
+                <Plus size={16} aria-hidden="true" />
                 Add metadata block
               </button>
             </section>
@@ -349,10 +351,12 @@ export function UserscriptEditor({ fileId }: { fileId: FileId }) {
           )}
           <div className={styles.footerButtons}>
             <button type="button" className={styles.action} onClick={requestClose}>
+              <X size={16} aria-hidden="true" />
               {dirty ? "Cancel" : "Close"}
             </button>
             {baseline.meta !== null && (
               <button type="button" className={styles.primary} disabled={!canApply} onClick={apply}>
+                <Check size={16} aria-hidden="true" />
                 Apply
               </button>
             )}

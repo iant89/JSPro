@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { Download, GitBranch, Search, X } from "lucide-react";
 import { notificationActions, projectDialogActions } from "../../app/appStore";
 import { openProject, projectNameTaken, suggestProjectName } from "../../app/projectCommands";
 import { useAppServices } from "../../app/StoreContext";
@@ -225,6 +226,7 @@ export function GitHubImportDialog() {
               />
             </label>
             <button type="submit" className={`${styles.button} ${styles.primary} ${extra.inline}`} disabled={!online || loading || importing || input.trim() === ""}>
+              {loading && loaded === null ? null : <Search size={16} aria-hidden="true" />}
               {loading && loaded === null ? "Loading…" : "Load"}
             </button>
           </form>
@@ -297,6 +299,7 @@ export function GitHubImportDialog() {
                   disabled={importing || loading || branch.trim() === "" || branch.trim() === loaded.ref}
                   onClick={switchBranch}
                 >
+                  <GitBranch size={16} aria-hidden="true" />
                   Use branch
                 </button>
               </div>
@@ -376,10 +379,12 @@ export function GitHubImportDialog() {
         <div className={styles.actions}>
           {importing ? (
             <button type="button" className={styles.button} onClick={onCancelImport}>
+              <X size={16} aria-hidden="true" />
               Cancel import
             </button>
           ) : (
             <button type="button" className={styles.button} onClick={close}>
+              <X size={16} aria-hidden="true" />
               Close
             </button>
           )}
@@ -389,6 +394,7 @@ export function GitHubImportDialog() {
             disabled={!online || loaded === null || plan.plan === null || plan.plan.totals.files === 0 || importing || loading}
             onClick={() => void onImport()}
           >
+            <Download size={16} aria-hidden="true" />
             Import
           </button>
         </div>

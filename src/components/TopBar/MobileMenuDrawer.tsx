@@ -3,6 +3,7 @@ import { ChevronRight, X } from "lucide-react";
 import { uiActions } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
+import { CommandIcon } from "../icons/commandIcons";
 import { Drawer } from "../Drawer/Drawer";
 import { buildMenuModel, type MenuEntryModel } from "./menuModel";
 import styles from "./MobileMenuDrawer.module.css";
@@ -45,7 +46,10 @@ export function MobileMenuDrawer() {
               disabled={!entry.enabled}
               onClick={() => toggle(key)}
             >
-              <span>{entry.title}</span>
+              <span className={styles.itemLabel}>
+                <CommandIcon id={`submenu:${entry.id}`} size={18} />
+                {entry.title}
+              </span>
               <ChevronRight size={18} aria-hidden="true" className={isOpen ? styles.chevronOpen : styles.chevron} />
             </button>
             {isOpen && (
@@ -68,7 +72,10 @@ export function MobileMenuDrawer() {
             void commands.execute(entry.id);
           }}
         >
-          {entry.title}
+          <span className={styles.itemLabel}>
+            <CommandIcon id={entry.id} size={18} />
+            {entry.title}
+          </span>
         </button>
       );
     });

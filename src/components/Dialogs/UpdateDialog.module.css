@@ -71,3 +71,10 @@
   border-color: var(--color-accent);
   color: var(--color-accent-contrast);
 }
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+}

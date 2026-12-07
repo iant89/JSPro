@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { CommandIcon } from "../icons/commandIcons";
 import { formatShortcut } from "../../utils/shortcuts";
 import type { ContextMenuPosition } from "./useContextMenu";
 import styles from "./ContextMenu.module.css";
@@ -13,6 +14,8 @@ export type ContextMenuEntry =
       /** Registry-style shortcut ("Mod+F"); shown formatted for the platform. */
       shortcut?: string;
       disabled?: boolean;
+      /** Command id whose icon is shown (see icons/commandIcons). */
+      icon?: string;
       /** Present for toggles: renders as a checkable item. */
       checked?: boolean;
       onSelect: () => void;
@@ -151,6 +154,7 @@ export function ContextMenu({ position, entries, label, onClose }: Props) {
             <span className={styles.check} aria-hidden="true">
               {entry.checked === true && <Check size={16} />}
             </span>
+            {entry.icon !== undefined && <CommandIcon id={entry.icon} />}
             <span className={styles.label}>{entry.label}</span>
             {entry.shortcut !== undefined && <span className={styles.shortcut}>{formatShortcut(entry.shortcut)}</span>}
           </button>
