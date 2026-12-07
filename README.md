@@ -12,6 +12,8 @@ A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview
 
 **Userscripts.** File > Userscript exports the file as a `.user.js` or plain JavaScript, keeps the metadata header exactly as written, and can open the result in a new tab. `.ts`, `.tsx` and `.jsx` userscripts export compiled JavaScript (the command titles say "(compiled)"), and the compiled output runs in strict mode. Copy Source copies the file as written. Userscript managers do not load modules, so JSPro warns when the compiled output still has `import` or `export`. A tab opened from a Blob does not trigger a userscript manager install. Open in New Tab needs a metadata block and can be blocked by popup settings; a toast then offers Download instead.
 
+**Userscript Editor.** File > Userscript Editor (and the desktop TopBar button) opens a form for the metadata block of the active `.js`, `.mjs`, `.user.js`, `.ts`, `.tsx` or `.jsx` file. It covers name, namespace, version, description, run-at, and add/remove rows for match, include, exclude, grant, require and resource. Unknown directives are listed read-only and kept. A live preview shows the block. Apply writes the change as one undoable edit, and it is refused if the block changed underneath the editor, so "Reload from file" is the recovery. Files with no block get "Add metadata block". Closing with unapplied edits asks first.
+
 ## Planned features
 
 - CodeMirror 6 editor (JS, TS, JSX, TSX, JSON, HTML, CSS) with tabs, per-tab undo history and a Quick-Symbol Toolbar above the mobile keyboard
