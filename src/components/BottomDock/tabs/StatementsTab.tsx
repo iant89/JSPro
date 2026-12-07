@@ -1,7 +1,7 @@
-import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useRef } from "react";
 import { statementsOfFile } from "../../../app/slices/statements";
 import { useAppServices } from "../../../app/StoreContext";
+import { CommandIcon } from "../../icons/commandIcons";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
 import styles from "../BottomDock.module.css";
 import { CLASSIFICATION_TONE, kindLabel, rangeText } from "./statementsModel";
@@ -9,10 +9,10 @@ import { CLASSIFICATION_TONE, kindLabel, rangeText } from "./statementsModel";
 const TONE_CLASS = { ok: "toneOk", error: "toneError", warning: "toneWarning", unknown: "toneUnknown" } as const;
 
 const NAV = [
-  { id: "statements.first", label: "First", Icon: ChevronFirst },
-  { id: "statements.previous", label: "Previous", Icon: ChevronLeft },
-  { id: "statements.next", label: "Next", Icon: ChevronRight },
-  { id: "statements.last", label: "Last", Icon: ChevronLast },
+  { id: "statements.first", label: "First" },
+  { id: "statements.previous", label: "Previous" },
+  { id: "statements.next", label: "Next" },
+  { id: "statements.last", label: "Last" },
 ] as const;
 
 /** Statements of the active file, from the TypeScript AST. Tap one to select and highlight it in the editor. */
@@ -48,7 +48,7 @@ export function StatementsTab() {
   return (
     <div className={styles.statements}>
       <div className={styles.statementNav} role="group" aria-label="Statement navigation">
-        {NAV.map(({ id, label, Icon }) => (
+        {NAV.map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -56,7 +56,7 @@ export function StatementsTab() {
             disabled={!commands.isEnabled(id)}
             onClick={() => void commands.execute(id)}
           >
-            <Icon size={18} aria-hidden="true" />
+            <CommandIcon id={id} size={18} />
             {label}
           </button>
         ))}

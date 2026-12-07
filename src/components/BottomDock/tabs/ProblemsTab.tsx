@@ -1,14 +1,14 @@
-import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { useMemo } from "react";
 import { diagnosticsActions } from "../../../app/appStore";
 import { useAppServices } from "../../../app/StoreContext";
+import { SEVERITY_ICONS } from "../../icons/commandIcons";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
 import type { DiagnosticCategory } from "../../../types/diagnostics";
 import styles from "../BottomDock.module.css";
 import { groupProblems, locationText, SEVERITIES } from "./problemsModel";
 
 const ICON_CLASS = { error: "iconError", warning: "iconWarning", information: "iconInfo" } as const;
-const ICONS = { error: CircleAlert, warning: TriangleAlert, information: Info } as const;
+const ICONS = SEVERITY_ICONS;
 
 function countOf(counts: { error: number; warning: number; info: number }, category: DiagnosticCategory): number {
   return category === "information" ? counts.info : counts[category];
