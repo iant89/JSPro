@@ -33,11 +33,11 @@ describe("suggestProjectName", () => {
 });
 
 describe("project commands", () => {
-  it("registers project.new and project.open; the GitHub card needs project.importGitHub", async () => {
+  it("registers project.new, project.open and project.importGitHub", async () => {
     const { commands } = await setup();
     expect(commands.get("project.new")).toBeDefined();
     expect(commands.get("project.open")).toBeDefined();
-    expect(commands.get("project.importGitHub")).toBeUndefined();
+    expect(commands.get("project.importGitHub")).toBeDefined();
   });
 });
 
@@ -49,7 +49,7 @@ describe("New Project wizard", () => {
     const dialog = await screen.findByRole("dialog", { name: "New Project" });
     const name = within(dialog).getByRole("textbox", { name: "Project name" });
     expect(name).toHaveValue("Untitled project");
-    expect(within(dialog).queryByText("From GitHub repository")).toBeNull();
+    expect(within(dialog).getByText("From GitHub repository")).toBeVisible();
     await user.clear(name);
     await user.type(name, "Web demo");
     await user.click(within(dialog).getByRole("radio", { name: /Web page/ }));

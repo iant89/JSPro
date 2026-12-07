@@ -28,18 +28,18 @@ describe("projectDialogs slice", () => {
 });
 
 describe("project command scaffold", () => {
-  it("registers project.new and project.open (P6B-03) but not project.importGitHub (P6B-06)", () => {
+  it("registers project.new, project.open and project.importGitHub", () => {
     const store = createAppStore();
     const registry = new CommandRegistry({ store });
     registerCoreCommands(registry);
     expect(registry.get("project.new")).toBeDefined();
     expect(registry.get("project.open")).toBeDefined();
-    expect(registry.get("project.importGitHub")).toBeUndefined();
+    expect(registry.get("project.importGitHub")).toBeDefined();
     const fileItems = flattenMenuItems(buildMenuModel(registry).find((m) => m.category === "File")?.entries ?? []);
     const ids = fileItems.map((item) => item.id);
     expect(ids).toContain("project.new");
     expect(ids).toContain("project.open");
-    expect(ids).not.toContain("project.importGitHub");
+    expect(ids).toContain("project.importGitHub");
     // Rename and Delete need a project id, so they are not menu items.
     expect(ids).not.toContain("project.rename");
     expect(ids).not.toContain("project.delete");
