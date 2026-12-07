@@ -94,8 +94,8 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P6-01 — Metadata parser/serializer** · P1-04 · EX/sonnet · *all listed directives, multiples, unknown directives preserved, round-trip exact* · *unit round-trip*
 - [ ] **P6-02 — Userscript Editor UI** · P6-01, P2-01 · FE/sonnet · *edit metadata fields + preview header; modal/slide-over* · *RTL*
 - [x] **P6-03 — Userscript exports** · P6-01 · EX/sonnet · *Export JS, `.user.js`, Open in New Tab (Blob `text/javascript;charset=utf-8`, popup-blocker handling, delayed revoke), Copy, Export without metadata, ZIP* · *unit exact bytes + MIME; E2E download*
-- [x] **P6-04 — Userscript slice + command scaffold** · — · EX/sonnet · *`userscript` slice (editorOpen, targetFileId, open/close); empty `userscriptCommands.ts` and `userscriptExportCommands.ts`, each registered once from `registerCoreCommands`* · *unit (initial state)*
-- [x] **P6-06 — Compiled export for TypeScript userscripts** · P6-03 · EX/sonnet · *`.ts`/`.tsx`/`.jsx` userscripts export compiled JavaScript via `CompilerClient.transpile`; metadata header copied exactly on top; warning when output still has import/export* · *unit*
+- [x] **P6-04 — Userscript slice + command scaffold** · — · QF/haiku · *`userscript` slice (editorOpen, targetFileId, open/close); empty `userscriptCommands.ts` and `userscriptExportCommands.ts`, each registered once from `registerCoreCommands`* · *unit (initial state)*
+- [x] **P6-06 — Compiled export for TypeScript userscripts** · P6-01, P6-03 · EX/sonnet · *`.ts`/`.tsx`/`.jsx` userscripts export compiled JavaScript via `CompilerClient.transpile`; metadata header copied exactly on top; warning when output still has import/export* · *unit*
 
 ## Phase 6B — Projects, templates and GitHub import
 
