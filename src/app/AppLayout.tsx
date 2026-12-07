@@ -1,4 +1,4 @@
-import { useLayoutEffect, type CSSProperties } from "react";
+import { lazy, Suspense, useLayoutEffect, type CSSProperties } from "react";
 import { AboutDialog } from "../components/Dialogs/AboutDialog";
 import { ChoiceHost } from "../components/Dialogs/ChoiceHost";
 import { ConfirmHost } from "../components/Dialogs/ConfirmHost";
@@ -28,6 +28,8 @@ import { layoutActions, uiActions } from "./appStore";
 import { useAppServices } from "./StoreContext";
 import styles from "./AppLayout.module.css";
 
+const NewFileDialog = lazy(() => import("../components/Dialogs/NewFileDialog").then((m) => ({ default: m.NewFileDialog })));
+
 export function AppLayout() {
   const { store, commands } = useAppServices();
   const mobile = useIsMobileLayout();
@@ -37,6 +39,7 @@ export function AppLayout() {
   const explorerWidth = useStoreSelector((s) => s.layout.explorerWidth);
   const previewOpen = useStoreSelector((s) => s.layout.previewOpen);
   const previewWidth = useStoreSelector((s) => s.layout.previewWidth);
+  const newFileOpen = useStoreSelector((s) => s.projectDialogs.newFileOpen);
 
   const editorFontSize = useStoreSelector((s) => s.settings.editorFontSize);
   const effectiveFontSize = effectiveEditorFontSize(editorFontSize, mobile).size;
@@ -113,6 +116,11 @@ export function AppLayout() {
       <ChoiceHost />
       <ConfirmHost />
       <NamePromptDialog />
+      {newFileOpen && (
+        <Suspense fallback={null}>
+          <NewFileDialog />
+        </Suspense>
+      )}
       <UpdateDialog />
       <ToastHost />
     </div>

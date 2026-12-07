@@ -6,7 +6,7 @@ import { buildMenuModel, flattenMenuItems } from "../../src/components/TopBar/me
 describe("projectDialogs slice", () => {
   it("starts with no dialog open and the New File chooser closed", () => {
     const state = createInitialState();
-    expect(state.projectDialogs).toEqual({ dialog: null, newFileOpen: false });
+    expect(state.projectDialogs).toEqual({ dialog: null, newFileOpen: false, newFileParentId: null });
   });
 
   it("opens one dialog at a time and closes it", () => {

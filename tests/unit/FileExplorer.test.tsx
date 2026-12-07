@@ -2,9 +2,17 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { ConfirmHost } from "../../src/components/Dialogs/ConfirmHost";
+import { NewFileDialog } from "../../src/components/Dialogs/NewFileDialog";
 import { NamePromptDialog } from "../../src/components/Dialogs/NamePromptDialog";
 import { FileExplorer } from "../../src/components/FileExplorer/FileExplorer";
+import { useStoreSelector } from "../../src/hooks/useStoreSelector";
 import { renderWithServices } from "./testUtils";
+
+/** Mirrors AppLayout: the chooser renders only while the store says it is open. */
+function NewFileMount() {
+  const open = useStoreSelector((s) => s.projectDialogs.newFileOpen);
+  return open ? <NewFileDialog /> : null;
+}
 
 async function setup(withHosts = true) {
   const utils = renderWithServices(
@@ -12,6 +20,7 @@ async function setup(withHosts = true) {
       <FileExplorer />
       {withHosts && <ConfirmHost />}
       {withHosts && <NamePromptDialog />}
+      {withHosts && <NewFileMount />}
     </>,
   );
   await act(async () => {

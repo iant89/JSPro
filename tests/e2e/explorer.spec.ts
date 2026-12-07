@@ -5,6 +5,8 @@ const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 async function openExplorer(page: Page, projectName: string) {
   // Layout state persists across reloads, so the desktop sidebar may already be open. Check the
   // panel heading, which renders at once, not the tree, which waits for the project to load.
+  // Wait for the app shell first, or a reload can look like "closed" before the sidebar renders.
+  await expect(page.getByRole("main", { name: "Editor" })).toBeVisible();
   if (await page.getByRole("heading", { name: "EXPLORER" }).isVisible()) {
     await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
     return;
@@ -116,5 +118,25 @@ test.describe("explorer file actions", () => {
     await page.reload();
     await openExplorer(page, testInfo.project.name);
     await expect(item(page, "kept.js")).toBeVisible();
+  });
+});
+
+test.describe("new file template chooser", () => {
+  test("creates a file from the HTML page template with its content", async ({ page }, testInfo) => {
+    await page.goto("./");
+    await openExplorer(page, testInfo.project.name);
+    await page.getByRole("button", { name: "New File" }).click();
+    const input = page.getByRole("textbox", { name: "File name" });
+    await expect(input).toBeFocused();
+    await expect(page.getByRole("radio", { name: /Blank/ })).toBeChecked();
+    // Inputs stay at 16px+ so iOS does not zoom.
+    expect(await input.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(16);
+    await input.fill("landing");
+    await page.getByRole("radio", { name: /HTML page/ }).check();
+    await expect(input).toHaveValue("landing.html");
+    await page.getByRole("button", { name: "Create" }).click();
+    await expect(item(page, "landing.html")).toBeVisible();
+    await expect(page.getByRole("tab", { name: "landing.html", exact: true })).toBeVisible();
+    await expect(page.locator(".cm-content")).toContainText("<!doctype html>");
   });
 });
