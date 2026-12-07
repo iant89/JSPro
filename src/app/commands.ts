@@ -4,6 +4,8 @@ import { registerDebuggerCommands } from "./debuggerCommands";
 import { registerConsoleCommands } from "./consoleCommands";
 import { registerEditCommands } from "./editCommands";
 import { registerFileCommands } from "./fileCommands";
+import { registerGitHubImportCommands } from "./githubImportCommands";
+import { registerProjectCommands } from "./projectCommands";
 import { registerPreviewCommands } from "./previewCommands";
 import { registerAnalyzeCommand, registerProblemCommands } from "./problemCommands";
 import { registerStatementCommands } from "./statementCommands";
@@ -185,6 +187,8 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerEditCommands(registry);
   registerFormatCommands(registry);
   registerFileCommands(registry);
+  registerProjectCommands(registry);
+  registerGitHubImportCommands(registry);
   registerPreviewCommands(registry);
   registerProblemCommands(registry);
   registerTimelineCommands(registry);
