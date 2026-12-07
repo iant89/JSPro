@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
+import { Clock, RefreshCw } from "lucide-react";
 import { settingsActions, uiActions } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
@@ -81,9 +82,11 @@ function UpdateDialogContent() {
         </label>
         <div className={styles.buttons}>
           <button ref={laterRef} type="button" className={styles.button} onClick={dismiss}>
+            <Clock size={16} aria-hidden="true" />
             Later
           </button>
           <button type="button" className={`${styles.button} ${styles.primary}`} onClick={refresh}>
+            <RefreshCw size={16} aria-hidden="true" />
             Refresh
           </button>
         </div>

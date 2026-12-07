@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, RotateCw } from "lucide-react";
 import { Component, lazy, Suspense, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from "react";
 import { layoutActions } from "../../app/appStore";
 import { dockTabCommandId } from "../../app/commands";
@@ -40,6 +40,7 @@ class PanelLoadBoundary extends Component<{ label: string; onRetry: () => void; 
             this.props.onRetry();
           }}
         >
+          <RotateCw size={16} aria-hidden="true" />
           Retry
         </button>
       </div>

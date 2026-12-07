@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Check, X } from "lucide-react";
 import { explorerActions } from "../../app/appStore";
 import { submitNamePrompt } from "../../app/fileCommands";
 import { useAppServices } from "../../app/StoreContext";
@@ -90,9 +91,11 @@ function NamePromptContent() {
         )}
         <div className={styles.actions}>
           <button type="button" className={styles.button} onClick={() => explorerActions.setNamePrompt(store, null)}>
+            <X size={16} aria-hidden="true" />
             Cancel
           </button>
           <button type="submit" className={`${styles.button} ${styles.primary}`} disabled={busy}>
+            <Check size={16} aria-hidden="true" />
             {action}
           </button>
         </div>

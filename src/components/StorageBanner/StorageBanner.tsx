@@ -1,4 +1,5 @@
 import { useStoreSelector } from "../../hooks/useStoreSelector";
+import { Archive } from "lucide-react";
 import { useAppServices } from "../../app/StoreContext";
 import styles from "./StorageBanner.module.css";
 
@@ -14,6 +15,7 @@ export function StorageBanner() {
         or reload this tab. Export your project to keep it.
       </p>
       <button type="button" className={styles.button} onClick={() => void commands.execute("file.exportProjectZip")}>
+        <Archive size={16} aria-hidden="true" />
         Export Project (ZIP)
       </button>
     </div>

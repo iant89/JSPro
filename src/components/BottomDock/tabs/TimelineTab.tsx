@@ -1,4 +1,4 @@
-import { CircleAlert, Circle, Info, Trash2, TriangleAlert } from "lucide-react";
+import { Circle, CircleAlert, FilterX, Info, Trash2, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { timelineActions } from "../../../app/appStore";
 import type { TimelineRange } from "../../../app/slices/timeline";
@@ -69,12 +69,13 @@ export function TimelineTab() {
         </span>
         <button
           type="button"
-          className={styles.filter}
+          className={`${styles.filter} ${styles.iconOnly}`}
+          aria-label="Clear timeline"
+          title="Clear timeline"
           disabled={!commands.isEnabled("timeline.clear")}
           onClick={() => void commands.execute("timeline.clear")}
         >
-          <Trash2 size={16} aria-hidden="true" />
-          Clear timeline
+          <Trash2 size={18} aria-hidden="true" />
         </button>
       </div>
       <div className={styles.timelineFilters} role="group" aria-label="Filter the timeline">
@@ -146,6 +147,7 @@ export function TimelineTab() {
               timelineActions.resetFilter(store);
             }}
           >
+            <FilterX size={16} aria-hidden="true" />
             Reset filters
           </button>
         )}

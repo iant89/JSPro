@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { useAppServices } from "../../app/StoreContext";
+import { CommandIcon } from "../icons/commandIcons";
 import { formatShortcut } from "../../utils/shortcuts";
 import { buildMenuModel, type MenuEntryModel } from "./menuModel";
 import styles from "./TopBar.module.css";
@@ -168,7 +169,10 @@ export function MenuBar() {
               // Always opens: a mouse hover has already opened it, and a toggle would immediately close it again.
               onClick={() => setOpenPath(child)}
             >
-              <span>{entry.title}</span>
+              <span className={styles.itemLabel}>
+                <CommandIcon id={`submenu:${entry.id}`} />
+                {entry.title}
+              </span>
               <ChevronRight size={16} aria-hidden="true" className={styles.chevron} />
             </button>
             {isOpen && (
@@ -196,7 +200,10 @@ export function MenuBar() {
             void commands.execute(entry.id);
           }}
         >
-          <span>{entry.title}</span>
+          <span className={styles.itemLabel}>
+            <CommandIcon id={entry.id} />
+            {entry.title}
+          </span>
           {entry.shortcut !== undefined && <span className={styles.shortcut}>{formatShortcut(entry.shortcut)}</span>}
         </button>
       );
