@@ -3,7 +3,7 @@ import { notificationActions, projectDialogActions } from "./appStore";
 import { ProjectServiceError } from "../services/files/ProjectService";
 import { FileServiceError } from "../services/files/FileService";
 import type { ProjectTemplate } from "../services/templates/types";
-import type { ProjectId } from "../types/ids";
+import type { FileId, ProjectId } from "../types/ids";
 import type { Project } from "../types/project";
 
 const DEFAULT_PROJECT_NAME = "Untitled project";
@@ -44,20 +44,27 @@ export async function createProjectFromTemplate(
   const { projects, files, tabs } = workspace;
   if (projectNameTaken(projects.list(), name)) return "A project with that name already exists.";
   let created: Project | undefined;
+  let entryId: FileId | undefined;
   try {
     created = await projects.create(name);
-    await files.createFromPaths(created.id, template.files());
-    // Paths resolve only for a loaded project, so open it before looking the entry file up.
-    await projects.open(created.id);
-    const found = template.entryPath === null ? undefined : files.findByPath(created.id, template.entryPath);
-    const entry = found?.kind === "file" ? found : undefined;
-    if (entry !== undefined) await projects.setEntryFile(created.id, entry.id);
-    if (entry !== undefined) tabs.open(entry.id);
-    return null;
+    const entries = template.files();
+    // createFromPaths returns the files in entry order, so the entry is found without loading the project.
+    const nodes = await files.createFromPaths(created.id, entries);
+    const index = template.entryPath === null ? -1 : entries.findIndex((e) => e.path === template.entryPath);
+    entryId = index >= 0 ? nodes[index]?.id : undefined;
+    if (entryId !== undefined) await projects.setEntryFile(created.id, entryId);
   } catch (error) {
+    // Rolled back before it was opened, so the current project stays active.
     if (created !== undefined) await projects.discard(created.id).catch(() => undefined);
     return messageOf(error);
   }
+  try {
+    await projects.open(created.id);
+  } catch (error) {
+    return messageOf(error);
+  }
+  if (entryId !== undefined) tabs.open(entryId);
+  return null;
 }
 
 /** Opens a project and its entry file, if it has one. Unsaved edits in the current project are saved first. */

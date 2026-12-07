@@ -63,6 +63,21 @@ describe("New Project wizard", () => {
     expect(workspace.files.list().map((f) => f.name).sort()).toEqual(["index.html", "main.ts", "styles.css"]);
   });
 
+  it("a failure while filling the project removes it and keeps the current project open", async () => {
+    const { workspace, store } = await setup();
+    const before = workspace.projects.activeProjectId;
+    const count = workspace.projects.list().length;
+    const { createProjectFromTemplate } = await import("../../src/app/projectCommands");
+    const broken = { id: "x", title: "x", description: "", entryPath: "a.ts", files: () => [{ path: "a.ts", content: "" }, { path: "A.ts", content: "" }] }; // case clash: createFromPaths refuses
+    let message: string | null = null;
+    await act(async () => {
+      message = await createProjectFromTemplate({ store, workspace } as never, "Broken", broken);
+    });
+    expect(message).not.toBeNull();
+    expect(workspace.projects.list().length).toBe(count);
+    expect(workspace.projects.activeProjectId).toBe(before);
+  });
+
   it("creates an empty project with no entry", async () => {
     const user = userEvent.setup();
     const { commands, workspace } = await setup();
