@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AnalysisSession } from "../../src/services/diagnostics/analyze";
 import { resolveEntry } from "../../src/services/execution/entryFile";
 import { transpileProject } from "../../src/services/diagnostics/transpile";
 import { checkName } from "../../src/services/files/names";
@@ -25,6 +26,24 @@ describe("file templates", () => {
       expect(diagnostics, t.id).toEqual([]);
     }
   });
+
+  it("no script template starts with an error or warning in Problems", async () => {
+    // URL imports (React from esm.sh) are reported as information by design; anything stronger is a template bug.
+    const session = new AnalysisSession();
+    for (const t of FILE_TEMPLATES) {
+      const path = `sample${t.extension}`;
+      if (!SCRIPT.test(path)) continue;
+      session.setFiles([{ fileId: "1", path, content: t.content("sample") }]);
+      const { diagnostics } = await session.analyze(["1"]);
+      expect(diagnostics.filter((d) => d.category !== "information").map((d) => d.message), t.id).toEqual([]);
+    }
+    for (const t of PROJECT_TEMPLATES) {
+      const files = t.files().map((f, i) => ({ fileId: String(i), path: f.path, content: f.content }));
+      session.setFiles(files);
+      const { diagnostics } = await session.analyze(files.map((f) => f.fileId));
+      expect(diagnostics.filter((d) => d.category !== "information").map((d) => d.message), t.id).toEqual([]);
+    }
+  }, 60_000);
 
   it("userscript templates carry a metadata block that parses", () => {
     for (const id of ["userscript-js", "userscript-ts"]) {

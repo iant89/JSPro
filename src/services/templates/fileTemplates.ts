@@ -33,7 +33,8 @@ export const FILE_TEMPLATES: readonly FileTemplate[] = [
     description: "A function with an export.",
     extension: ".js",
     group: "Scripts",
-    content: () => `export function add(a, b) {\n  return a + b;\n}\n`,
+    content: () =>
+      `/**\n * @param {number} a\n * @param {number} b\n * @returns {number}\n */\nexport function add(a, b) {\n  return a + b;\n}\n`,
   },
   {
     id: "ts-class",
