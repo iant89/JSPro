@@ -1,7 +1,25 @@
-import type { CommandRegistry } from "./commands";
+import { userscriptActions } from "./appStore";
+import type { CommandContext, CommandRegistry } from "./commands";
+import { isUserscriptEditable } from "../components/UserscriptEditor/model";
 
-/**
- * Userscript Editor commands (P6-02 owns the body). Registered once from `registerCoreCommands`.
- * Empty in the P6-04 scaffold: no command is registered until its feature ships.
- */
-export function registerUserscriptCommands(_registry: CommandRegistry): void {}
+/** The active file when it can hold a userscript block (`.js`, `.mjs`, `.user.js`, `.ts`, `.tsx`, `.jsx`). */
+function editableActiveFile(ctx: CommandContext) {
+  const id = ctx.store.getState().workspace.activeFileId;
+  if (id === null) return null;
+  const node = ctx.store.getState().projects.nodes.find((n) => n.id === id);
+  return node !== undefined && node.kind === "file" && isUserscriptEditable(node.name) ? node : null;
+}
+
+/** Userscript Editor command. Registered once from `registerCoreCommands`. */
+export function registerUserscriptCommands(registry: CommandRegistry): void {
+  registry.register({
+    id: "userscript.openEditor",
+    title: "Userscript Editor",
+    category: "File",
+    when: (ctx) => editableActiveFile(ctx) !== null,
+    run: (ctx) => {
+      const file = editableActiveFile(ctx);
+      if (file !== null) userscriptActions.open(ctx.store, file.id);
+    },
+  });
+}

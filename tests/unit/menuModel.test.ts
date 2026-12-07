@@ -16,7 +16,7 @@ describe("menuModel", () => {
     const menus = buildMenuModel(commands);
     const submenus = (cat: string) =>
       menus.find((m) => m.category === cat)!.entries.filter((e) => e.kind === "submenu").map((e) => e.kind === "submenu" ? e.title : "");
-    expect(submenus("File")).toEqual(["Export"]);
+    expect(submenus("File")).toEqual(["Export", "Userscript"]);
     expect(submenus("Edit")).toEqual(["Folding"]);
     expect(submenus("View")).toEqual(["Bottom Panel", "Preview", "Console", "Editor Tabs"]);
   });

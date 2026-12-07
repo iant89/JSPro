@@ -13,6 +13,7 @@ import { ResizeHandle } from "../components/ResizeHandle/ResizeHandle";
 import { SettingsDrawer } from "../components/Settings/SettingsDrawer";
 import { StorageBanner } from "../components/StorageBanner/StorageBanner";
 import { StatusBar } from "../components/StatusBar/StatusBar";
+import { UserscriptEditorHost } from "../components/UserscriptEditor/UserscriptEditorHost";
 import { UpdateDialog } from "../components/Dialogs/UpdateDialog";
 import { ToastHost } from "../components/Toasts/ToastHost";
 import { MobileMenuDrawer } from "../components/TopBar/MobileMenuDrawer";
@@ -107,6 +108,7 @@ export function AppLayout() {
       )}
       {mobile && <MobileMenuDrawer />}
       <SettingsDrawer />
+      <UserscriptEditorHost />
       <AboutDialog />
       <ChoiceHost />
       <ConfirmHost />

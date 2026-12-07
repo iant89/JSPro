@@ -1,4 +1,4 @@
-import { Ellipsis, PanelLeft, PanelRight, Play, Square } from "lucide-react";
+import { Ellipsis, PanelLeft, PanelRight, Play, ScrollText, Square } from "lucide-react";
 import { uiActions } from "../../app/appStore";
 import { APP_NAME } from "../../app/appInfo";
 import { useAppServices } from "../../app/StoreContext";
@@ -14,7 +14,7 @@ export interface TopBarProps {
 /**
  * Desktop: explorer toggle, title, menu bar, preview toggle.
  * Mobile: explorer toggle, title, preview toggle, More (opens the menu drawer).
- * Run and Stop sit beside the title on both layouts; Userscript controls arrive with their commands.
+ * Run and Stop sit beside the title on both layouts; Desktop also shows the Userscript Editor button (mobile reaches it through the menu drawer).
  */
 export function TopBar({ mobile }: TopBarProps) {
   const { store } = useAppServices();
@@ -38,6 +38,7 @@ export function TopBar({ mobile }: TopBarProps) {
       <h1 className={styles.title}>{APP_NAME}</h1>
       {!mobile && <MenuBar />}
       <span className={styles.spacer} />
+      {!mobile && <CommandButton commandId="userscript.openEditor" icon={<ScrollText size={20} aria-hidden="true" />} />}
       <CommandButton commandId="run.run" icon={<Play size={20} aria-hidden="true" />} />
       <CommandButton commandId="run.stop" icon={<Square size={20} aria-hidden="true" />} />
       <CommandButton
