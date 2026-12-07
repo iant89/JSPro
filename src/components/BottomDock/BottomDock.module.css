@@ -420,10 +420,20 @@
 }
 
 .statementNav {
+  /* Fixed pane: stays pinned at the top of the scrolling panel (which has --space-3 padding)
+     so navigating to an off-screen statement never scrolls the buttons away. */
+  position: sticky;
+  top: calc(-1 * var(--space-3));
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .navButton {

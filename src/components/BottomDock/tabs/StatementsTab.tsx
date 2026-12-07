@@ -1,5 +1,5 @@
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { statementsOfFile } from "../../../app/slices/statements";
 import { useAppServices } from "../../../app/StoreContext";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
@@ -30,6 +30,13 @@ export function StatementsTab() {
     const ids = new Set(active.diagnosticIds);
     return diagnostics.filter((d) => ids.has(d.id));
   }, [active, diagnostics]);
+
+  const listRef = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    // Keep the active statement visible in the list; only the list scrolls, never the nav pane.
+    const el = listRef.current?.querySelector('[aria-current="true"]');
+    if (el instanceof HTMLElement && typeof el.scrollIntoView === "function") el.scrollIntoView({ block: "nearest" });
+  }, [activeId]);
 
   let empty: string | null = null;
   if (list.length === 0) {
@@ -63,7 +70,7 @@ export function StatementsTab() {
           “Parsed Successfully” means the text parsed. It does not show the code runs correctly.
         </p>
       )}
-      <ul className={styles.problemList} aria-label="Statements">
+      <ul ref={listRef} className={styles.problemList} aria-label="Statements">
         {list.map((s) => (
           <li key={s.id}>
             <button
