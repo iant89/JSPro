@@ -250,12 +250,27 @@
 .console {
   display: flex;
   flex-direction: column;
-  gap: var(--space-2);
 }
 
+/*
+ * The actions button floats over the console text: the bar is a zero-height sticky row, so it takes no
+ * layout space, stays reachable while the log scrolls, and the first log lines are never pushed down.
+ */
 .consoleBar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 0;
   display: flex;
   justify-content: flex-end;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.consoleBar .iconButton {
+  pointer-events: auto;
+  background: var(--color-surface-raised);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 30%);
 }
 
 .iconButton {
