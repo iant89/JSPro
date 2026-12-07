@@ -45,8 +45,19 @@ test.describe("P4-05 Console", () => {
     const box = await more.boundingBox();
     expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     expect(box?.width ?? 0).toBeGreaterThanOrEqual(44);
+    // The actions button floats over the output: it takes no layout space, so the log starts at the top of the
+    // panel and the button overlaps it rather than pushing it down.
+    const logBox = await log(page).boundingBox();
+    expect(box!.y).toBeGreaterThanOrEqual(logBox!.y - 1);
+    expect(box!.y).toBeLessThan(logBox!.y + logBox!.height);
     await more.click();
     const clear = page.getByRole("menuitem", { name: "Clear Console" });
+    const menuBox = await page.getByRole("menu", { name: "Console" }).boundingBox();
+    const vp = page.viewportSize()!;
+    expect(menuBox!.x).toBeGreaterThanOrEqual(0);
+    expect(menuBox!.y).toBeGreaterThanOrEqual(0);
+    expect(menuBox!.x + menuBox!.width).toBeLessThanOrEqual(vp.width);
+    expect(menuBox!.y + menuBox!.height).toBeLessThanOrEqual(vp.height);
     expect((await clear.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     await clear.click();
     await expect(log(page).getByText("RangeError: kaboom")).toHaveCount(0);
