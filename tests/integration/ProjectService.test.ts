@@ -80,3 +80,19 @@ describe("ProjectService", () => {
     await expect(projects.open("nope" as never)).rejects.toMatchObject({ code: "not-found" });
   });
 });
+
+describe("project templates", () => {
+  it("every template can be created as a project and its entry resolves", async () => {
+    const { PROJECT_TEMPLATES } = await import("../../src/services/templates");
+    const { resolveEntry } = await import("../../src/services/execution/entryFile");
+    const s = makeServices();
+    for (const t of PROJECT_TEMPLATES) {
+      const project = await s.projects.create(`from ${t.id}`);
+      const created = await s.files.createFromPaths(project.id, t.files());
+      expect(created.length).toBe(t.files().length);
+      if (t.entryPath !== null && /\.(ts|tsx|js|jsx)$/.test(t.entryPath)) {
+        expect(resolveEntry(t.files().map((f) => f.path), t.entryPath, null).ok).toBe(true);
+      }
+    }
+  });
+});
