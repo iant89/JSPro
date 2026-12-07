@@ -3,6 +3,7 @@ import type { Project } from "../../types/project";
 import type { ConfirmHandler } from "./confirm";
 import type { FileService, NewFileEntry } from "./FileService";
 import { newId } from "./ids";
+import { STARTER_TEMPLATE } from "../templates/projectTemplates";
 import type { PersistenceStore } from "./PersistenceStore";
 
 export type ProjectServiceErrorCode = "empty-name" | "name-too-long" | "not-found";
@@ -30,17 +31,7 @@ export interface ProjectServiceOptions {
 
 export const MAX_PROJECT_NAME_LENGTH = 100;
 
-export const DEFAULT_STARTER_FILES: readonly NewFileEntry[] = [
-  {
-    path: "main.ts",
-    content: `// Welcome to JSPro\nconst greeting: string = "Hello, JSPro!";\nconsole.log(greeting);\n`,
-  },
-  {
-    path: "index.html",
-    content: `<!doctype html>\n<html>\n  <head>\n    <link rel="stylesheet" href="styles.css" />\n  </head>\n  <body>\n    <h1>Hello</h1>\n  </body>\n</html>\n`,
-  },
-  { path: "styles.css", content: `body {\n  margin: 0;\n  font-family: system-ui, sans-serif;\n}\n` },
-];
+export const DEFAULT_STARTER_FILES: readonly NewFileEntry[] = STARTER_TEMPLATE.files();
 
 /** Multiple projects over IndexedDB. Exactly one is active; its files live in the FileService cache. */
 export class ProjectService {
