@@ -69,6 +69,7 @@ function SettingsDrawerContent() {
 
         <section className={styles.group} aria-label="Diagnostics">
           <TimelineRecordingControl />
+          <UpdateNoticeControl />
         </section>
 
         <section className={styles.group} aria-label="Reset">
@@ -270,6 +271,36 @@ function TimelineRecordingControl() {
         aria-describedby={hintId}
         className={styles.switch}
         onClick={() => settingsActions.patch(store, { timelineAutoRecord: !on })}
+      >
+        <span className={styles.knob} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+function UpdateNoticeControl() {
+  const { store } = useAppServices();
+  const on = useStoreSelector((s) => s.settings.notifyOnUpdate);
+  const labelId = useId();
+  const hintId = useId();
+  return (
+    <div className={styles.row}>
+      <div className={styles.text}>
+        <span id={labelId} className={styles.label}>
+          Notify about new versions
+        </span>
+        <span id={hintId} className={styles.hint}>
+          Checks about once a minute and asks you to refresh when a new version is deployed.
+        </span>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={on}
+        aria-labelledby={labelId}
+        aria-describedby={hintId}
+        className={styles.switch}
+        onClick={() => settingsActions.patch(store, { notifyOnUpdate: !on })}
       >
         <span className={styles.knob} aria-hidden="true" />
       </button>

@@ -74,6 +74,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     preserveConsoleBetweenRuns: pickBool(r.preserveConsoleBetweenRuns, D.preserveConsoleBetweenRuns),
     debuggerStepLimit: pickInt(r.debuggerStepLimit, D.debuggerStepLimit, L.debuggerStepLimit.min, L.debuggerStepLimit.max),
     entryFile: pickEntryFile(r.entryFile, D.entryFile),
+    notifyOnUpdate: pickBool(r.notifyOnUpdate, D.notifyOnUpdate),
   };
 }
 
