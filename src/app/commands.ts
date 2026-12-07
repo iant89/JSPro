@@ -14,6 +14,8 @@ import { registerFormatCommands } from "./formatCommands";
 import { registerTimelineCommands } from "./timelineCommands";
 import { registerTabCommands } from "./tabCommands";
 import { registerTransferCommands } from "./transferCommands";
+import { registerUserscriptCommands } from "./userscriptCommands";
+import { registerUserscriptExportCommands } from "./userscriptExportCommands";
 import type { AppStore } from "./appStore";
 import type { DiagnosticTimelineService } from "../services/timeline/DiagnosticTimelineService";
 import type { DiagnosticService } from "../services/diagnostics/DiagnosticService";
@@ -193,6 +195,8 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerStatementCommands(registry);
   registerTabCommands(registry);
   registerTransferCommands(registry);
+  registerUserscriptCommands(registry);
+  registerUserscriptExportCommands(registry);
   registry.register({
     id: "help.about",
     title: "About JSPro",

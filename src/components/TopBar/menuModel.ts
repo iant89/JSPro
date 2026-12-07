@@ -64,6 +64,19 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     "-",
     "file.importFiles",
     { submenu: "export", title: "Export", items: ["file.exportFile", "file.exportProjectZip"] },
+    {
+      submenu: "userscript",
+      title: "Userscript",
+      items: [
+        "userscript.openEditor",
+        "-",
+        "userscript.exportJs",
+        "userscript.exportUserJs",
+        "userscript.exportWithoutMetadata",
+        "userscript.openInNewTab",
+        "userscript.copySource",
+      ],
+    },
   ],
   Edit: [
     "edit.undo",
