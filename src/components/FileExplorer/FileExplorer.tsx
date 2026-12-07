@@ -55,6 +55,7 @@ export function FileExplorer() {
   const ready = useStoreSelector((s) => s.projects.ready);
   const startupError = useStoreSelector((s) => s.projects.startupError);
   const activeProjectId = useStoreSelector((s) => s.workspace.activeProjectId);
+  const projectName = useStoreSelector((s) => s.projects.list.find((p) => p.id === s.workspace.activeProjectId)?.name);
   const activeFileId = useStoreSelector((s) => s.workspace.activeFileId);
   const selectedId = useStoreSelector((s) => s.explorer.selectedId);
   const [expanded, setExpanded] = useState<ReadonlySet<FileId>>(() => new Set());
@@ -160,6 +161,18 @@ export function FileExplorer() {
           </button>
         </div>
       </header>
+      {commands.get("project.open") !== undefined && projectName !== undefined && (
+        <button
+          type="button"
+          className={styles.projectButton}
+          aria-label={`Project: ${projectName}. Switch project`}
+          disabled={!commands.isEnabled("project.open")}
+          onClick={() => void commands.execute("project.open")}
+        >
+          <span className={styles.projectName}>{projectName}</span>
+          <ChevronDown size={16} aria-hidden="true" />
+        </button>
+      )}
       <div className={styles.body} data-scroll-container>
         {startupError !== null ? (
           <p className={styles.empty}>{startupError}</p>

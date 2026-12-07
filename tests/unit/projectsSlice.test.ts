@@ -28,15 +28,21 @@ describe("projectDialogs slice", () => {
 });
 
 describe("project command scaffold", () => {
-  it("registers no project commands yet, so the File menu shows none of them", () => {
+  it("registers project.new and project.open (P6B-03) but not project.importGitHub (P6B-06)", () => {
     const store = createAppStore();
     const registry = new CommandRegistry({ store });
     registerCoreCommands(registry);
-    for (const id of ["project.new", "project.open", "project.importGitHub"]) {
-      expect(registry.get(id)).toBeUndefined();
-    }
+    expect(registry.get("project.new")).toBeDefined();
+    expect(registry.get("project.open")).toBeDefined();
+    expect(registry.get("project.importGitHub")).toBeUndefined();
     const fileItems = flattenMenuItems(buildMenuModel(registry).find((m) => m.category === "File")?.entries ?? []);
-    expect(fileItems.some((item) => item.id.startsWith("project."))).toBe(false);
-    expect(fileItems.some((item) => item.id === "file.newFile")).toBe(true);
+    const ids = fileItems.map((item) => item.id);
+    expect(ids).toContain("project.new");
+    expect(ids).toContain("project.open");
+    expect(ids).not.toContain("project.importGitHub");
+    // Rename and Delete need a project id, so they are not menu items.
+    expect(ids).not.toContain("project.rename");
+    expect(ids).not.toContain("project.delete");
+    expect(ids).toContain("file.newFile");
   });
 });
