@@ -154,6 +154,10 @@ Documented limits: async callbacks and generators are recorded in the order they
 
 **Post-Phase-4 UI notes**: menu grouping lives in `src/components/TopBar/menuModel.ts` as a declarative layout over registry command ids. Commands without a named slot are appended to their category. The `Debug` category is labelled Run / Debug, but its id stays `Debug`. Submenus open on hover, click or ArrowRight on desktop, and as an accordion on mobile. The reusable `ContextMenu` and `useContextMenu` live in `src/components/ContextMenu/` and back the editor context menu and the Console actions menu. Hidden commands `edit.cut`, `edit.copy` and `edit.paste` serve those menus. The `quickToolbarMode` setting (`symbols` or `navigation`) drives the Quick-Symbol Toolbar. Navigation keys live in `QuickSymbolToolbar/navKeys.ts` and call `EditorSession.navigate`.
 
+**Version notifier (PR #53)**: the build id comes from `GITHUB_SHA`, and `version.json` is emitted beside `index.html` at build time. There is no service worker, so `VersionCheckService` polls `version.json` every 60 seconds with a no-store fetch and a cache-busting query. An update shows `UpdateDialog`, and the `notifyOnUpdate` setting controls it.
+
+**Mobile dock (PR #51)**: `useCollapseDockOnKeyboard` collapses the bottom dock when `visualViewport` reports a keyboard inset of at least 120 px. It is edge-triggered, so the dock is not reopened automatically when the keyboard closes.
+
 ## 10. Build and deploy
 
 - Vite `base: "/JSPro/"` (repo name, case-sensitive) for `vite build` and `vite preview`; the dev server uses `/`. Playwright runs against the built site under `/JSPro/`.
@@ -161,7 +165,7 @@ Documented limits: async callbacks and generators are recorded in the order they
 - Single-page app, no client routing, so refreshes never 404.
 - `deploy.yml`: checkout → setup Node (LTS) → `npm ci` → `tsc --noEmit` → Vitest → Playwright (Chromium + WebKit, desktop + mobile profiles) → `vite build` → `actions/upload-pages-artifact` → `actions/deploy-pages`. Deploy only on `main` and only if every step passes. Repository Settings → Pages must be set to "GitHub Actions" (one-time manual step).
 
-**Bundle rule (P4-11)**: main-bundle code must not import CodeMirror at runtime, only types. Commands and the toolbar reach CodeMirror only through `EditorSession` methods. The entry chunk is about 321 kB, CodeMirror is a lazy chunk of about 523 kB, and `npm run check:bundle` in CI fails if the entry chunk goes over 450 kB.
+**Bundle rule (P4-11)**: main-bundle code must not import CodeMirror at runtime, only types. Commands and the toolbar reach CodeMirror only through `EditorSession` methods. The entry chunk is about 321 kB, CodeMirror is a lazy chunk of about 523 kB, and `npm run check:bundle` in CI fails if the entry chunk goes over 600 kB. PR #55 raised the budget from 450 kB at Ian's request; the entry chunk is now about 418 kB. The Debugger and Timeline tabs are lazy chunks. `index.html` shows a boot splash with a stage-based progress bar, which is removed after the first render.
 
 ## 11. Decisions made in this proposal
 

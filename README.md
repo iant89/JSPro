@@ -8,6 +8,8 @@ A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview
 
 **Debugging and timeline.** The Debugger tab replays a recorded trace (Record & Trace), with Step Forward, Back, Into, Over and Out, first and last, and next and previous breakpoint hit. It shows the call stack, captured locals, any exception and the end reason. Breakpoints are set by clicking a line number on desktop; on touch, tap the gutter to expand it, then tap a line number. F9 (Toggle Breakpoint, in the Run / Debug menu and the More drawer) toggles one at the cursor line. Breakpoints move with edits, are saved per file, and are dropped when their line is deleted. Analyze Code (Run / Debug menu) runs an immediate analysis and opens the Problems tab. The Timeline tab shows how diagnostics appear, change and resolve over time, keeping up to 2,000 events per project; when the oldest are dropped, the tab says so. Automatic timeline recording can be turned off in Settings.
 
+**Mobile, updates and loading.** When the on-screen keyboard opens, the bottom dock collapses to leave room for the editor. It does not reopen by itself when the keyboard closes; reopen it from the dock. When a new version of JSPro is deployed, a dialog offers to refresh, checked every 60 seconds; this can be turned off in Settings. The first load shows a splash screen with a progress bar, and the Debugger and Timeline tabs load the first time you open them.
+
 ## Planned features
 
 - CodeMirror 6 editor (JS, TS, JSX, TSX, JSON, HTML, CSS) with tabs, per-tab undo history and a Quick-Symbol Toolbar above the mobile keyboard

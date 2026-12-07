@@ -63,7 +63,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P4-08 — Problems tab + editor lint markers** · P4-07, P3-03 · FE/sonnet · *filter by severity, group by file, tap to navigate + highlight; tooltips on tap* · *RTL + E2E navigate*
 - [x] **P4-09 — Statement analysis + Statements tab** · P4-07 · DX/sonnet (analysis) + FE/sonnet (UI) · *AST statements with ranges + classification; First/Prev/Next/Last; highlight* · *unit + RTL*
 - [x] **P4-10 — Format Document (TS formatter in Compiler worker)** · P4-02, P3-09 · DX/sonnet (formatter) + FE/sonnet (command) · *JS/TS formatting via the Compiler worker; Format Document command in Edit menu and mobile drawer; source outside the formatter is untouched* · *unit + RTL*
-- [x] **P4-11 — Lazy-load CodeMirror and split the entry bundle** · P3-03 · FE/sonnet · *entry chunk under 450 kB, enforced by `npm run check:bundle` in CI; commands and toolbar reach CodeMirror only through `EditorSession`* · *build check + unit*
+- [x] **P4-11 — Lazy-load CodeMirror and split the entry bundle** · P3-03 · FE/sonnet · *entry chunk under 600 kB (raised from 450 kB in PR #55), enforced by `npm run check:bundle` in CI; commands and toolbar reach CodeMirror only through `EditorSession`* · *build check + unit*
 - [x] **P4-12 — Mac Find and Replace shortcut + touch folding** · P3-09 · QF/haiku · *Find and Replace uses Cmd+Option+F on Apple and Ctrl+H elsewhere (restored by PR 32); fold gutter hidden on touch, with Fold/Unfold at Cursor in the Edit menu and More drawer; desktop keeps the gutter* · *unit*
 - [x] **P4-13 — Store slices + Bottom Dock tab scaffold** · P2-05 · QF/haiku · *execution state moved into `src/app/slices/`; Bottom Dock tabs in `src/components/BottomDock/tabs/`* · *unit + RTL*
 
@@ -74,6 +74,9 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **Navigation keys mode for the Quick-Symbol toolbar** · PR #40
 - [x] **Editor caret made visible (2px accent line)** · PR #41
 - [x] **Menus organized, with submenus** · PR #42
+- [x] **Collapse bottom dock when the mobile keyboard opens** · PR #51
+- [x] **New-version notifier with refresh dialog** · PR #53
+- [x] **Lazy-load Debugger and Timeline tabs, first-load splash, 600 kB budget** · PR #55
 
 ## Phase 5 — Debugger and timeline (complete)
 
