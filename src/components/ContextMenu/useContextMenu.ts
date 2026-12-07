@@ -45,10 +45,14 @@ export function useContextMenu(): ContextMenuController {
   const origin = useRef<ContextMenuPosition | null>(null);
   const lastLongPressAt = useRef(0);
 
+  const stopWatching = useRef<(() => void) | null>(null);
+
   const clearTimer = useCallback(() => {
     if (timer.current !== null) window.clearTimeout(timer.current);
     timer.current = null;
     origin.current = null;
+    stopWatching.current?.();
+    stopWatching.current = null;
   }, []);
 
   useEffect(() => clearTimer, [clearTimer]);
@@ -66,6 +70,17 @@ export function useContextMenu(): ContextMenuController {
     onPointerDown: (event) => {
       if (event.pointerType !== "touch" || !event.isPrimary) return;
       clearTimer();
+      // The gutter belongs to the breakpoint gestures; a tap there must never arm a long-press.
+      if (event.target instanceof Element && event.target.closest(".cm-gutters") !== null) return;
+      // The element under the finger can be replaced mid-tap (a toggled breakpoint re-renders the gutter), and
+      // events for a detached node never reach React, so the release is also watched on the window.
+      const release = (): void => clearTimer();
+      window.addEventListener("pointerup", release, true);
+      window.addEventListener("pointercancel", release, true);
+      stopWatching.current = () => {
+        window.removeEventListener("pointerup", release, true);
+        window.removeEventListener("pointercancel", release, true);
+      };
       const start = { x: event.clientX, y: event.clientY, via: "touch" as const };
       origin.current = start;
       timer.current = window.setTimeout(() => {
