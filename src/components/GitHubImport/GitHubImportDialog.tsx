@@ -158,7 +158,12 @@ export function GitHubImportDialog() {
         signal: controller.signal,
         onProgress: (done, total) => setProgress({ done, total }),
       });
-      if (controller.signal.aborted) return;
+      if (controller.signal.aborted) {
+        // Cancelled (or closed) after the last step finished: honour it and remove the new project.
+        await workspace.projects.discard(result.project.id).catch(() => undefined);
+        setProgress(null);
+        return;
+      }
       const opened = await openProject({ store, workspace }, result.project.id);
       if (opened !== null) notificationActions.push(store, "error", opened);
       const skipped = result.skipped.length;
