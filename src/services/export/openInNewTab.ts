@@ -35,8 +35,44 @@ export function openSourceInNewTab(source: string, open: OpenFn = (u, t) => wind
   } catch {
     // Cross-origin hardening may refuse the write; the tab is open either way.
   }
+  track(url);
+  return true;
+}
+
+function track(url: string): void {
   current = { url, timer: setTimeout(revokeCurrent, REVOKE_AFTER_MS) };
   window.addEventListener("pagehide", revokeCurrent);
+}
+
+/**
+ * Like `openSourceInNewTab` for text that is produced asynchronously (compiled output). The tab is
+ * opened blank synchronously, inside the click, then pointed at the Blob URL once `produce` has
+ * resolved. Returns false when the browser blocked the popup (nothing is produced then). When
+ * `produce` rejects the blank tab is closed and the error is rethrown. Same revoke rules.
+ */
+export async function openProducedInNewTab(
+  produce: () => Promise<string>,
+  open: OpenFn = (u, t) => window.open(u, t),
+): Promise<boolean> {
+  // No await before this line: the popup must open inside the user's gesture.
+  const win = open("", "_blank");
+  if (win === null) return false;
+  try {
+    win.opener = null;
+  } catch {
+    // Hardening may refuse the write; the tab is open either way.
+  }
+  let text: string;
+  try {
+    text = await produce();
+  } catch (err) {
+    win.close();
+    throw err;
+  }
+  revokeCurrent();
+  const url = URL.createObjectURL(new Blob([fileBytes(text)], { type: USERSCRIPT_MIME }));
+  win.location.href = url;
+  track(url);
   return true;
 }
 
