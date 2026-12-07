@@ -52,3 +52,35 @@ test("exports a .user.js byte for byte and opens it in a new tab", async ({ page
   expect(tab.url()).toMatch(/^blob:/);
   expect(await tab.evaluate(() => document.body.innerText)).toContain("// @name   Demo");
 });
+
+const TS_HEADER = "// ==UserScript==\r\n// @name   Demo TS\r\n// @match  https://example.com/*\r\n// ==/UserScript==\r\n";
+
+test("a .ts userscript downloads compiled as .user.js with the header first", async ({ page }, testInfo) => {
+  const name = testInfo.project.name;
+  await page.goto("./");
+  await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
+
+  const chooser = page.waitForEvent("filechooser");
+  if (isMobile(name)) {
+    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: /Import Files/ }).click();
+  } else {
+    await page.getByRole("menuitem", { name: "File" }).click();
+    await page.getByRole("menuitem", { name: /Import Files/ }).click();
+  }
+  await (await chooser).setFiles({
+    name: "demo.ts",
+    mimeType: "text/plain",
+    buffer: Buffer.from(TS_HEADER + "const n: number = 1;\nconsole.log(n);\n"),
+  });
+  await expect(page.getByRole("tab", { name: "demo.ts", exact: true })).toBeVisible();
+
+  const download = page.waitForEvent("download");
+  await runUserscriptCommand(page, name, "Export as .user.js (compiled)");
+  const d = await download;
+  expect(d.suggestedFilename()).toBe("demo.user.js");
+  const text = (await readFile((await d.path())!)).toString("utf8");
+  expect(text.startsWith(TS_HEADER)).toBe(true);
+  expect(text).toContain("const n = 1;");
+  expect(text).not.toContain(": number");
+});
