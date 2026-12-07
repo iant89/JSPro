@@ -1,6 +1,6 @@
 import { detectLineSeparator } from "./lineSeparator";
 import { closeBrackets, closeBracketsKeymap } from "@codemirror/autocomplete";
-import { defaultKeymap, history, historyKeymap, redo, redoDepth, selectAll, undo, undoDepth } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap, isolateHistory, redo, redoDepth, selectAll, undo, undoDepth } from "@codemirror/commands";
 import {
   bracketMatching,
   codeFolding,
@@ -295,6 +295,25 @@ export class EditorSession {
     }
     if (start === endOld && start === endNew) return true;
     this.view.dispatch({ changes: { from: start, to: endOld, insert: next.slice(start, endNew) }, userEvent: "input.format" });
+    return true;
+  }
+  /**
+   * Replaces whole lines `fromLine..toLine` (0-based, inclusive) of the active document with `text` as one
+   * undoable change that is never merged with neighbouring typing. Works on CodeMirror lines, not string
+   * offsets, because a CRLF break is one document position but two string characters. When `expectedOld`
+   * is given the replaced lines must read exactly that (joined with the document's own separator), so a
+   * file that changed or whose line numbers disagree (mixed line endings) is refused. Returns false and
+   * changes nothing when the file is not the active one, the range is invalid, or the text differs.
+   */
+  replaceLines(id: FileId, fromLine: number, toLine: number, text: string, expectedOld?: string): boolean {
+    if (this.activeId !== id) return false;
+    const doc = this.view.state.doc;
+    if (!Number.isInteger(fromLine) || !Number.isInteger(toLine) || fromLine < 0 || toLine < fromLine || toLine >= doc.lines) return false;
+    const from = doc.line(fromLine + 1).from;
+    const to = doc.line(toLine + 1).to;
+    if (expectedOld !== undefined && this.view.state.sliceDoc(from, to) !== expectedOld) return false;
+    if (this.view.state.sliceDoc(from, to) === text) return true;
+    this.view.dispatch({ changes: { from, to, insert: text }, annotations: isolateHistory.of("full"), scrollIntoView: false });
     return true;
   }
   /**

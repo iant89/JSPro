@@ -33,10 +33,11 @@ test.describe("layout shell", () => {
     expect(fits).toBe(true);
   });
 
-  test("shows the editor, honest placeholders and no fake controls", async ({ page }) => {
+  test("shows the editor, honest placeholders and no fake controls", async ({ page }, testInfo) => {
     await openFile(page, "main.ts");
     await expect(page.getByRole("main", { name: "Editor" }).locator(".cm-content")).toBeVisible();
-    await expect(page.getByRole("button", { name: /userscript/i })).toHaveCount(0);
+    // The Userscript Editor button is real since P6-02 (desktop TopBar only; mobile uses the menu drawer).
+    await expect(page.getByRole("button", { name: "Userscript Editor", exact: true })).toHaveCount(testInfo.project.name.startsWith("mobile-") ? 0 : 1);
     // Run and Stop are real (P4-04): Stop has nothing to stop yet.
     await expect(page.getByRole("button", { name: "Stop", exact: true })).toBeDisabled();
     await expect(page.getByText("Ready")).toBeVisible();

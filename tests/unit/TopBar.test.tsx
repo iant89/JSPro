@@ -20,11 +20,16 @@ describe("TopBar (desktop)", () => {
     expect(names).toEqual(["File", "Edit", "View", "Run / Debug", "Help"]);
   });
 
-  it("renders Run and Stop disabled when nothing can run, and no Userscript control", () => {
+  it("renders Run, Stop and the Userscript Editor button disabled when no file is active", () => {
     renderWithServices(<TopBar mobile={false} />);
     expect(screen.getByRole("button", { name: "Run" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Stop" })).toBeDisabled();
-    expect(screen.queryByRole("button", { name: /userscript/i })).toBeNull();
+    expect(screen.getByRole("button", { name: "Userscript Editor" })).toBeDisabled();
+  });
+
+  it("has no Userscript Editor button on mobile (the menu drawer reaches it)", () => {
+    renderWithServices(<TopBar mobile />);
+    expect(screen.queryByRole("button", { name: "Userscript Editor" })).toBeNull();
   });
 
   it("opens a menu, shows shortcuts, and dispatches the command", async () => {
