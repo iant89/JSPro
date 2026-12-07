@@ -46,6 +46,20 @@ export interface FileNode extends NodeBase {
 
 export type ProjectNode = FileNode | FolderNode;
 
+/** Where an imported project came from. Recorded only; no re-sync or push (P6B-04). */
+export interface ProjectSource {
+  kind: "github";
+  owner: string;
+  repo: string;
+  /** Branch, tag or ref as the user entered it. */
+  ref: string;
+  /** Commit the files were downloaded from. */
+  commitSha: string;
+  /** Subfolder imported, or "" for the whole repository. */
+  path: string;
+  importedAt: number;
+}
+
 export interface Project {
   id: ProjectId;
   name: string;
@@ -53,6 +67,8 @@ export interface Project {
   entryFileId: FileId | null;
   createdAt: number;
   updatedAt: number;
+  /** Set for projects created by GitHub import. Optional: older records have none. */
+  source?: ProjectSource;
 }
 
 /** Persisted per-file editor view state (undo history is session-only). */

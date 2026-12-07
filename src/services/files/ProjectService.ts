@@ -1,5 +1,5 @@
 import { asProjectId, type FileId, type ProjectId } from "../../types/ids";
-import type { Project } from "../../types/project";
+import type { Project, ProjectSource } from "../../types/project";
 import type { ConfirmHandler } from "./confirm";
 import type { FileService, NewFileEntry } from "./FileService";
 import { newId } from "./ids";
@@ -113,10 +113,11 @@ export class ProjectService {
     return this.projects.get(project.id)!;
   }
 
-  async create(name: string, options: { starter?: boolean } = {}): Promise<Project> {
+  async create(name: string, options: { starter?: boolean; source?: ProjectSource } = {}): Promise<Project> {
     const clean = this.validateName(name);
     const t = this.now();
     const project: Project = { id: asProjectId(this.makeId()), name: clean, entryFileId: null, createdAt: t, updatedAt: t };
+    if (options.source !== undefined) project.source = options.source;
     await this.db.putProject(project);
     this.projects.set(project.id, project);
     this.emit({ type: "projects" });
@@ -179,6 +180,18 @@ export class ProjectService {
       else this.emit({ type: "active" });
     }
     return true;
+  }
+
+  /**
+   * Removes a project and its files without asking. Only for rolling back a project this code just
+   * created (a failed or cancelled import); user-initiated deletion goes through `delete`.
+   */
+  async discard(id: ProjectId): Promise<void> {
+    if (!this.projects.has(id)) return;
+    await this.db.deleteProject(id);
+    this.projects.delete(id);
+    this.files.unloadProject(id);
+    this.emit({ type: "projects" });
   }
 
   private require(id: ProjectId): Project {
