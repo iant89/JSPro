@@ -161,8 +161,9 @@ export class GitHubClient {
     const resetHeader = Number(res.headers.get("x-ratelimit-reset"));
     const resetAt = Number.isFinite(resetHeader) && resetHeader > 0 ? resetHeader * 1000 : undefined;
     if (s === 429 || (s === 403 && res.headers.get("x-ratelimit-remaining") === "0")) {
-      const until = resetAt !== undefined ? ` until ${formatResetTime(resetAt)}` : "";
-      return new GitHubError("rate-limited", `GitHub's limit is reached${until}. Adding a token raises it.`, resetAt !== undefined ? { resetAt } : {});
+      const resets = resetAt !== undefined ? ` It resets at ${formatResetTime(resetAt)}.` : " Try again later.";
+      const hint = this.token === undefined ? " Adding a token raises the limit." : "";
+      return new GitHubError("rate-limited", `GitHub's request limit has been reached.${resets}${hint}`, resetAt !== undefined ? { resetAt } : {});
     }
     if (s === 403) {
       return new GitHubError("forbidden", "GitHub refused the request. The token may lack access to this repository, or it may need SSO authorization.");

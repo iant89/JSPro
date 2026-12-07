@@ -174,10 +174,12 @@ describe("GitHubClient hygiene and errors", () => {
 
   it("rate-limit errors carry the reset time and say it in words", async () => {
     const res = new Response("", { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "1893456000" } });
-    const err = (await new GitHubClient({ fetch: (async () => res) as unknown as typeof fetch }).getRepo("o", "r").catch((e: unknown) => e)) as GitHubError;
+    const err = (await new GitHubClient({ fetch: (async () => res.clone()) as unknown as typeof fetch }).getRepo("o", "r").catch((e: unknown) => e)) as GitHubError;
     expect(err.kind).toBe("rate-limited");
     expect(err.resetAt).toBe(1893456000_000);
-    expect(err.message).toMatch(/limit is reached until /);
+    expect(err.message).toMatch(/request limit has been reached\. It resets at .+\. Adding a token raises the limit\.$/);
+    const withToken = (await new GitHubClient({ token: TOKEN, fetch: (async () => res.clone()) as unknown as typeof fetch }).getRepo("o", "r").catch((e: unknown) => e)) as GitHubError;
+    expect(withToken.message).not.toMatch(/Adding a token/);
   });
 
   it("not-found says to add a token only when none was given", async () => {
