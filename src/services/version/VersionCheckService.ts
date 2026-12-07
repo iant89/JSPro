@@ -7,6 +7,8 @@ export interface VersionCheckOptions {
   url: string;
   /** Called once per newly detected build id. */
   onUpdate: (version: string) => void;
+  /** Build id already offered to the user (e.g. before a reload that still served cached HTML). Not reported again. */
+  alreadyOffered?: string | null;
   intervalMs?: number;
   fetchFn?: typeof fetch;
 }
@@ -19,11 +21,12 @@ export interface VersionCheckOptions {
 export class VersionCheckService {
   private timer: ReturnType<typeof setInterval> | null = null;
   private inFlight: AbortController | null = null;
-  private lastReported: string | null = null;
+  private lastReported: string | null;
   private readonly intervalMs: number;
   private readonly fetchFn: typeof fetch;
 
   constructor(private readonly options: VersionCheckOptions) {
+    this.lastReported = options.alreadyOffered ?? null;
     this.intervalMs = options.intervalMs ?? VERSION_CHECK_INTERVAL_MS;
     this.fetchFn = options.fetchFn ?? ((...args) => fetch(...args));
   }

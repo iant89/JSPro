@@ -70,6 +70,29 @@ describe("startVersionCheck", () => {
   });
 });
 
+describe("startVersionCheck after a reload", () => {
+  it("does not offer a build again that was already offered this session", async () => {
+    sessionStorage.clear();
+    const first = createAppStore();
+    const stop1 = startVersionCheck(first, { currentVersion: "a", fetchFn: reply("b") });
+    await vi.waitFor(() => expect(first.getState().ui.updateAvailable).toBe("b"));
+    stop1();
+    // Reload still serves the old HTML (current build "a"); the same "b" must stay quiet, a newer "c" must not.
+    const second = createAppStore();
+    const fetchFn = reply("b");
+    const stop2 = startVersionCheck(second, { currentVersion: "a", fetchFn });
+    await vi.waitFor(() => expect(fetchFn).toHaveBeenCalled());
+    await Promise.resolve();
+    expect(second.getState().ui.updateAvailable).toBeNull();
+    stop2();
+    const third = createAppStore();
+    const stop3 = startVersionCheck(third, { currentVersion: "a", fetchFn: reply("c") });
+    await vi.waitFor(() => expect(third.getState().ui.updateAvailable).toBe("c"));
+    stop3();
+    sessionStorage.clear();
+  });
+});
+
 describe("UpdateDialog", () => {
   it("renders nothing without an update", () => {
     renderWithServices(<UpdateDialog />);

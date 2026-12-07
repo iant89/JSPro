@@ -15,60 +15,60 @@ function iifeText(): Plugin {
   const SUFFIX = "?iife-text";
   const cache = new Map<string, Promise<string>>();
   return {
-    name: "jspro-iife-text",
-    // The bundle also contains the entry's imports, so any change while serving rebuilds it.
-    watchChange() {
-      cache.clear();
-    },
-    async load(id) {
-      if (!id.endsWith(SUFFIX)) return null;
-      const entry = id.slice(0, -SUFFIX.length);
-      this.addWatchFile(entry);
-      let code = cache.get(entry);
-      if (code === undefined) {
-        code = build({
-          configFile: false,
-          logLevel: "silent",
-          build: {
-            write: false,
-            minify: true,
-            target: "es2022",
-            lib: { entry, formats: ["iife"], name: "jsproPreviewBridge" },
-          },
-        }).then((result) => {
-          const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) => ("output" in r ? r.output : []));
-          const chunk = outputs.find((o) => o.type === "chunk");
-          if (chunk === undefined || chunk.type !== "chunk") throw new Error(`iife-text: no output for ${entry}`);
-          return chunk.code;
-        });
-        cache.set(entry, code);
-      }
-      return `export default ${JSON.stringify(await code)};`;
-    },
-  };
-}
-
-/** Commit SHA of this build: CI provides GITHUB_SHA, local builds ask git. "dev" disables the update check. */
-function resolveBuildId(command: string): string {
-  if (command !== "build") return "dev";
-  const fromEnv = process.env.GITHUB_SHA?.trim();
-  if (fromEnv) return fromEnv;
-  try {
-    return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || "dev";
-  } catch {
-    return "dev";
+      name: "jspro-iife-text",
+      // The bundle also contains the entry's imports, so any change while serving rebuilds it.
+      watchChange() {
+        cache.clear();
+      },
+      async load(id) {
+        if (!id.endsWith(SUFFIX)) return null;
+        const entry = id.slice(0, -SUFFIX.length);
+        this.addWatchFile(entry);
+        let code = cache.get(entry);
+        if (code === undefined) {
+          code = build({
+            configFile: false,
+            logLevel: "silent",
+            build: {
+              write: false,
+              minify: true,
+              target: "es2022",
+              lib: { entry, formats: ["iife"], name: "jsproPreviewBridge" },
+            },
+          }).then((result) => {
+            const outputs = (Array.isArray(result) ? result : [result]).flatMap((r) => ("output" in r ? r.output : []));
+            const chunk = outputs.find((o) => o.type === "chunk");
+            if (chunk === undefined || chunk.type !== "chunk") throw new Error(`iife-text: no output for ${entry}`);
+            return chunk.code;
+          });
+          cache.set(entry, code);
+        }
+        return `export default ${JSON.stringify(await code)};`;
+      },
+    };
   }
-}
 
-/** Emits `version.json` next to index.html so a running page can ask which build is deployed. */
-function versionManifest(buildId: string): Plugin {
-  return {
-    name: "jspro-version-manifest",
-    apply: "build",
-    generateBundle() {
-      this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ version: buildId }) + "\n" });
-    },
-  };
+  /** Commit SHA of this build: CI provides GITHUB_SHA, local builds ask git. "dev" disables the update check. */
+  function resolveBuildId(command: string): string {
+    if (command !== "build") return "dev";
+    const fromEnv = process.env.GITHUB_SHA?.trim();
+    if (fromEnv) return fromEnv;
+    try {
+      return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim() || "dev";
+    } catch {
+      return "dev";
+    }
+  }
+
+  /** Emits `version.json` next to index.html so a running page can ask which build is deployed. */
+  function versionManifest(buildId: string): Plugin {
+    return {
+      name: "jspro-version-manifest",
+      apply: "build",
+      generateBundle() {
+        this.emitFile({ type: "asset", fileName: "version.json", source: JSON.stringify({ version: buildId }) + "\n" });
+      },
+    };
 }
 
 export default defineConfig(({ command, isPreview }) => {
