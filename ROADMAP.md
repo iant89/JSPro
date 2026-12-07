@@ -89,20 +89,22 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P5-07 — Debugger + timeline slice scaffold** · — · QF/haiku · *`src/app/slices/debugger.ts` and `timeline.ts` with state shapes and empty actions, wired into `appStore.ts`; no behavior change* · *unit (initial state)*
 - [x] **P5-08 — Quick-toolbar mode command + Analyze Code** · — · QF/haiku · *`view.toggleQuickToolbarMode` switches `quickToolbarMode` (symbols ↔ navigation) from View menu and More drawer; `run.analyze` runs an immediate analysis and opens Problems, disabled while an analysis is running* · *RTL/unit*
 
-## Phase 6 — Userscripts
+## Phase 6 — Userscripts (complete)
 
-- [ ] **P6-01 — Metadata parser/serializer** · P1-04 · EX/sonnet · *all listed directives, multiples, unknown directives preserved, round-trip exact* · *unit round-trip*
-- [ ] **P6-02 — Userscript Editor UI** · P6-01, P2-01 · FE/sonnet · *edit metadata fields + preview header; modal/slide-over* · *RTL*
-- [ ] **P6-03 — Userscript exports** · P6-01 · EX/sonnet · *Export JS, `.user.js`, Open in New Tab (Blob `text/javascript;charset=utf-8`, popup-blocker handling, delayed revoke), Copy, Export without metadata, ZIP* · *unit exact bytes + MIME; E2E download*
+- [x] **P6-01 — Metadata parser/serializer** · P1-04 · EX/sonnet · *all listed directives, multiples, unknown directives preserved, round-trip exact* · *unit round-trip*
+- [x] **P6-02 — Userscript Editor UI** · P6-01, P2-01 · FE/sonnet · *edit metadata fields + preview header; modal/slide-over* · *RTL*
+- [x] **P6-03 — Userscript exports** · P6-01 · EX/sonnet · *Export JS, `.user.js`, Open in New Tab (Blob `text/javascript;charset=utf-8`, popup-blocker handling, delayed revoke), Copy, Export without metadata, ZIP* · *unit exact bytes + MIME; E2E download*
+- [x] **P6-04 — Userscript slice + command scaffold** · — · QF/haiku · *`userscript` slice (editorOpen, targetFileId, open/close); empty `userscriptCommands.ts` and `userscriptExportCommands.ts`, each registered once from `registerCoreCommands`* · *unit (initial state)*
+- [x] **P6-06 — Compiled export for TypeScript userscripts** · P6-01, P6-03 · EX/sonnet · *`.ts`/`.tsx`/`.jsx` userscripts export compiled JavaScript via `CompilerClient.transpile`; metadata header copied exactly on top; warning when output still has import/export* · *unit*
 
 ## Phase 6B — Projects, templates and GitHub import
 
 Added 2026-12-07 at Ian's request (beyond PROMPT.md). Plan: `plans/phase-github-templates-plan.md` in the project files.
 
-- [ ] **P6B-01 — Projects slice + command scaffold** · — · QF/haiku · *`projects` slice wired into `appStore.ts`; empty `registerProjectCommands` and `registerGitHubImportCommands`; File menu slots for `project.new`, `project.open`, `project.importGitHub`; optional `Project.source` type; no visible change* · *unit (initial state)*
-- [ ] **P6B-02 — Template catalog** · P6-01 · FE/sonnet · *file templates (Blank, TS/JS module, TS class, React TSX/JSX via CDN, HTML page, CSS, JSON, JS and TS userscript, web page script) and project templates (Empty, Starter, TypeScript console, Web page, Userscript, React via CDN); starter project comes from the catalog unchanged* · *unit: names valid, scripts transpile, entries exist; integration run*
+- [x] **P6B-01 — Projects slice + command scaffold** · — · QF/haiku · *`projects` slice wired into `appStore.ts`; empty `registerProjectCommands` and `registerGitHubImportCommands`; File menu slots for `project.new`, `project.open`, `project.importGitHub`; optional `Project.source` type; no visible change* · *unit (initial state)*
+- [x] **P6B-02 — Template catalog** · P6-01 · FE/sonnet · *file templates (Blank, TS/JS module, TS class, React TSX/JSX via CDN, HTML page, CSS, JSON, JS and TS userscript, web page script) and project templates (Empty, Starter, TypeScript console, Web page, Userscript, React via CDN); starter project comes from the catalog unchanged* · *unit: names valid, scripts transpile, entries exist; integration run*
 - [ ] **P6B-03 — New Project wizard + project switcher** · P6B-01, P6B-02 · FE/sonnet · *`project.new`, `project.open`, `project.rename`, `project.delete`; template cards; switcher with rename/delete (confirmed); edits saved on switch; Explorer header opens switcher* · *RTL + E2E desktop and Pixel*
-- [ ] **P6B-04 — GitHub import service** · — · EX/sonnet · *public repos via REST trees API + raw.githubusercontent.com pinned to the commit; private repos via token (session only, never stored) and the blobs API; branch and subfolder; caps 300 files / 1 MB each / 20 MB; unsupported, binary, LFS, submodule, symlink and clashing files skipped and reported; byte-exact; half-made project deleted on failure or cancel* · *unit with stubbed fetch*
+- [x] **P6B-04 — GitHub import service** · — · EX/sonnet · *public repos via REST trees API + raw.githubusercontent.com pinned to the commit; private repos via token (session only, never stored) and the blobs API; branch and subfolder; caps 300 files / 1 MB each / 20 MB; unsupported, binary, LFS, submodule, symlink and clashing files skipped and reported; byte-exact; half-made project deleted on failure or cancel* · *unit with stubbed fetch*
 - [ ] **P6B-05 — New File template chooser** · P6B-01, P6B-02 · FE/sonnet · *New File offers templates; typing a name and pressing Enter still creates a blank file* · *RTL + E2E mobile*
 - [ ] **P6B-06 — GitHub import dialog** · P6B-01, P6B-03, P6B-04 · FE/sonnet · *`project.importGitHub`: repo URL or owner/repo, branch, subfolder, project name, optional session-only token, preview of imported and skipped files, progress + Cancel, plain-word errors incl. rate-limit reset time; disabled offline* · *RTL + E2E with mocked GitHub routes*
 
