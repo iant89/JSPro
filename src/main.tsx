@@ -22,7 +22,25 @@ import { startSettingsPersistence } from "./services/settings/SettingsPersistenc
 import { startVersionCheck } from "./services/version/startVersionCheck";
 import "./styles/global.css";
 
+/**
+ * Drives the splash in index.html. Each call marks a stage that has really completed, so the bar
+ * only moves when work finished; there is no timer. Stage 1 (HTML parsed) is set by index.html.
+ */
+function bootStage(value: number, label: string) {
+  const bar = document.getElementById("boot-progress");
+  if (bar instanceof HTMLProgressElement) bar.value = value;
+  const text = document.getElementById("boot-label");
+  if (text !== null) text.textContent = label;
+}
+
+/** Removes the splash once React has committed the first frame. */
+function dismissSplash() {
+  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("boot-splash")?.remove()));
+}
+
 async function start() {
+  // The module graph is downloaded and evaluated by the time this runs.
+  bootStage(2, "Opening your projects…");
   // Falls back to an in-memory store (with a visible banner) if IndexedDB is unavailable.
   const db = new FailoverStore(new IndexedDBService());
   const store = createAppStore();
@@ -36,6 +54,7 @@ async function start() {
   await bootstrapPreferences(store, db, {
     adjustLayout: (layout) => (mobile ? { ...layout, explorerOpen: false, previewOpen: false } : layout),
   });
+  bootStage(3, "Starting editor…");
   uiActions.setMobileLayout(store, mobile);
   startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe }, db);
   startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe }, db);
@@ -73,6 +92,7 @@ async function start() {
   const rootElement = document.getElementById("root");
   if (rootElement === null) throw new Error("Missing #root element");
 
+  bootStage(4, "Ready");
   createRoot(rootElement).render(
     <StrictMode>
       <AppServicesProvider value={{ store, commands, workspace, preview }}>
@@ -80,6 +100,13 @@ async function start() {
       </AppServicesProvider>
     </StrictMode>,
   );
+  dismissSplash();
 }
 
-void start();
+void start().catch((error: unknown) => {
+  // Never leave a progress bar spinning over a failed start.
+  const text = document.getElementById("boot-label");
+  if (text !== null) text.textContent = "JSPro couldn't start. Reload the page to try again.";
+  document.getElementById("boot-progress")?.remove();
+  throw error;
+});

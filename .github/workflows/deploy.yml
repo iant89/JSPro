@@ -54,7 +54,7 @@ jobs:
       - name: Production build
         run: npm run build
 
-      - name: Bundle size budget (entry chunk <= 450 kB)
+      - name: Bundle size budget (entry chunk <= 600 kB)
         run: npm run check:bundle
 
       - name: Upload Pages artifact

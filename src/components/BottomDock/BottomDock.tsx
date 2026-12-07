@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
-import { useRef, type ComponentType, type KeyboardEvent } from "react";
+import { Component, lazy, Suspense, useRef, useState, type ComponentType, type KeyboardEvent, type ReactNode } from "react";
 import { layoutActions } from "../../app/appStore";
 import { dockTabCommandId } from "../../app/commands";
 import { useAppServices } from "../../app/StoreContext";
@@ -7,11 +7,67 @@ import { useStoreSelector } from "../../hooks/useStoreSelector";
 import type { BottomDockTab } from "../../types/settings";
 import { ResizeHandle } from "../ResizeHandle/ResizeHandle";
 import { ConsoleTab } from "./tabs/ConsoleTab";
-import { DebuggerTab } from "./tabs/DebuggerTab";
 import { ProblemsTab } from "./tabs/ProblemsTab";
 import { StatementsTab } from "./tabs/StatementsTab";
-import { TimelineTab } from "./tabs/TimelineTab";
 import styles from "./BottomDock.module.css";
+
+// Debugger and Timeline are fetched on first open, which keeps them out of the entry chunk.
+const loadDebuggerTab = () => import("./tabs/DebuggerTab").then((m) => ({ default: m.DebuggerTab }));
+const loadTimelineTab = () => import("./tabs/TimelineTab").then((m) => ({ default: m.TimelineTab }));
+const DebuggerTab = lazy(loadDebuggerTab);
+const TimelineTab = lazy(loadTimelineTab);
+const LAZY_LOADERS: Partial<Record<BottomDockTab, () => Promise<{ default: ComponentType }>>> = {
+  debugger: loadDebuggerTab,
+  timeline: loadTimelineTab,
+};
+
+/** Catches a failed chunk load so the dock keeps working; Retry re-requests the chunk. */
+class PanelLoadBoundary extends Component<{ label: string; onRetry: () => void; children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override render() {
+    if (!this.state.failed) return this.props.children;
+    return (
+      <div className={styles.panelStatus} role="status">
+        <p>Couldn't load the {this.props.label} tab. Check your connection and try again.</p>
+        <button
+          type="button"
+          className={styles.retry}
+          onClick={() => {
+            this.setState({ failed: false });
+            this.props.onRetry();
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+}
+
+/** Renders a lazily loaded panel; React.lazy caches a rejection, so Retry builds a fresh lazy component. */
+function LazyPanel({ id, label, Panel }: { id: BottomDockTab; label: string; Panel: ComponentType }) {
+  const [Current, setCurrent] = useState<ComponentType>(() => Panel);
+  const retry = () => {
+    const load = LAZY_LOADERS[id];
+    if (load !== undefined) setCurrent(() => lazy(load));
+  };
+  return (
+    <PanelLoadBoundary label={label} onRetry={retry}>
+      <Suspense
+        fallback={
+          <div className={styles.panelStatus} role="status" aria-live="polite">
+            <p>Loading {label}…</p>
+          </div>
+        }
+      >
+        <Current />
+      </Suspense>
+    </PanelLoadBoundary>
+  );
+}
 
 /** One tab per file under `tabs/`. Feature tasks replace their tab's placeholder file. */
 export const DOCK_TABS: ReadonlyArray<{ id: BottomDockTab; label: string; Panel: ComponentType }> = [
@@ -162,7 +218,11 @@ export function BottomDock({ badges: badgeOverrides, availableHeight }: BottomDo
           className={styles.panel}
           data-scroll-container
         >
-          <active.Panel />
+          {LAZY_LOADERS[active.id] !== undefined ? (
+            <LazyPanel key={active.id} id={active.id} label={active.label} Panel={active.Panel} />
+          ) : (
+            <active.Panel />
+          )}
         </div>
       )}
     </section>
