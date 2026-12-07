@@ -133,6 +133,33 @@ const chrome = EditorView.theme(
       border: "1px solid var(--color-border)",
       color: "var(--color-text)",
     },
+    /* Completion popup: 16px text and 44px rows so it is usable by touch and never triggers iOS zoom. */
+    ".cm-tooltip.cm-tooltip-autocomplete > ul": {
+      fontFamily: "var(--font-ui)",
+      fontSize: "16px",
+      maxHeight: "min(40vh, 14em)",
+      touchAction: "pan-y",
+    },
+    ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
+      display: "flex",
+      alignItems: "center",
+      minHeight: "var(--touch-target)",
+      padding: "0 var(--space-2)",
+    },
+    ".cm-tooltip-autocomplete ul li[aria-selected]": {
+      backgroundColor: "var(--color-accent)",
+      color: "var(--color-accent-contrast)",
+    },
+    ".cm-completionDetail": { marginLeft: "var(--space-2)", opacity: "0.7" },
+    ".cm-tooltip.cm-completionInfo": {
+      fontSize: "14px",
+      padding: "var(--space-2)",
+      maxWidth: "min(24em, 80vw)",
+      overflow: "auto",
+      overflowWrap: "anywhere",
+    },
+    ".cm-completion-signature": { display: "block", whiteSpace: "pre-wrap", fontFamily: "var(--font-mono, monospace)" },
+    ".cm-completion-doc": { marginTop: "var(--space-1)", color: "var(--color-text-muted)" },
   },
   { dark: true },
 );

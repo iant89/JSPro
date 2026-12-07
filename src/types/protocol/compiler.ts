@@ -35,7 +35,56 @@ export interface FormatRequest extends ProtocolMessage<"format"> {
   tabSize: number;
 }
 
-export type CompilerRequest = SyncFilesRequest | AnalyzeRequest | TranspileRequest | FormatRequest;
+/** Completions at `position` (a string offset into `file.content`). The worker applies `file` to its project first. */
+export interface CompletionsRequest extends ProtocolMessage<"completions"> {
+  file: VirtualFile;
+  position: number;
+  /** The character that opened the popup (`.`, quotes, `/`, ...), when typing triggered it. */
+  triggerCharacter?: string;
+}
+
+/** Documentation for one completion item, fetched when the item is highlighted. */
+export interface CompletionDetailsRequest extends ProtocolMessage<"completionDetails"> {
+  file: VirtualFile;
+  position: number;
+  name: string;
+  source?: string;
+}
+
+export type CompilerRequest =
+  | SyncFilesRequest
+  | AnalyzeRequest
+  | TranspileRequest
+  | FormatRequest
+  | CompletionsRequest
+  | CompletionDetailsRequest;
+
+/** TypeScript's `ScriptElementKind` strings, passed through (`"method"`, `"const"`, `"keyword"`, ...). */
+export interface CompletionItem {
+  name: string;
+  kind: string;
+  /** Lower sorts first. TypeScript's `sortText`. */
+  sortText: string;
+  /** Text to insert when it differs from `name` (e.g. `?.[...]`), with the span it replaces. */
+  insertText?: string;
+  replaceStart?: number;
+  replaceEnd?: number;
+  source?: string;
+  optional?: boolean;
+  deprecated?: boolean;
+}
+
+export interface CompletionsResult extends ProtocolMessage<"completionsResult"> {
+  items: CompletionItem[];
+  /** True when the position is a member access (after `.`), where keywords must not be offered. */
+  isMemberCompletion: boolean;
+}
+
+export interface CompletionDetailsResult extends ProtocolMessage<"completionDetailsResult"> {
+  /** Signature / type text, e.g. `(method) Array<number>.map<U>(...)`. Empty when unknown. */
+  display: string;
+  documentation: string;
+}
 
 export interface AnalyzeResult extends ProtocolMessage<"analyzeResult"> {
   version: number;
@@ -100,4 +149,6 @@ export type CompilerResponse =
   | AnalyzeResult
   | TranspileResult
   | FormatResult
+  | CompletionsResult
+  | CompletionDetailsResult
   | CompilerFailure;
