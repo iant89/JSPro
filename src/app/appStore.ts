@@ -13,16 +13,18 @@ import { createDebuggerSlice, type DebuggerSlice } from "./slices/debugger";
 import { createDiagnosticsSlice, type DiagnosticsSlice } from "./slices/diagnostics";
 import { createExecutionSlice, type ExecutionSlice } from "./slices/execution";
 import { createPreviewSlice, type PreviewSlice } from "./slices/preview";
+import { createProjectDialogsSlice, type ProjectDialogsSlice } from "./slices/projects";
 import { createStatementsSlice, type StatementsSlice } from "./slices/statements";
 import { createTimelineSlice, type TimelineSlice } from "./slices/timeline";
 import { createUserscriptSlice, type UserscriptSlice } from "./slices/userscript";
 
-export type { ConsoleSlice, DebuggerSlice, DiagnosticsSlice, ExecutionSlice, PreviewSlice, StatementsSlice, TimelineSlice, UserscriptSlice };
+export type { ConsoleSlice, DebuggerSlice, DiagnosticsSlice, ExecutionSlice, PreviewSlice, ProjectDialogsSlice, StatementsSlice, TimelineSlice, UserscriptSlice };
 export { consoleActions } from "./slices/console";
 export { debuggerActions } from "./slices/debugger";
 export { diagnosticsActions } from "./slices/diagnostics";
 export { executionActions } from "./slices/execution";
 export { previewActions } from "./slices/preview";
+export { projectDialogActions } from "./slices/projects";
 export { statementsActions } from "./slices/statements";
 export { timelineActions } from "./slices/timeline";
 export { userscriptActions } from "./slices/userscript";
@@ -92,6 +94,7 @@ export interface AppState {
   explorer: ExplorerSlice;
   workspace: WorkspaceSlice;
   projects: ProjectsSlice;
+  projectDialogs: ProjectDialogsSlice;
   notifications: NotificationsSlice;
   layout: LayoutState;
   settings: AppSettings;
@@ -112,6 +115,7 @@ export function createInitialState(): AppState {
     explorer: { selectedId: null, namePrompt: null },
     workspace: { activeProjectId: null, openFileIds: [], activeFileId: null, dirtyFileIds: [] },
     projects: { ready: false, list: [], nodes: [], startupError: null },
+    projectDialogs: createProjectDialogsSlice(),
     notifications: { items: [], nextId: 1 },
     layout: { ...DEFAULT_LAYOUT },
     settings: { ...DEFAULT_SETTINGS },

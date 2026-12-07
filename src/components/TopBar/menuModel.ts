@@ -53,6 +53,9 @@ const CATEGORY_LABEL: Readonly<Record<CommandCategory, string>> = {
  */
 const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
   File: [
+    "project.new",
+    "project.open",
+    "-",
     "file.newFile",
     "file.newFolder",
     "-",
@@ -63,6 +66,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     "file.delete",
     "-",
     "file.importFiles",
+    "project.importGitHub",
     { submenu: "export", title: "Export", items: ["file.exportFile", "file.exportProjectZip"] },
     {
       submenu: "userscript",
