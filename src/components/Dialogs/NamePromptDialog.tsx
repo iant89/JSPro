@@ -46,7 +46,7 @@ function NamePromptContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store]);
 
-  const title = prompt.mode === "new-file" ? "New File" : prompt.mode === "new-folder" ? "New Folder" : "Rename";
+  const title = prompt.mode === "new-folder" ? "New Folder" : "Rename";
   const action = prompt.mode === "rename" ? "Rename" : "Create";
 
   const onSubmit = async (event: FormEvent) => {
@@ -70,7 +70,7 @@ function NamePromptContent() {
           ref={inputRef}
           className={styles.input}
           type="text"
-          aria-label={prompt.mode === "new-file" ? "File name" : prompt.mode === "new-folder" ? "Folder name" : "New name"}
+          aria-label={prompt.mode === "new-folder" ? "Folder name" : "New name"}
           aria-invalid={error !== null}
           aria-describedby={error !== null ? errorId : undefined}
           value={name}
@@ -78,7 +78,7 @@ function NamePromptContent() {
           autoCorrect="off"
           spellCheck={false}
           enterKeyHint="done"
-          placeholder={prompt.mode === "new-file" ? "example.ts" : prompt.mode === "new-folder" ? "folder" : undefined}
+          placeholder={prompt.mode === "new-folder" ? "folder" : undefined}
           onChange={(e) => {
             setName(e.target.value);
             setError(null);
