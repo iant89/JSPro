@@ -55,7 +55,7 @@ test("exports a .user.js byte for byte and opens it in a new tab", async ({ page
 
 const TS_HEADER = "// ==UserScript==\r\n// @name   Demo TS\r\n// @match  https://example.com/*\r\n// ==/UserScript==\r\n";
 
-test("a .ts userscript downloads compiled as .user.js with the header first", async ({ page }, testInfo) => {
+test("a .ts userscript downloads compiled as .user.js with the header first and opens compiled in a new tab", async ({ page, context }, testInfo) => {
   const name = testInfo.project.name;
   await page.goto("./");
   await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
@@ -83,4 +83,15 @@ test("a .ts userscript downloads compiled as .user.js with the header first", as
   expect(text.startsWith(TS_HEADER)).toBe(true);
   expect(text).toContain("const n = 1;");
   expect(text).not.toContain(": number");
+
+  // The tab opens blank inside the click, then navigates to the compiled Blob once the worker answers.
+  const popup = context.waitForEvent("page");
+  await runUserscriptCommand(page, name, "Open in New Tab (compiled)");
+  const tab = await popup;
+  await expect.poll(() => tab.url()).toMatch(/^blob:/);
+  await tab.waitForLoadState();
+  const shown = await tab.evaluate(() => document.body.innerText);
+  expect(shown).toContain("// @name   Demo TS");
+  expect(shown).toContain("const n = 1;");
+  expect(shown).not.toContain(": number");
 });
