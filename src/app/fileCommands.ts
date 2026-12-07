@@ -1,5 +1,5 @@
 import type { CommandContext, CommandRegistry } from "./commands";
-import { explorerActions, notificationActions, type NamePrompt } from "./appStore";
+import { explorerActions, notificationActions, projectDialogActions, type NamePrompt } from "./appStore";
 import { FileServiceError } from "../services/files/FileService";
 import type { FileId } from "../types/ids";
 
@@ -18,6 +18,32 @@ export function parentForNew(ctx: CommandContext): FileId | null {
   const node = selectedNode(ctx);
   if (node === undefined) return null;
   return node.kind === "folder" ? node.id : node.parentId;
+}
+
+/**
+ * Creates a file (optionally with template content), selects it and opens a tab. Returns an
+ * error message to show inline (bad name, duplicate, storage failure), or null on success.
+ * Closes the New File chooser on success.
+ */
+export async function submitNewFile(
+  ctx: CommandContext,
+  parentId: FileId | null,
+  name: string,
+  content = "",
+): Promise<string | null> {
+  const files = ctx.workspace?.files;
+  const projectId = files?.activeProjectId ?? null;
+  if (files === undefined || projectId === null) return "No project is open.";
+  try {
+    const node = await files.createFile(projectId, parentId, name, content);
+    explorerActions.select(ctx.store, node.id);
+    ctx.workspace?.tabs.open(node.id);
+    projectDialogActions.closeNewFile(ctx.store);
+    return null;
+  } catch (error) {
+    if (error instanceof FileServiceError) return error.message;
+    return "Could not save the change. Check storage and try again.";
+  }
 }
 
 /**
@@ -55,7 +81,7 @@ export function registerFileCommands(registry: CommandRegistry): void {
     title: "New File",
     category: "File",
     when: hasProject,
-    run: (ctx) => explorerActions.setNamePrompt(ctx.store, { mode: "new-file", parentId: parentForNew(ctx) }),
+    run: (ctx) => projectDialogActions.openNewFile(ctx.store, parentForNew(ctx)),
   });
   registry.register({
     id: "file.newFolder",
