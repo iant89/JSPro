@@ -1,18 +1,7 @@
-import {
-  ChevronFirst,
-  ChevronLast,
-  ChevronLeft,
-  ChevronRight,
-  CircleDot,
-  CornerDownRight,
-  CornerRightUp,
-  SkipBack,
-  SkipForward,
-  StepForward,
-  X,
-} from "lucide-react";
-import { useEffect, useReducer, type ComponentType } from "react";
+import { X } from "lucide-react";
+import { useEffect, useReducer } from "react";
 import { useAppServices } from "../../../app/StoreContext";
+import { CommandIcon } from "../../icons/commandIcons";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
 import type { FileId } from "../../../types/ids";
 import styles from "../BottomDock.module.css";
@@ -21,16 +10,17 @@ import { ValueNode } from "./ConsoleValue";
 import { ProgressStatus } from "./ProgressStatus";
 import { endReasonText, isTruncated, kindLabel, locationText, omittedLocalsNote, staleFileIds } from "./debuggerModel";
 
-const STEP_BUTTONS: ReadonlyArray<{ id: string; label: string; Icon: ComponentType<{ size?: number; "aria-hidden"?: boolean }> }> = [
-  { id: "debug.first", label: "First Step", Icon: ChevronFirst },
-  { id: "debug.back", label: "Step Back", Icon: ChevronLeft },
-  { id: "debug.forward", label: "Step Forward", Icon: ChevronRight },
-  { id: "debug.into", label: "Step Into", Icon: CornerDownRight },
-  { id: "debug.over", label: "Step Over", Icon: StepForward },
-  { id: "debug.out", label: "Step Out", Icon: CornerRightUp },
-  { id: "debug.last", label: "Last Step", Icon: ChevronLast },
-  { id: "debug.previousBreakpoint", label: "Previous Breakpoint Hit", Icon: SkipBack },
-  { id: "debug.nextBreakpoint", label: "Next Breakpoint Hit", Icon: SkipForward },
+/** Icons come from the shared command icon map, so each debugger command looks the same in menus and here. */
+const STEP_BUTTONS: ReadonlyArray<{ id: string; label: string }> = [
+  { id: "debug.first", label: "First Step" },
+  { id: "debug.back", label: "Step Back" },
+  { id: "debug.forward", label: "Step Forward" },
+  { id: "debug.into", label: "Step Into" },
+  { id: "debug.over", label: "Step Over" },
+  { id: "debug.out", label: "Step Out" },
+  { id: "debug.last", label: "Last Step" },
+  { id: "debug.previousBreakpoint", label: "Previous Breakpoint Hit" },
+  { id: "debug.nextBreakpoint", label: "Next Breakpoint Hit" },
 ];
 
 /**
@@ -70,9 +60,9 @@ export function DebuggerTab() {
           disabled={!commands.isEnabled("debug.recordTrace")}
           onClick={() => void commands.execute("debug.recordTrace")}
         >
-          <CircleDot size={16} aria-hidden={true} />
+          <CommandIcon id="debug.recordTrace" size={16} />
         </button>
-        {STEP_BUTTONS.map(({ id, label, Icon }) => (
+        {STEP_BUTTONS.map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -82,7 +72,7 @@ export function DebuggerTab() {
             disabled={!commands.isEnabled(id)}
             onClick={() => void commands.execute(id)}
           >
-            <Icon size={16} aria-hidden={true} />
+            <CommandIcon id={id} size={16} />
           </button>
         ))}
       </div>

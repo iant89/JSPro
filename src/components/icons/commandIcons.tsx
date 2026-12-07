@@ -1,12 +1,12 @@
 import {
   AlertTriangle,
+  CircleAlert,
+  TriangleAlert,
   Bug,
   ChevronsLeft,
   ChevronsRight,
   ClipboardPaste,
   Copy,
-  CornerDownRight,
-  CornerUpLeft,
   CornerRightDown,
   Download,
   Eraser,
@@ -37,7 +37,6 @@ import {
   SkipBack,
   SkipForward,
   Square,
-  StepBack,
   StepForward,
   Terminal,
   Trash2,
@@ -49,8 +48,6 @@ import {
   type LucideIcon,
   ArrowLeftRight,
   Braces,
-  ChevronDown,
-  ChevronUp,
   Circle,
   FoldVertical,
   Keyboard,
@@ -61,6 +58,12 @@ import {
   Footprints,
   Archive,
   FileDown,
+  ChevronFirst,
+  ChevronLast,
+  ChevronLeft,
+  ChevronRight,
+  CornerRightUp,
+  CircleDot,
 } from "lucide-react";
 
 /**
@@ -117,16 +120,20 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = {
   "run.stop": Square,
   "run.analyze": ScanSearch,
   "run.toggleBreakpoint": Circle,
-  "debug.recordTrace": Circle,
-  "debug.first": SkipBack,
-  "debug.back": StepBack,
-  "debug.forward": StepForward,
-  "debug.last": SkipForward,
+  "debug.recordTrace": CircleDot,
+  "debug.first": ChevronFirst,
+  "debug.back": ChevronLeft,
+  "debug.forward": ChevronRight,
+  "debug.last": ChevronLast,
   "debug.into": CornerRightDown,
-  "debug.over": CornerDownRight,
-  "debug.out": CornerUpLeft,
-  "debug.previousBreakpoint": ChevronUp,
-  "debug.nextBreakpoint": ChevronDown,
+  "debug.over": StepForward,
+  "debug.out": CornerRightUp,
+  "debug.previousBreakpoint": SkipBack,
+  "debug.nextBreakpoint": SkipForward,
+  "statements.first": ChevronFirst,
+  "statements.previous": ChevronLeft,
+  "statements.next": ChevronRight,
+  "statements.last": ChevronLast,
   "userscript.openEditor": Braces,
   "userscript.exportJs": Download,
   "userscript.exportUserJs": Download,
@@ -144,6 +151,13 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = {
   "submenu:steps": Footprints,
   "timeline.clear": Eraser,
 };
+
+/** Severity glyphs shared by the Problems filters and the problem rows, so one severity always has one icon. */
+export const SEVERITY_ICONS = {
+  error: CircleAlert,
+  warning: TriangleAlert,
+  information: Info,
+} as const;
 
 export function iconForCommand(id: string): LucideIcon | undefined {
   return COMMAND_ICONS[id];
