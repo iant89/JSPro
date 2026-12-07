@@ -14,6 +14,8 @@ A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview
 
 **Userscript Editor.** File > Userscript Editor (and the desktop TopBar button) opens a form for the metadata block of the active `.js`, `.mjs`, `.user.js`, `.ts`, `.tsx` or `.jsx` file. It covers name, namespace, version, description, run-at, and add/remove rows for match, include, exclude, grant, require and resource. Unknown directives are listed read-only and kept. A live preview shows the block. Apply writes the change as one undoable edit, and it is refused if the block changed underneath the editor, so "Reload from file" is the recovery. Files with no block get "Add metadata block". Closing with unapplied edits asks first.
 
+**Projects, templates and GitHub import.** File > New Project opens a wizard with project templates, including a Starter project. File > Open Project opens the switcher, where you can rename a project or delete it after confirmation; the Explorer header's project name also opens it. Deleting the last project creates a fresh Starter project. New File opens a template chooser; typing a name and pressing Enter still creates a blank file. Import from GitHub (File menu, More drawer, or the wizard's GitHub card) takes a repository URL or `owner/repo`, a branch or tag, an optional subfolder and a project name. A token is optional, is kept for this session only and is never stored. The dialog previews which files will be imported and which skipped, and shows progress with Cancel. Cancel also removes a project that finishes importing just before you cancel. Import is disabled offline.
+
 ## Planned features
 
 - CodeMirror 6 editor (JS, TS, JSX, TSX, JSON, HTML, CSS) with tabs, per-tab undo history and a Quick-Symbol Toolbar above the mobile keyboard
@@ -62,7 +64,7 @@ Bottom Dock tabs live in `src/components/BottomDock/tabs/`, and store slices liv
 - The debugger records a trace and replays it; it cannot pause live code (GitHub Pages cannot enable `SharedArrayBuffer`).
 - The Quick-Symbol Toolbar's docking above the on-screen keyboard depends on `visualViewport` geometry and is not covered by end-to-end tests; the iPhone/WebKit profile runs only in CI.
 - Restored sessions do not include undo history.
-- Explorer cannot yet move files by drag or delete whole projects from the UI.
+- Explorer cannot yet move files by drag.
 - Import does not yet accept ZIP files or import into a chosen folder. Non-UTF-8 files and unsupported extensions are skipped with a warning.
 - On phones, tapping a Bottom Dock tab while the editor is focused can miss, because the Quick-Symbol Toolbar hides on blur and shifts the dock.
 - The Console does not yet apply `%s` or `%o` format substitution, and entries have no source locations.

@@ -58,10 +58,6 @@ export async function submitNamePrompt(ctx: CommandContext, prompt: NamePrompt, 
   try {
     if (prompt.mode === "rename") {
       await files.rename(prompt.nodeId, name);
-    } else if (prompt.mode === "new-file") {
-      const node = await files.createFile(projectId, prompt.parentId, name);
-      explorerActions.select(ctx.store, node.id);
-      ctx.workspace?.tabs.open(node.id);
     } else {
       const node = await files.createFolder(projectId, prompt.parentId, name);
       explorerActions.select(ctx.store, node.id);

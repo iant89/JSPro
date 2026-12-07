@@ -81,7 +81,7 @@ export interface UiSlice {
 }
 
 export type NamePrompt =
-  | { mode: "new-file" | "new-folder"; parentId: FileId | null }
+  | { mode: "new-folder"; parentId: FileId | null }
   | { mode: "rename"; nodeId: FileId };
 
 export interface ExplorerSlice {
