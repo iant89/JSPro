@@ -177,7 +177,10 @@ describe("debugger panel progress and toolbar", () => {
 
   it("shows a compile state while the run starts, then real recording progress", () => {
     const { store } = setup(null);
+    // A plain Run starting does not claim an instrumented compile.
     act(() => executionActions.begin(store, "main.ts"));
+    expect(screen.queryByText(/Compiling instrumented code/)).toBeNull();
+    act(() => debuggerActions.setPreparing(store, true));
     expect(screen.getByRole("status")).toHaveTextContent("Compiling instrumented code");
     expect(screen.getByRole("progressbar")).not.toHaveAttribute("value");
     act(() => {
@@ -185,7 +188,7 @@ describe("debugger panel progress and toolbar", () => {
       debuggerActions.setRecordedSteps(store, 50);
     });
     expect(screen.getByRole("status")).toHaveTextContent("Recording trace…");
-    expect(screen.getByRole("status")).toHaveTextContent("50 steps");
+    expect(screen.getByRole("status")).toHaveTextContent("50 of up to 200 steps");
     expect(screen.getByRole("progressbar")).toHaveAttribute("value", "25");
     expect(screen.queryByText(/No trace yet/)).toBeNull();
   });

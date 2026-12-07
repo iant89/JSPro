@@ -39,9 +39,11 @@ const STEP_BUTTONS: ReadonlyArray<{ id: string; label: string; Icon: ComponentTy
  */
 export function DebuggerTab() {
   const { commands, workspace } = useAppServices();
-  const { trace, currentStepIndex, recording, recordedSteps, recordingStepLimit, breakpointsByFile, traceRecordedAt } = useStoreSelector((s) => s.debugger);
-  const runStatus = useStoreSelector((s) => s.execution.status); // Record & Trace enablement follows the run state
-  const compiling = !recording && runStatus === "Starting";
+  const { trace, currentStepIndex, recording, recordedSteps, recordingStepLimit, preparing, breakpointsByFile, traceRecordedAt } =
+    useStoreSelector((s) => s.debugger);
+  useStoreSelector((s) => s.execution.status); // Record & Trace enablement follows the run state
+  // Only Record & Trace compiles instrumented code; a plain Run must not show this state here.
+  const compiling = preparing && !recording;
   const [, bump] = useReducer((n: number) => n + 1, 0);
   // A file saved after the recording makes the trace stale; the file service reports every edit.
   useEffect(() => workspace.files.subscribe(() => bump()), [workspace]);
@@ -89,7 +91,11 @@ export function DebuggerTab() {
       {recording && (
         <ProgressStatus
           state="Recording trace…"
-          detail={`${recordedSteps.toLocaleString()} steps`}
+          detail={
+            recordingStepLimit > 0
+              ? `${recordedSteps.toLocaleString()} of up to ${recordingStepLimit.toLocaleString()} steps`
+              : `${recordedSteps.toLocaleString()} steps`
+          }
           {...(recordingStepLimit > 0 ? { fraction: recordedSteps / recordingStepLimit } : {})}
         />
       )}
