@@ -14,7 +14,7 @@ import styles from "./ToastHost.module.css";
 export const AUTO_DISMISS_MS = 6000;
 
 function Toast({ item }: { item: AppNotification }) {
-  const { store } = useAppServices();
+  const { store, commands } = useAppServices();
   useEffect(() => {
     if (item.level === "error") return;
     const timer = setTimeout(() => notificationActions.dismiss(store, item.id), AUTO_DISMISS_MS);
@@ -24,6 +24,18 @@ function Toast({ item }: { item: AppNotification }) {
   return (
     <div className={`${styles.toast} ${styles[item.level]}`} role={item.level === "error" ? "alert" : "status"}>
       <p className={styles.message}>{item.message}</p>
+      {item.action !== undefined && (
+        <button
+          type="button"
+          className={styles.action}
+          onClick={() => {
+            void commands.execute(item.action!.commandId);
+            notificationActions.dismiss(store, item.id);
+          }}
+        >
+          {item.action.label}
+        </button>
+      )}
       <button
         type="button"
         className={styles.dismiss}

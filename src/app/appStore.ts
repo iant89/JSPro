@@ -53,6 +53,13 @@ export interface AppNotification {
   id: number;
   level: NotificationLevel;
   message: string;
+  /** Optional button that runs a registered command (e.g. a fallback download). */
+  action?: NotificationAction;
+}
+
+export interface NotificationAction {
+  label: string;
+  commandId: string;
 }
 
 export interface NotificationsSlice {
@@ -297,11 +304,11 @@ export const MAX_NOTIFICATIONS = 5;
 
 export const notificationActions = {
   /** Adds a notification. An identical message already showing is not repeated. */
-  push: (store: AppStore, level: NotificationLevel, message: string) =>
+  push: (store: AppStore, level: NotificationLevel, message: string, action?: NotificationAction) =>
     store.setState((s) => {
       const { items, nextId } = s.notifications;
       if (items.some((n) => n.level === level && n.message === message)) return s;
-      const next = [...items, { id: nextId, level, message }].slice(-MAX_NOTIFICATIONS);
+      const next = [...items, action === undefined ? { id: nextId, level, message } : { id: nextId, level, message, action }].slice(-MAX_NOTIFICATIONS);
       return { ...s, notifications: { items: next, nextId: nextId + 1 } };
     }),
   dismiss: (store: AppStore, id: number) =>

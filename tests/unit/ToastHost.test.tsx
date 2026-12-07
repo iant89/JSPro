@@ -60,3 +60,16 @@ describe("ToastHost", () => {
     expect(host().className).not.toMatch(/aboveToolbar/);
   });
 });
+
+describe("notification action", () => {
+  it("runs its command and dismisses the toast", async () => {
+    const user = userEvent.setup();
+    const { store, commands } = renderWithServices(<ToastHost />);
+    const run = vi.fn();
+    commands.register({ id: "test.fallback", title: "Fallback", category: "File", run });
+    act(() => notificationActions.push(store, "warning", "Blocked.", { label: "Download it", commandId: "test.fallback" }));
+    await user.click(screen.getByRole("button", { name: "Download it" }));
+    expect(run).toHaveBeenCalled();
+    expect(store.getState().notifications.items).toEqual([]);
+  });
+});
