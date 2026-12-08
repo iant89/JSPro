@@ -33,6 +33,7 @@ const COMPILER_OPTIONS: ts.CompilerOptions = {
   lib: [...ROOT_LIBS],
   allowJs: true,
   checkJs: true,
+  noImplicitAny: false,
   strict: true,
   noEmit: true,
   skipLibCheck: true,
