@@ -22,6 +22,19 @@ export function isCheckable(path: string): boolean {
  * 7026 is JSX without `JSX.IntrinsicElements` (no `@types/react` is available).
  */
 const SUPPRESSED_CODES = new Set([7026]);
+
+const JAVASCRIPT_EXTENSIONS = [".js", ".jsx", ".mjs", ".cjs"] as const;
+
+const JAVASCRIPT_SUPPRESSED_CODES = new Set([
+  7006,  // Parameter implicitly has an 'any' type
+  7019,  // Rest parameter implicitly has an 'any[]' type
+  18046, // Variable is of type 'unknown'
+]);
+
+function isJavaScriptFile(path: string): boolean {
+  return JAVASCRIPT_EXTENSIONS.some((ext) => path.endsWith(ext));
+}
+
 /** Unresolved bare/URL imports cannot be fixed in a browser-only project; they stay visible as information. */
 const UNRESOLVED_MODULE_CODES = new Set([2307, 7016]);
 
@@ -241,12 +254,20 @@ export class AnalysisSession {
     };
 
     const fromTs = (source: DiagnosticSource, d: ts.Diagnostic, forced?: DiagnosticCategory) => {
-      if (SUPPRESSED_CODES.has(d.code)) return;
+      // Suppress TypeScript-specific type inference diagnostics in JavaScript files.
+      if (isJavaScriptFile(key) && JAVASCRIPT_SUPPRESSED_CODES.has(d.code)) {
+        return;
+      }
+
       const start = d.start ?? 0;
       const end = start + (d.length ?? 0);
       let category = forced ?? mapCategory(d.category);
-      if (UNRESOLVED_MODULE_CODES.has(d.code) && !isRelativeSpecifierAt(sourceFile, start)) category = "information";
-      push(source, category, `TS${d.code}`, ts.flattenDiagnosticMessageText(d.messageText, "\n"), start, end);
+
+      if (UNRESOLVED_MODULE_CODES.has(d.code) && !isRelativeSpecifierAt(sourceFile, start)) {
+        category = "information";
+      }
+
+      push(source,category,`TS${d.code}`,ts.flattenDiagnosticMessageText(d.messageText, "\n"),start,end);
     };
 
     for (const d of service.getSyntacticDiagnostics(key)) fromTs("parser", d);
