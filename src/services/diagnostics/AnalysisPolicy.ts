@@ -1,4 +1,4 @@
-import type { DiagnosticCategory, DiagnosticSource } from "../../types/diagnostics";
+import type { DiagnosticCategory, DiagnosticSource, ProjectAnalysisDefault } from "../../types/diagnostics";
 import { languageForFileName } from "../../utils/fileLanguage";
 
 /**
@@ -11,8 +11,7 @@ import { languageForFileName } from "../../utils/fileLanguage";
 
 /** Effective mode of one file. */
 export type AnalysisMode = "javascript" | "javascript-checked" | "typescript";
-/** What a project can select as the default for its JavaScript files. */
-export type ProjectAnalysisDefault = "javascript" | "javascript-checked";
+export type { ProjectAnalysisDefault };
 export type ScriptLanguage = "javascript" | "jsx" | "typescript" | "tsx";
 export type FileDirective = "check" | "nocheck" | null;
 

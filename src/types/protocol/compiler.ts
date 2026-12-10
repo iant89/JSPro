@@ -1,5 +1,4 @@
-import type { ProjectAnalysisDefault } from "../../services/diagnostics/AnalysisPolicy";
-import type { Diagnostic, StatementInfo } from "../diagnostics";
+import type { Diagnostic, ProjectAnalysisDefault, StatementInfo } from "../diagnostics";
 import type { ProtocolError, ProtocolMessage, VirtualFile } from "./common";
 
 /**
