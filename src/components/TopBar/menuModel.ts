@@ -118,6 +118,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     { submenu: "tabs", title: "Editor Tabs", items: ["editor.nextTab", "editor.previousTab"] },
     "-",
     "view.openSettings",
+    { submenu: "vault", title: "Credential Vault", items: ["vault.manage", "vault.unlock", "vault.lock"] },
   ],
   Debug: [
     "run.run",

@@ -1,4 +1,7 @@
 import {
+  KeyRound,
+  Lock,
+  LockOpen,
   AlertTriangle,
   Bug,
   ChevronsLeft,
@@ -110,6 +113,9 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = {
   "view.showDebugger": Bug,
   "view.showTimeline": History,
   "view.openSettings": Settings,
+  "vault.manage": KeyRound,
+  "vault.unlock": LockOpen,
+  "vault.lock": Lock,
   "preview.refresh": RefreshCw,
   "preview.toggleAutoRefresh": Zap,
   "preview.createIndex": FileCode,
@@ -144,6 +150,7 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = {
   "submenu:console": Terminal,
   "submenu:tabs": ListTree,
   "submenu:steps": Footprints,
+  "submenu:vault": KeyRound,
   "timeline.clear": Eraser,
 };
 
