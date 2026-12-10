@@ -67,6 +67,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     "-",
     "file.importFiles",
     "project.importGitHub",
+    "git.commitPush",
     { submenu: "export", title: "Export", items: ["file.exportFile", "file.exportProjectZip"] },
     {
       submenu: "userscript",
