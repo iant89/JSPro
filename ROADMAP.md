@@ -108,7 +108,7 @@ Added 2026-12-07 at Ian's request (beyond PROMPT.md). Plan: `plans/phase-github-
 - [x] **P6B-05 — New File template chooser** · P6B-01, P6B-02 · FE/sonnet · *New File offers templates; typing a name and pressing Enter still creates a blank file* · *RTL + E2E mobile*
 - [x] **P6B-06 — GitHub import dialog** · P6B-01, P6B-03, P6B-04 · FE/sonnet · *`project.importGitHub`: repo URL or owner/repo, branch, subfolder, project name, optional session-only token, preview of imported and skipped files, progress + Cancel, plain-word errors incl. rate-limit reset time; disabled offline* · *RTL + E2E with mocked GitHub routes*
 
-## Phase 6C — Push to GitHub and credential vault
+## Phase 6C — Push to GitHub and credential vault (complete)
 
 Runs before Phase 7. Plan: `plans/phase6c-plan.md`.
 
@@ -117,15 +117,15 @@ Runs before Phase 7. Plan: `plans/phase6c-plan.md`.
 - [x] **P6C-03 — Vault worker and client** · P6C-01, P6C-02 · EX/sonnet · *Vault worker owns keys and authenticated GitHub fetches; attempt counter (wipe at limit), tamper wipe, origin allow-list; IndexedDB v2 `vault` store; auto-lock; lock terminates the worker* · *integration: lifecycle, wipes, token never in replies or store*
 - [x] **P6C-04 — Credential vault UI** · P6C-03 · FE/sonnet · *Settings > Security: create, unlock, add/replace/delete GitHub token, change password, lock, erase (confirmed); lock indicator in TopBar* · *RTL + E2E desktop and Pixel; token never in DOM or IndexedDB plaintext*
 - [x] **P6C-05 — GitHub push service** · — · EX/sonnet · *commits through the REST git data API (trees, commits, refs, pulls); no force push; moved branch goes to a new-branch path; baseline `source.files` blob SHAs; cancel until the ref update* · *unit with stubbed fetch for every branch and error*
-- [ ] **P6C-06 — Import uses saved token** · P6C-03 · FE/sonnet · *GitHub import offers a saved vault token next to the session-only field* · *RTL + E2E saved-token path*
+- [x] **P6C-06 — Import uses saved token** · P6C-03 · FE/sonnet · *GitHub import offers a saved vault token next to the session-only field* · *RTL + E2E saved-token path*
 - [x] **P6C-07 — Commit and push dialog** · P6C-03, P6C-05 · FE/sonnet · *Commit & Push: changed files, message, branch, optional PR, progress and Cancel, plain-word errors* · *RTL + E2E with mocked GitHub routes on desktop and Pixel*
 
-## Phase 6D — Language-aware diagnostics
+## Phase 6D — Language-aware diagnostics (P6D-03 open)
 
 Added 2026-12-10 at Ian's request. Runs alongside Phase 6C, before Phase 7. Plan: `plans/phase6d-plan.md`.
 
-- [ ] **P6D-01 — AnalysisPolicy + analyzer integration** · — · DX/sonnet · *pure `AnalysisPolicy.ts` (modes, case-insensitive language detection incl. .cjs, @ts-check/@ts-nocheck, per-mode drop/downgrade tables); analyze.ts routes every TS diagnostic through it; parser diagnostics unfiltered; JS denylist removed* · *unit + integration: spec §9 matrix, directive parsing, TS unchanged in every mode*
-- [ ] **P6D-02 — Per-project analysis mode UI** · P6D-01 · FE/sonnet · *`Project.analysisMode` (JavaScript / JavaScript + type checking), Settings > Diagnostics selector, StatusBar effective-mode indicator (.ts/.tsx fixed "TypeScript (strict)"), re-analysis on change* · *RTL + E2E desktop and Pixel*
+- [x] **P6D-01 — AnalysisPolicy + analyzer integration** · — · DX/sonnet · *pure `AnalysisPolicy.ts` (modes, case-insensitive language detection incl. .cjs, @ts-check/@ts-nocheck, per-mode drop/downgrade tables); analyze.ts routes every TS diagnostic through it; parser diagnostics unfiltered; JS denylist removed* · *unit + integration: spec §9 matrix, directive parsing, TS unchanged in every mode*
+- [x] **P6D-02 — Per-project analysis mode UI** · P6D-01 · FE/sonnet · *`Project.analysisMode` (JavaScript / JavaScript + type checking), Settings > Diagnostics selector, StatusBar effective-mode indicator (.ts/.tsx fixed "TypeScript (strict)"), re-analysis on change* · *RTL + E2E desktop and Pixel*
 - [ ] **P6D-03 — Spike: separate JS/TS LanguageServices** · P6D-02 · OR/opus · *go/no-go note with measurements* · —
 
 ## Phase 7 — Integration and mobile polish
