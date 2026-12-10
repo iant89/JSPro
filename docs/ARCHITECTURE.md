@@ -43,7 +43,8 @@ Why: `typescript` is several MB. Loading it once keeps cold runs fast, keeps the
 | Module | Owns | Must not |
 | :--- | :--- | :--- |
 | `src/app/` | `App`, `AppLayout`, `appStore`, `commands` registry, keybindings | contain feature logic |
-| `src/services/vault/` (planned, P6C) | the Vault worker, `VaultClient`, credential container format, key handling | render UI, or expose a plaintext token to the main thread |
+| `src/services/vault/` (P6C; crypto core in `kdf.ts` and `vaultCrypto.ts`, worker and client to come in P6C-03) | Argon2id key derivation (`hash-wasm`), wrapped master key, credential containers and manifest; later the Vault worker and `VaultClient` | render UI, or expose a plaintext token to the main thread |
+| `src/services/github/push/` (P6C-05) | commit-through-the-API push: `gitBlobSha`, `detectChanges`, `pushChanges` (no force push; a moved branch goes to a new-branch path) | run `git`, or force a ref update |
 | `src/components/*` | rendering, local UI state (open menus, drag state) | call `indexedDB`, `postMessage` to workers, or `typescript` |
 | `src/services/files/` | projects, folders, files, autosave, IndexedDB schema/migrations | know about React |
 | `src/services/diagnostics/` | `DiagnosticService` (main-thread client), `compiler.worker.ts`, `ASTAnalyzer`, `StatementAnalyzer`, `DiagnosticFingerprint` | run TS on the main thread |
