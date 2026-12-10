@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openFile } from "./helpers";
 
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
@@ -47,4 +48,25 @@ test("Help > Keyboard Shortcuts lists the registry's shortcuts (F1 on desktop, d
   await expect(dialog.getByRole("region", { name: "File" })).toContainText("Open File");
   await dialog.getByRole("button", { name: "Close" }).click();
   await expect(dialog).toBeHidden();
+});
+
+test("Analyze shortcut works with the editor focused and does not touch the text (no CodeMirror clash)", async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo.project.name), "keyboard shortcut; phones use the menu");
+  test.setTimeout(120_000);
+  await page.goto("./");
+  await openFile(page, "main.ts");
+  const content = page.locator(".cm-content");
+  await content.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("const answer: number = 'not a number';");
+  // Wait for the automatic analysis to finish (Analyze is disabled while one runs).
+  await expect(page.getByRole("tab", { name: /^Problems/ }).getByRole("img", { name: /Problems: \d+ errors?/ })).toBeVisible({ timeout: 90_000 });
+  const before = await content.innerText();
+  await page.getByRole("tab", { name: /^Console/ }).click();
+  await content.click();
+  await page.keyboard.press("ControlOrMeta+Alt+Shift+A");
+  // Analyze reveals the Problems tab; the compiler download makes the first run slow.
+  await expect(page.getByRole("tab", { name: /^Problems/ })).toHaveAttribute("aria-selected", "true");
+  expect(await content.innerText()).toBe(before);
+  expect(before).not.toContain("/*");
 });

@@ -56,6 +56,9 @@ export function KeyboardShortcutsDialog() {
               </ul>
             </section>
           ))}
+          <p className={styles.note}>
+            Step shortcuts work while a trace is loaded. Without one, F11 stays the browser's full-screen key.
+          </p>
         </div>
       </div>
     </div>

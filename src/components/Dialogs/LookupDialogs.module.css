@@ -176,3 +176,9 @@
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
 }
+
+.note {
+  margin: var(--space-3) 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}

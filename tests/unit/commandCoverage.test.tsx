@@ -93,7 +93,7 @@ describe("PROMPT section 5 command coverage", () => {
       "debug.into": "F11",
       "debug.out": "Shift+F11",
       "debug.back": "Shift+F10",
-      "run.analyze": "Alt+Shift+A",
+      "run.analyze": "Mod+Alt+Shift+A",
       "debug.recordTrace": "Alt+F5",
     };
     for (const [id, shortcut] of Object.entries(expected)) expect(commands.get(id)?.shortcut).toBe(shortcut);
