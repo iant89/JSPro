@@ -1,9 +1,9 @@
-import type { Diagnostic, StatementInfo } from "../../types/diagnostics";
+import type { Diagnostic, ProjectAnalysisDefault, StatementInfo } from "../../types/diagnostics";
 import type { VirtualFile } from "../../types/protocol";
 
 /** The slice of CompilerClient this service needs (a fake in tests). */
 export interface DiagnosticsCompiler {
-  syncFiles(files: VirtualFile[], version: number): Promise<void>;
+  syncFiles(files: VirtualFile[], version: number, analysisMode?: ProjectAnalysisDefault): Promise<void>;
   analyze(
     version: number,
     fileIds: string[],
@@ -24,6 +24,8 @@ export interface DiagnosticServiceOptions {
   /** Current project files; only checkable script files are analyzed. Called when a run starts. */
   getFiles(): VirtualFile[];
   getDebounceMs(): number;
+  /** Analysis mode of the active project. Absent means "javascript". */
+  getAnalysisMode?(): ProjectAnalysisDefault;
   onStart(): void;
   onResult(result: DiagnosticsResult): void;
   onError(message: string): void;
@@ -75,7 +77,7 @@ export class DiagnosticService {
     }
     this.o.onStart();
     try {
-      await this.o.compiler.syncFiles(files, version);
+      await this.o.compiler.syncFiles(files, version, this.o.getAnalysisMode?.() ?? "javascript");
       const res = await this.o.compiler.analyze(version, files.map((f) => f.fileId), true);
       if (this.disposed || version !== this.latest || res.version !== version) return; // stale
       this.o.onResult({ version, diagnostics: res.diagnostics, statements: res.statements ?? [], durationMs: res.durationMs });

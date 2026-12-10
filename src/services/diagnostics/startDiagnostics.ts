@@ -1,4 +1,5 @@
 import { diagnosticsActions, statementsActions, type AppStore } from "../../app/appStore";
+import type { ProjectAnalysisDefault } from "../../types/diagnostics";
 import type { VirtualFile } from "../../types/protocol";
 import type { FileService } from "../files/FileService";
 import { CompilerClient } from "./CompilerClient";
@@ -27,9 +28,14 @@ export function startDiagnostics(
     }
     return out;
   };
+  const getAnalysisMode = (): ProjectAnalysisDefault => {
+    const s = store.getState();
+    return s.projects.list.find((p) => p.id === s.workspace.activeProjectId)?.analysisMode ?? "javascript";
+  };
   const service = new DiagnosticService({
     compiler,
     getFiles,
+    getAnalysisMode,
     getDebounceMs: () => store.getState().settings.diagnosticsDebounceMs,
     onStart: () => diagnosticsActions.setAnalyzing(store),
     onResult: (r) => {
@@ -39,13 +45,22 @@ export function startDiagnostics(
     onError: (message) => diagnosticsActions.setError(store, message),
   });
   setCompilerClient(compiler);
-  const unsubscribe = files.subscribe((event) => {
+  const unsubscribeFiles = files.subscribe((event) => {
     if (event.type === "edit" || event.type === "structure" || event.type === "deleted") service.schedule();
+  });
+  // Changing the project's analysis mode re-analyzes right away (no edit is involved, so no debounce is needed).
+  let lastMode = getAnalysisMode();
+  const unsubscribeMode = store.subscribe(() => {
+    const mode = getAnalysisMode();
+    if (mode === lastMode) return;
+    lastMode = mode;
+    void service.runNow();
   });
   return {
     service,
     dispose() {
-      unsubscribe();
+      unsubscribeFiles();
+      unsubscribeMode();
       service.dispose();
       if (getCompilerClient() === compiler) setCompilerClient(null);
       compiler.dispose();

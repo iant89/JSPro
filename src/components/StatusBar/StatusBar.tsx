@@ -1,5 +1,6 @@
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import type { ExecutionStatus } from "../../types/execution";
+import { AnalysisModeIndicator } from "./AnalysisModeIndicator";
 import styles from "./StatusBar.module.css";
 
 export function statusLabel(status: ExecutionStatus): string {
@@ -33,6 +34,7 @@ export function StatusBar() {
           {error.name}: {error.message}
         </span>
       )}
+      <AnalysisModeIndicator />
     </footer>
   );
 }

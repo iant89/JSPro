@@ -1,4 +1,5 @@
 import { asProjectId, type FileId, type ProjectId } from "../../types/ids";
+import type { ProjectAnalysisDefault } from "../../types/diagnostics";
 import type { Project, ProjectSource } from "../../types/project";
 import type { ConfirmHandler } from "./confirm";
 import type { FileService, NewFileEntry } from "./FileService";
@@ -143,6 +144,17 @@ export class ProjectService {
   async setSource(id: ProjectId, source: ProjectSource): Promise<void> {
     const project = this.require(id);
     const updated = { ...project, source, updatedAt: this.now() };
+    await this.db.putProject(updated);
+    this.projects.set(id, updated);
+    this.emit({ type: "projects" });
+  }
+
+  /** Sets how JavaScript files are analyzed. The default ("javascript") is stored as an absent field. */
+  async setAnalysisMode(id: ProjectId, mode: ProjectAnalysisDefault): Promise<void> {
+    const project = this.require(id);
+    if ((project.analysisMode ?? "javascript") === mode) return;
+    const { analysisMode: _previous, ...rest } = project;
+    const updated: Project = mode === "javascript" ? { ...rest, updatedAt: this.now() } : { ...rest, analysisMode: mode, updatedAt: this.now() };
     await this.db.putProject(updated);
     this.projects.set(id, updated);
     this.emit({ type: "projects" });

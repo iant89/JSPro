@@ -1,3 +1,4 @@
+import type { ProjectAnalysisDefault } from "../../types/diagnostics";
 import { asRequestId, type RequestId } from "../../types/ids";
 import type {
   AnalyzeResult,
@@ -61,8 +62,8 @@ export class CompilerClient {
   }
 
   /** Replaces the worker's virtual file system. Resolves once the worker has applied it. */
-  async syncFiles(files: VirtualFile[], version: number): Promise<void> {
-    const res = await this.request({ type: "syncFiles", id: this.newId(), files, version });
+  async syncFiles(files: VirtualFile[], version: number, analysisMode: ProjectAnalysisDefault = "javascript"): Promise<void> {
+    const res = await this.request({ type: "syncFiles", id: this.newId(), files, version, analysisMode });
     if (res.type !== "syncFilesResult") throw new CompilerError(`Unexpected response: ${res.type}`);
   }
 
