@@ -1,6 +1,11 @@
 import { startDebouncedSync, type DebouncedSyncHandle } from "../persistence/debouncedSync";
 import type { PersistenceStore } from "../files/PersistenceStore";
 import { DEFAULT_SETTINGS, type AppSettings, type QuickSymbolVisibility, type QuickToolbarMode, type ThemeId } from "../../types/settings";
+import {
+  VAULT_ATTEMPT_LIMIT_RANGE,
+  VAULT_AUTO_LOCK_MINUTES_OPTIONS,
+  type VaultAutoLockMinutes,
+} from "../../types/vault";
 
 /** Legacy localStorage key. Settings now live in IndexedDB; this is only read once to migrate. */
 export const SETTINGS_STORAGE_KEY = "jspro.settings.v1";
@@ -13,6 +18,7 @@ export const SETTINGS_LIMITS = {
   autosaveDebounceMs: { min: 100, max: 10_000 },
   diagnosticsDebounceMs: { min: 100, max: 5_000 },
   debuggerStepLimit: { min: 100, max: 1_000_000 },
+  vaultAttemptLimit: VAULT_ATTEMPT_LIMIT_RANGE,
 } as const;
 
 const THEMES: readonly ThemeId[] = ["dark-graphite"];
@@ -28,6 +34,10 @@ function pickBool(value: unknown, fallback: boolean): boolean {
 function pickInt(value: unknown, fallback: number, min: number, max: number): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+function pickAutoLock(value: unknown, fallback: VaultAutoLockMinutes): VaultAutoLockMinutes {
+  return VAULT_AUTO_LOCK_MINUTES_OPTIONS.find((m) => m === value) ?? fallback;
 }
 
 function pickEnum<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
@@ -75,6 +85,8 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     debuggerStepLimit: pickInt(r.debuggerStepLimit, D.debuggerStepLimit, L.debuggerStepLimit.min, L.debuggerStepLimit.max),
     entryFile: pickEntryFile(r.entryFile, D.entryFile),
     notifyOnUpdate: pickBool(r.notifyOnUpdate, D.notifyOnUpdate),
+    vaultAttemptLimit: pickInt(r.vaultAttemptLimit, D.vaultAttemptLimit, L.vaultAttemptLimit.min, L.vaultAttemptLimit.max),
+    vaultAutoLockMinutes: pickAutoLock(r.vaultAutoLockMinutes, D.vaultAutoLockMinutes),
   };
 }
 

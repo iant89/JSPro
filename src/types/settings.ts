@@ -1,3 +1,5 @@
+import type { VaultAutoLockMinutes } from "./vault";
+
 export type ThemeId = "dark-graphite";
 export type QuickSymbolVisibility = "auto" | "always" | "never";
 /** Which key set the Quick-Symbol toolbar shows. */
@@ -30,6 +32,10 @@ export interface AppSettings {
   entryFile: string;
   /** Show a dialog when a newer deployed build is detected. Turned off by "Don't notify me again". */
   notifyOnUpdate: boolean;
+  /** Failed credential-vault unlock attempts before the vault is erased (3-10). */
+  vaultAttemptLimit: number;
+  /** Idle minutes before the credential vault locks itself. */
+  vaultAutoLockMinutes: VaultAutoLockMinutes;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -51,6 +57,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   debuggerStepLimit: 10_000,
   entryFile: "",
   notifyOnUpdate: true,
+  vaultAttemptLimit: 5,
+  vaultAutoLockMinutes: 15,
 };
 
 export interface LayoutState {

@@ -18,6 +18,8 @@ import { registerTabCommands } from "./tabCommands";
 import { registerTransferCommands } from "./transferCommands";
 import { registerUserscriptCommands } from "./userscriptCommands";
 import { registerUserscriptExportCommands } from "./userscriptExportCommands";
+import { registerVaultCommands } from "./vaultCommands";
+import { registerGitCommands } from "./gitCommands";
 import type { AppStore } from "./appStore";
 import type { DiagnosticTimelineService } from "../services/timeline/DiagnosticTimelineService";
 import type { DiagnosticService } from "../services/diagnostics/DiagnosticService";
@@ -189,6 +191,8 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerFileCommands(registry);
   registerProjectCommands(registry);
   registerGitHubImportCommands(registry);
+  registerVaultCommands(registry);
+  registerGitCommands(registry);
   registerPreviewCommands(registry);
   registerProblemCommands(registry);
   registerTimelineCommands(registry);
