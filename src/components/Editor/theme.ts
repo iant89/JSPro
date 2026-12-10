@@ -3,7 +3,10 @@ import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 
-/** Dark graphite editor chrome. Colors come from the app tokens in styles/tokens.css. */
+/**
+ * Editor chrome. Every colour is a CSS variable from the active theme file (styles/themes/*.css), so a
+ * theme switch needs no editor rebuild. The light/dark flag is separate: see `editorDarkExtension`.
+ */
 const chrome = EditorView.theme(
   {
     "&": {
@@ -34,22 +37,22 @@ const chrome = EditorView.theme(
       border: "none",
       borderRight: "1px solid var(--color-border)",
     },
-    ".cm-activeLine": { backgroundColor: "rgba(122, 162, 247, 0.08)" },
-    ".cm-activeLineGutter": { backgroundColor: "rgba(122, 162, 247, 0.12)", color: "var(--color-text)" },
+    ".cm-activeLine": { backgroundColor: "var(--editor-active-line)" },
+    ".cm-activeLineGutter": { backgroundColor: "var(--editor-active-gutter)", color: "var(--color-text)" },
     "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
-      { backgroundColor: "rgba(122, 162, 247, 0.3)" },
-    ".cm-matchingBracket": { backgroundColor: "rgba(122, 162, 247, 0.3)", outline: "1px solid var(--color-accent)" },
-    ".cm-nonmatchingBracket": { backgroundColor: "rgba(247, 118, 142, 0.3)" },
-    ".cm-selectionMatch": { backgroundColor: "rgba(224, 175, 104, 0.25)" },
-    ".cm-searchMatch": { backgroundColor: "rgba(224, 175, 104, 0.3)", outline: "1px solid var(--color-warning)" },
-    ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "rgba(122, 162, 247, 0.4)" },
+      { backgroundColor: "var(--editor-selection)" },
+    ".cm-matchingBracket": { backgroundColor: "var(--editor-bracket-match)", outline: "1px solid var(--color-accent)" },
+    ".cm-nonmatchingBracket": { backgroundColor: "var(--editor-bracket-mismatch)" },
+    ".cm-selectionMatch": { backgroundColor: "var(--editor-selection-match)" },
+    ".cm-searchMatch": { backgroundColor: "var(--editor-search-match)", outline: "1px solid var(--color-warning)" },
+    ".cm-searchMatch.cm-searchMatch-selected": { backgroundColor: "var(--editor-search-selected)" },
     /* Problem markers. Underlines are not colour-only: the tooltip names the severity in text. */
     ".cm-problem": { textDecorationLine: "underline", textDecorationStyle: "wavy", textUnderlineOffset: "3px" },
     ".cm-problem-error": { textDecorationColor: "var(--color-error)" },
     ".cm-problem-warning": { textDecorationColor: "var(--color-warning)" },
     ".cm-problem-information": { textDecorationColor: "var(--color-info)" },
-    ".cm-problem-focus": { backgroundColor: "rgba(247, 118, 142, 0.25)", outline: "1px solid var(--color-error)" },
-    ".cm-statement-active": { backgroundColor: "rgba(122, 162, 247, 0.22)", outline: "1px solid var(--color-info)" },
+    ".cm-problem-focus": { backgroundColor: "var(--editor-problem-focus)", outline: "1px solid var(--color-error)" },
+    ".cm-statement-active": { backgroundColor: "var(--editor-statement-active)", outline: "1px solid var(--color-info)" },
     ".cm-tooltip:has(.cm-problem-tooltip)": {
       backgroundColor: "var(--color-surface-raised)",
       color: "var(--color-text)",
@@ -161,22 +164,26 @@ const chrome = EditorView.theme(
     ".cm-completion-signature": { display: "block", whiteSpace: "pre-wrap", fontFamily: "var(--font-mono, monospace)" },
     ".cm-completion-doc": { marginTop: "var(--space-1)", color: "var(--color-text-muted)" },
   },
-  { dark: true },
 );
 
 const highlight = HighlightStyle.define([
-  { tag: [t.keyword, t.operatorKeyword, t.modifier, t.controlKeyword], color: "#bb9af7" },
-  { tag: [t.string, t.special(t.string), t.regexp], color: "#9ece6a" },
-  { tag: [t.number, t.bool, t.null, t.atom], color: "#ff9e64" },
-  { tag: [t.comment, t.lineComment, t.blockComment], color: "#6b7280", fontStyle: "italic" },
-  { tag: [t.function(t.variableName), t.function(t.propertyName), t.labelName], color: "#7aa2f7" },
-  { tag: [t.definition(t.variableName), t.definition(t.propertyName)], color: "#e3e6ea" },
-  { tag: [t.typeName, t.className, t.namespace], color: "#2ac3de" },
-  { tag: [t.propertyName, t.attributeName], color: "#73daca" },
-  { tag: [t.tagName], color: "#f7768e" },
-  { tag: [t.operator, t.punctuation, t.bracket], color: "#89ddff" },
-  { tag: [t.meta, t.processingInstruction], color: "#9aa1ab" },
-  { tag: t.invalid, color: "#f7768e" },
+  { tag: [t.keyword, t.operatorKeyword, t.modifier, t.controlKeyword], color: "var(--syntax-keyword)" },
+  { tag: [t.string, t.special(t.string), t.regexp], color: "var(--syntax-string)" },
+  { tag: [t.number, t.bool, t.null, t.atom], color: "var(--syntax-number)" },
+  { tag: [t.comment, t.lineComment, t.blockComment], color: "var(--syntax-comment)", fontStyle: "italic" },
+  { tag: [t.function(t.variableName), t.function(t.propertyName), t.labelName], color: "var(--syntax-function)" },
+  { tag: [t.definition(t.variableName), t.definition(t.propertyName)], color: "var(--syntax-definition)" },
+  { tag: [t.typeName, t.className, t.namespace], color: "var(--syntax-type)" },
+  { tag: [t.propertyName, t.attributeName], color: "var(--syntax-property)" },
+  { tag: [t.tagName], color: "var(--syntax-tag)" },
+  { tag: [t.operator, t.punctuation, t.bracket], color: "var(--syntax-operator)" },
+  { tag: [t.meta, t.processingInstruction], color: "var(--syntax-meta)" },
+  { tag: t.invalid, color: "var(--syntax-invalid)" },
 ]);
 
 export const editorTheme: Extension = [chrome, syntaxHighlighting(highlight)];
+
+/** CodeMirror's own light/dark switch (selects the base theme's `&dark` / `&light` rules). Set through a Compartment by ThemeService. */
+export function editorDarkExtension(dark: boolean): Extension {
+  return EditorView.darkTheme.of(dark);
+}

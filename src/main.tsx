@@ -19,6 +19,7 @@ import { snapshotProjectFiles } from "./services/files/projectSnapshot";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
 import { startLayoutPersistence } from "./services/layout/LayoutPersistence";
 import { startSettingsPersistence } from "./services/settings/SettingsPersistence";
+import { startTheme } from "./services/theme/startTheme";
 import { startVault } from "./services/vault/startVault";
 import { startVersionCheck } from "./services/version/startVersionCheck";
 import "./styles/global.css";
@@ -57,6 +58,8 @@ async function start() {
   });
   bootStage(3, "Starting editor…");
   uiActions.setMobileLayout(store, mobile);
+  // Before first paint of React: data-theme, meta tags and the editor dark flag follow settings.theme.
+  startTheme(store);
   startLayoutPersistence({ getLayout: () => store.getState().layout, subscribe: store.subscribe }, db);
   startSettingsPersistence({ getSettings: () => store.getState().settings, subscribe: store.subscribe }, db);
   // One Compiler worker (and one copy of `typescript`) serves diagnostics and Run.

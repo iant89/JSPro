@@ -10,7 +10,7 @@
 .scrim {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 60%);
+  background: var(--color-scrim);
 }
 
 /* Full-screen sheet on mobile; centered modal from 640px. */

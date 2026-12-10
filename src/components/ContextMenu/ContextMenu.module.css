@@ -11,7 +11,7 @@
   background: var(--color-surface-raised);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 40%);
+  box-shadow: var(--shadow-popover);
   touch-action: pan-y;
   -webkit-touch-callout: none;
   user-select: none;
