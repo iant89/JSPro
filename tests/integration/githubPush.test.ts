@@ -291,7 +291,7 @@ describe("pushChanges", () => {
 
   it("validates input before any request", async () => {
     const api = fakeApi();
-    const run = (over: object, changes = [mod("a.js")]) => pushChanges(client(api), { ...base(over), changes }).catch((x) => x as GitHubError);
+    const run = (over: object, changes = [mod("a.js")]) => pushChanges(client(api), { ...base(over), changes }).then(() => { throw new Error("expected a failure"); }, (x: unknown) => x as GitHubError);
     expect((await run({ message: "  " })).message).toMatch(/commit message/);
     expect((await run({}, [])).message).toMatch(/no changes/);
     expect((await run({ openPullRequest: true })).message).toMatch(/new branch/);
