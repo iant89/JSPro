@@ -9,6 +9,8 @@ const LFS_POINTER = "version https://git-lfs.github.com/spec/v1";
 export interface DownloadOptions {
   /** Session-only token: switches downloads to the blobs API on api.github.com. */
   token?: string;
+  /** The injected `fetch` adds the credential itself (the vault worker does), so there is no token string here. */
+  authenticated?: boolean;
   signal?: AbortSignal;
   onProgress?: (done: number, total: number) => void;
   fetch?: typeof fetch;
@@ -39,6 +41,7 @@ export async function downloadPlan(plan: ImportPlan, options: DownloadOptions = 
   else outer?.addEventListener("abort", onOuterAbort, { once: true });
   const client = new GitHubClient({
     ...(options.token !== undefined ? { token: options.token } : {}),
+    ...(options.authenticated === true ? { authenticated: true } : {}),
     ...(options.fetch !== undefined ? { fetch: options.fetch } : {}),
     signal: inner.signal,
   });

@@ -147,4 +147,57 @@ test.describe("GitHub import", () => {
     const list = page.getByRole("dialog", { name: "Projects" });
     await expect(list.getByRole("button", { name: /^hello/ })).toHaveCount(0);
   });
+
+  test("a token saved to the vault is reused for the next import, sent by the vault, and never stored in plain", async ({ page }, info) => {
+    const seen = await mockGitHub(page);
+    await page.goto("./");
+    let dialog = await openImport(page, info.project.name);
+    await dialog.getByRole("button", { name: "Create a vault to save tokens" }).click();
+    await dialog.getByLabel("New vault password").fill("correct horse battery staple");
+    await dialog.getByLabel("Confirm password").fill("correct horse battery staple");
+    await dialog.getByRole("checkbox", { name: /cannot be recovered/ }).check();
+    await dialog.getByRole("button", { name: "Create vault" }).click();
+    await dialog.getByLabel(/Access token/).fill(TOKEN);
+    await dialog.getByRole("checkbox", { name: /Save this token to the vault/ }).check();
+    await load(dialog);
+    await dialog.getByRole("button", { name: "Import" }).click();
+    await expect(dialog).toBeHidden();
+
+    // Second import: pick the saved token. The page never sees it; the vault worker adds the header.
+    seen.length = 0;
+    dialog = await openImport(page, info.project.name);
+    await expect(dialog.getByLabel(/Access token/)).toHaveValue("");
+    await dialog.getByRole("combobox", { name: "Saved token" }).selectOption({ label: "GitHub token" });
+    await dialog.getByRole("textbox", { name: /Repository/ }).fill("octo/hello");
+    await dialog.getByRole("button", { name: "Load" }).click();
+    await expect(dialog.getByTestId("github-repo-summary")).toContainText("private");
+    await dialog.getByRole("textbox", { name: "Project name" }).fill("hello saved");
+    await dialog.getByRole("button", { name: "Import" }).click();
+    await expect(dialog).toBeHidden();
+    expect(seen.some((s) => s.host === "api.github.com" && s.auth === `Bearer ${TOKEN}`)).toBe(true);
+    expect(seen.some((s) => s.host === "raw.githubusercontent.com")).toBe(false);
+
+    const stored = await page.evaluate(async () => {
+      const out: string[] = [JSON.stringify({ ...localStorage })];
+      for (const { name } of await indexedDB.databases()) {
+        const db = await new Promise<IDBDatabase>((res) => {
+          const r = indexedDB.open(name!);
+          r.onsuccess = () => res(r.result);
+        });
+        for (const store of Array.from(db.objectStoreNames)) {
+          out.push(
+            JSON.stringify(
+              await new Promise((res) => {
+                const r = db.transaction(store).objectStore(store).getAll();
+                r.onsuccess = () => res(r.result);
+              }),
+            ),
+          );
+        }
+        db.close();
+      }
+      return out.join("\n");
+    });
+    expect(stored).not.toContain(TOKEN);
+  });
 });
