@@ -46,7 +46,7 @@ export interface FileNode extends NodeBase {
 
 export type ProjectNode = FileNode | FolderNode;
 
-/** Where an imported project came from. Recorded only; no re-sync or push (P6B-04). */
+/** Where an imported project came from. Used as the baseline for pushing changes back (P6C-05); no re-sync. */
 export interface ProjectSource {
   kind: "github";
   owner: string;
@@ -58,6 +58,11 @@ export interface ProjectSource {
   /** Subfolder imported, or "" for the whole repository. */
   path: string;
   importedAt: number;
+  /**
+   * Git blob SHA of every file imported (paths relative to the project root). The baseline for
+   * "what changed" when pushing. Absent on projects imported before push existed.
+   */
+  files?: { path: string; sha: string }[];
 }
 
 export interface Project {

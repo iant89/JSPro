@@ -139,6 +139,15 @@ export class ProjectService {
     this.emit({ type: "projects" });
   }
 
+  /** Replaces where a project came from, e.g. after a push moved its baseline to the new commit. */
+  async setSource(id: ProjectId, source: ProjectSource): Promise<void> {
+    const project = this.require(id);
+    const updated = { ...project, source, updatedAt: this.now() };
+    await this.db.putProject(updated);
+    this.projects.set(id, updated);
+    this.emit({ type: "projects" });
+  }
+
   /** Makes a project active. Unsaved edits in the current project are written first. */
   async open(id: ProjectId): Promise<void> {
     this.require(id);
