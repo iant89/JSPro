@@ -36,15 +36,15 @@ Status: **approved 2026-12-04**. Requirements come from `PROMPT.md`; this docume
 
 Why: `typescript` is several MB. Loading it once keeps cold runs fast, keeps the execution worker cheap to create and destroy on every Run/Stop, and means terminating a runaway script never costs a TS reload. The Compiler worker is still off the main thread, so the UI never blocks.
 
-**Vault worker (planned, Phase 6C).** A fourth context: a long-lived module worker with no `typescript`. It owns every vault key and decryption, performs authenticated GitHub requests itself, and is terminated on lock, which drops its keys. Tokens never reach the main thread, the store or React. The typed protocol lives in `src/types/protocol/vault.ts`.
+**Vault worker (P6C-03).** A fourth context: a long-lived module worker with no `typescript`. It owns every vault key and decryption, performs authenticated GitHub requests itself, and is terminated on lock, which drops its keys. The worker never touches IndexedDB. It receives ciphertext in `init` and returns a full image after each change; `VaultClient` saves that image before reporting success, and locks if the save fails (fail closed). Tokens never reach the main thread, the store or React. The typed protocol lives in `src/types/protocol/vault.ts`.
 
 ## 2. Module boundaries
 
 | Module | Owns | Must not |
 | :--- | :--- | :--- |
 | `src/app/` | `App`, `AppLayout`, `appStore`, `commands` registry, keybindings | contain feature logic |
-| `src/services/vault/` (P6C; crypto core in `kdf.ts` and `vaultCrypto.ts`, worker and client to come in P6C-03) | Argon2id key derivation (`hash-wasm`), wrapped master key, credential containers and manifest; later the Vault worker and `VaultClient` | render UI, or expose a plaintext token to the main thread |
-| `src/services/github/push/` (P6C-05) | commit-through-the-API push: `gitBlobSha`, `detectChanges`, `pushChanges` (no force push; a moved branch goes to a new-branch path) | run `git`, or force a ref update |
+| `src/services/vault/` (`vaultEngine.ts`, `VaultClient.ts`, `vault.worker.ts`, `kdf.ts`, `vaultCrypto.ts`) | Argon2id key derivation (`hash-wasm`), wrapped master key, credential containers and manifest, the worker and its client | render UI, or expose a plaintext token to the main thread |
+| `src/services/github/push/` (P6C-05) | commit-through-the-API push: `gitBlobSha`, `detectChanges`, `pushChanges` (no force push; a moved branch goes to a new-branch path). The baseline is `Project.source.files`, the blob-SHA manifest written at import. `GitHubClient` now has write methods; `updateBranch` and `createBranch` cannot be cancelled once sent | run `git`, or force a ref update |
 | `src/components/*` | rendering, local UI state (open menus, drag state) | call `indexedDB`, `postMessage` to workers, or `typescript` |
 | `src/services/files/` | projects, folders, files, autosave, IndexedDB schema/migrations | know about React |
 | `src/services/diagnostics/` | `DiagnosticService` (main-thread client), `compiler.worker.ts`, `ASTAnalyzer`, `StatementAnalyzer`, `DiagnosticFingerprint` | run TS on the main thread |
@@ -67,7 +67,7 @@ Dependency direction: `components → app (store, commands) → services → typ
 - **Editor state**: one CodeMirror `EditorState` per open tab, held in an `EditorStateCache` outside React (keyed by file ID). Switching tabs swaps state on a single `EditorView`, preserving content, selection, scroll and history.
 - **Layout, settings and session**: persisted in IndexedDB (`settings` store, keys `app`, `layout` and `session`). `localStorage` is read once to migrate older values. Startup waits at most about 1 second for them, then renders with legacy or default values.
 
-## 4. Persistence (IndexedDB `jspro`, v1; v2 planned)
+## 4. Persistence (IndexedDB `jspro`, v2)
 
 | Store | Key | Notes |
 | :--- | :--- | :--- |
@@ -94,7 +94,9 @@ All writes go through `IndexedDBService`. Failures reject with a typed `IndexedD
 
 The first run creates a starter project (`main.ts`, `index.html`, `styles.css`). Names are unique per folder and case-insensitive, and files need a supported extension.
 
-Planned in Phase 6C, DB v2 adds a `vault` store that holds ciphertext only: a header record, one container per credential, and an encrypted manifest. Writes still go through `IndexedDBService`. The vault is never included in ZIP or settings exports.
+DB v2 adds a `vault` store (out-of-line keys: `header`, `manifest`, `attempts`, `generation`, and `item:<id>`). It holds ciphertext only and is never included in ZIP or settings exports. Upgrading from v1 keeps all existing data. Writes still go through `IndexedDBService`. `putVaultImage` is a compare-and-set on `generation` in one transaction, so a stale tab cannot overwrite a newer vault or bring back an erased one; it locks instead.
+
+**Vault threat-model notes (P6C-03).** The failed-attempt counter is saved before verifying and mirrored in `localStorage`, and the higher value wins. Rolling IndexedDB back is caught only if the mirror is higher, and clearing both resets the counter. Two tabs can race the counter. The `Authorization` string inside the worker cannot be wiped from memory.
 
 ## 5. Execution pipeline
 
@@ -199,3 +201,5 @@ Documented limits: async callbacks and generators are recorded in the order they
 | D8 | Pin `typescript` to 6.0.x for the in-browser Compiler API | TypeScript 7.x: the native (Go) compiler ships no JS `transpileModule`/`LanguageService` that can run in a Web Worker |
 | D-F | Argon2id via `hash-wasm` for the vault key derivation (Ian, 2026-12-07) | PBKDF2 via WebCrypto: no dependency, but far cheaper to attack offline with GPUs |
 | D-G | A token may be stored only inside the vault, encrypted; session-only entry stays (supersedes D-D) | Session-only tokens everywhere (D-D) |
+| D-H | In JavaScript mode, "possibly null" and TS2339 diagnostics are warnings (Ian, 2026-12-10) | Errors in every mode (noisy for plain JS) |
+| D-I | Analysis-mode selector: JavaScript or JavaScript + type checking; .ts/.tsx are always TypeScript (Ian, 2026-12-10) | A per-file mode selector |

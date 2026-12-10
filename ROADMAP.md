@@ -114,18 +114,26 @@ Runs before Phase 7. Plan: `plans/phase6c-plan.md`.
 
 - [x] **P6C-01 — Vault and push scaffold** · — · QF/haiku · *types and protocol for vault and git; `vault` and `git` slices; empty command registrations; Settings fields for attempt limit (5) and auto-lock (15 min); no visible change* · *unit (initial state, settings validation)*
 - [x] **P6C-02 — Vault crypto core** · — · EX/sonnet · *pure vault crypto: Argon2id via `hash-wasm` (D-F), wrapped master key (non-extractable), per-credential magic-header containers, encrypted manifest, KDF floor checks; every failure maps to wrong-password or tampered* · *unit: round trip, every byte flipped, swapped containers, below-floor params*
-- [ ] **P6C-03 — Vault worker and client** · P6C-01, P6C-02 · EX/sonnet · *Vault worker owns keys and authenticated GitHub fetches; attempt counter (wipe at limit), tamper wipe, origin allow-list; IndexedDB v2 `vault` store; auto-lock; lock terminates the worker* · *integration: lifecycle, wipes, token never in replies or store*
+- [x] **P6C-03 — Vault worker and client** · P6C-01, P6C-02 · EX/sonnet · *Vault worker owns keys and authenticated GitHub fetches; attempt counter (wipe at limit), tamper wipe, origin allow-list; IndexedDB v2 `vault` store; auto-lock; lock terminates the worker* · *integration: lifecycle, wipes, token never in replies or store*
 - [ ] **P6C-04 — Credential vault UI** · P6C-03 · FE/sonnet · *Settings > Security: create, unlock, add/replace/delete GitHub token, change password, lock, erase (confirmed); lock indicator in TopBar* · *RTL + E2E desktop and Pixel; token never in DOM or IndexedDB plaintext*
 - [x] **P6C-05 — GitHub push service** · — · EX/sonnet · *commits through the REST git data API (trees, commits, refs, pulls); no force push; moved branch goes to a new-branch path; baseline `source.files` blob SHAs; cancel until the ref update* · *unit with stubbed fetch for every branch and error*
 - [ ] **P6C-06 — Import uses saved token** · P6C-03 · FE/sonnet · *GitHub import offers a saved vault token next to the session-only field* · *RTL + E2E saved-token path*
 - [ ] **P6C-07 — Commit and push dialog** · P6C-03, P6C-05 · FE/sonnet · *Commit & Push: changed files, message, branch, optional PR, progress and Cancel, plain-word errors* · *RTL + E2E with mocked GitHub routes on desktop and Pixel*
 
+## Phase 6D — Language-aware diagnostics
+
+Added 2026-12-10 at Ian's request. Runs alongside Phase 6C, before Phase 7. Plan: `plans/phase6d-plan.md`.
+
+- [ ] **P6D-01 — AnalysisPolicy + analyzer integration** · — · DX/sonnet · *pure `AnalysisPolicy.ts` (modes, case-insensitive language detection incl. .cjs, @ts-check/@ts-nocheck, per-mode drop/downgrade tables); analyze.ts routes every TS diagnostic through it; parser diagnostics unfiltered; JS denylist removed* · *unit + integration: spec §9 matrix, directive parsing, TS unchanged in every mode*
+- [ ] **P6D-02 — Per-project analysis mode UI** · P6D-01 · FE/sonnet · *`Project.analysisMode` (JavaScript / JavaScript + type checking), Settings > Diagnostics selector, StatusBar effective-mode indicator (.ts/.tsx fixed "TypeScript (strict)"), re-analysis on change* · *RTL + E2E desktop and Pixel*
+- [ ] **P6D-03 — Spike: separate JS/TS LanguageServices** · P6D-02 · OR/opus · *go/no-go note with measurements* · —
+
 ## Phase 7 — Integration and mobile polish
 
-- [ ] **P7-01 — Command coverage audit** · Phases 2–6C · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
-- [ ] **P7-02 — Mobile audit suite** · Phases 2–6C · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
+- [ ] **P7-01 — Command coverage audit** · Phases 2–6D · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
+- [ ] **P7-02 — Mobile audit suite** · Phases 2–6D · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
 - [ ] **P7-03 — Fix audit findings** · P7-02 · QF/haiku (reviewed by OR) · *all audit failures resolved* · *re-run failing audit cases*
-- [ ] **P7-04 — Cross-panel navigation + a11y + perf pass** · Phases 2–6C · OR/opus + FE/sonnet · *diagnostic/statement/frame selection activates tab, scrolls, selects, highlights; keyboard operable; no main-thread TS* · *E2E flows*
+- [ ] **P7-04 — Cross-panel navigation + a11y + perf pass** · Phases 2–6D · OR/opus + FE/sonnet · *diagnostic/statement/frame selection activates tab, scrolls, selects, highlights; keyboard operable; no main-thread TS* · *E2E flows*
 
 ## Phase 8 — Final verification and deployment
 
@@ -142,4 +150,6 @@ Runs before Phase 7. Plan: `plans/phase6c-plan.md`.
 - [x] **D-D** — *Superseded by D-G.* GitHub tokens for private-repo import are session only: kept in memory for the import, never written to IndexedDB or localStorage (Ian, 2026-12-07). The zipball/codeload endpoint has no CORS, so import uses the REST trees API and raw.githubusercontent.com.
 - [x] **D-F** — The credential vault derives its key with Argon2id (m=64 MiB, t=3, p=1) via `hash-wasm`, not PBKDF2 (Ian, 2026-12-07). This adds one small runtime dependency, lazy-loaded into the Vault worker.
 - [x] **D-G** — A GitHub token may be stored only inside the credential vault, encrypted. The session-only entry stays available wherever a token is asked for (supersedes D-D; Ian, 2026-12-07).
+- [x] **D-H** — In JavaScript analysis mode, "possibly null" diagnostics (TS18047, 18048, 18049, 2531, 2532, 2533, 2722) and TS2339 are shown as warnings. They stay errors under @ts-check, JavaScript + type checking, and TypeScript (Ian, 2026-12-10).
+- [x] **D-I** — The analysis-mode selector offers two options: JavaScript and JavaScript + type checking. .ts/.tsx files are always TypeScript (strict), shown in the indicator and not selectable (Ian, 2026-12-10).
 - [x] **D-B** — GitHub Pages: set repository Settings → Pages → Source to "GitHub Actions" before P1-07 merges (manual, one-time). First deploy from `main` succeeded 2026-12-04.
