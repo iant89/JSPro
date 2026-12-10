@@ -4,6 +4,7 @@ import { ProjectServiceError } from "../services/files/ProjectService";
 import { FileServiceError } from "../services/files/FileService";
 import type { ProjectTemplate } from "../services/templates/types";
 import type { FileId, ProjectId } from "../types/ids";
+import type { ProjectAnalysisDefault } from "../types/diagnostics";
 import type { Project } from "../types/project";
 
 const DEFAULT_PROJECT_NAME = "Untitled project";
@@ -117,6 +118,21 @@ export async function deleteProject(ctx: CommandContext, id: ProjectId): Promise
   }
 }
 
+/** Sets the analysis mode of the active project. Returns an error message, or null on success. */
+export async function setAnalysisMode(ctx: CommandContext, mode: ProjectAnalysisDefault): Promise<string | null> {
+  const workspace = ctx.workspace;
+  const id = workspace?.projects.activeProjectId ?? null;
+  if (workspace === undefined || id === null) return "No project is open.";
+  try {
+    await workspace.projects.setAnalysisMode(id, mode);
+    return null;
+  } catch (error) {
+    return messageOf(error);
+  }
+}
+
+const isAnalysisMode = (v: unknown): v is ProjectAnalysisDefault => v === "javascript" || v === "javascript-checked";
+
 function projectIdArg(args: CommandArgs | undefined): ProjectId | null {
   return typeof args?.projectId === "string" ? (args.projectId as ProjectId) : null;
 }
@@ -125,7 +141,7 @@ const hasWorkspace = (ctx: CommandContext) => ctx.workspace !== undefined;
 
 /**
  * Project commands. `project.new` and `project.open` open dialogs and appear in menus;
- * `project.rename` and `project.delete` act on `args.projectId` (the switcher's ⋯ menu) and are hidden.
+ * `project.rename`, `project.delete` and `project.setAnalysisMode` act on `args.projectId` (the switcher's ⋯ menu) and are hidden.
  */
 export function registerProjectCommands(registry: CommandRegistry): void {
   registry.register({
@@ -152,6 +168,18 @@ export function registerProjectCommands(registry: CommandRegistry): void {
       const id = projectIdArg(args);
       if (id === null || typeof args?.name !== "string") return;
       const message = await renameProject(ctx, id, args.name);
+      if (message !== null) notificationActions.push(ctx.store, "error", message);
+    },
+  });
+  registry.register({
+    id: "project.setAnalysisMode",
+    title: "Set Analysis Mode",
+    category: "File",
+    hidden: true,
+    when: (ctx, args) => ctx.workspace?.projects.activeProjectId != null && isAnalysisMode(args?.mode),
+    run: async (ctx, args) => {
+      if (!isAnalysisMode(args?.mode)) return;
+      const message = await setAnalysisMode(ctx, args.mode);
       if (message !== null) notificationActions.push(ctx.store, "error", message);
     },
   });

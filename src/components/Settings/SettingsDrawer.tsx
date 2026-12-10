@@ -7,6 +7,7 @@ import { isRunnable } from "../../utils/virtualPath";
 import { SETTINGS_LIMITS } from "../../services/settings/SettingsPersistence";
 import type { QuickSymbolVisibility } from "../../types/settings";
 import { effectiveEditorFontSize } from "../../utils/fontSize";
+import { AnalysisModeControl } from "./AnalysisModeControl";
 import { Drawer } from "../Drawer/Drawer";
 import styles from "./SettingsDrawer.module.css";
 
@@ -71,6 +72,7 @@ function SettingsDrawerContent() {
         </section>
 
         <section className={styles.group} aria-label="Diagnostics">
+          <AnalysisModeControl />
           <TimelineRecordingControl />
           <UpdateNoticeControl />
         </section>

@@ -1,4 +1,5 @@
 import {
+  FileCheck,
   KeyRound,
   Lock,
   LockOpen,
@@ -79,6 +80,7 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = {
   "git.commitPush": GitCommitHorizontal,
   "project.rename": Pencil,
   "project.delete": Trash2,
+  "project.setAnalysisMode": FileCheck,
   "file.newFile": FilePlus,
   "file.newFolder": FolderPlus,
   "file.save": Save,
