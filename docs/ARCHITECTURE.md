@@ -94,7 +94,7 @@ All writes go through `IndexedDBService`. Failures reject with a typed `IndexedD
 
 The first run creates a starter project (`main.ts`, `index.html`, `styles.css`). Names are unique per folder and case-insensitive, and files need a supported extension.
 
-DB v2 adds a `vault` store (out-of-line keys: `header`, `manifest`, `attempts`, and `item:<id>`). It holds ciphertext only and is never included in ZIP or settings exports. Upgrading from v1 keeps all existing data. Writes still go through `IndexedDBService`.
+DB v2 adds a `vault` store (out-of-line keys: `header`, `manifest`, `attempts`, `generation`, and `item:<id>`). It holds ciphertext only and is never included in ZIP or settings exports. Upgrading from v1 keeps all existing data. Writes still go through `IndexedDBService`. `putVaultImage` is a compare-and-set on `generation` in one transaction, so a stale tab cannot overwrite a newer vault or bring back an erased one; it locks instead.
 
 **Vault threat-model notes (P6C-03).** The failed-attempt counter is saved before verifying and mirrored in `localStorage`, and the higher value wins. Rolling IndexedDB back is caught only if the mirror is higher, and clearing both resets the counter. Two tabs can race the counter. The `Authorization` string inside the worker cannot be wiped from memory.
 
