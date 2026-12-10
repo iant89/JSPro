@@ -243,10 +243,10 @@ describe("pushChanges", () => {
     expect(api.heads.fix).toBe(r.commitSha);
   });
 
-  it("reports a lost race (422 on the ref update) as a conflict", async () => {
+  it("reports a lost race (422 on the ref update) like a moved branch", async () => {
     const api = fakeApi({ override: (r) => (r.method === "PATCH" ? json({ message: "Update is not a fast forward" }, 422) : undefined) });
     const e = await pushChanges(client(api), { ...base(), changes: [mod("a.js")] }).catch((x) => x);
-    expect(e.kind).toBe("conflict");
+    expect(e.kind).toBe("moved");
     expect(e.message).toMatch(/new branch/);
   });
 
@@ -266,6 +266,28 @@ describe("pushChanges", () => {
     expect(e.message).toBe("The push was cancelled.");
     expect(writes(api).some((w) => w.method === "PATCH")).toBe(false);
     expect(api.heads.main).toBe(BASE);
+  });
+
+  it("a cancel that arrives during the ref update does not hide that the branch moved", async () => {
+    const ac = new AbortController();
+    const api = fakeApi({ override: (r) => { if (r.method === "PATCH") ac.abort(); return undefined; } });
+    const c = new GitHubClient({ fetch: api.fetchFn as unknown as typeof fetch, token: TOKEN, signal: ac.signal, cancelledMessage: "The push was cancelled." });
+    const r = await pushChanges(c, { ...base(), changes: [mod("a.js")], signal: ac.signal });
+    expect(api.heads.main).toBe(r.commitSha);
+    expect(r.source.commitSha).toBe(r.commitSha);
+    const patch = api.fetchFn.mock.calls.find(([, init]) => init?.method === "PATCH")!;
+    expect(patch[1]!.signal).toBeUndefined();
+  });
+
+  it("keeps the success when looking up the pull request base fails", async () => {
+    const api = fakeApi({
+      heads: {},
+      override: (r) => (r.method === "GET" && r.path === "/repos/octo/hello" ? json({}, 500) : undefined),
+    });
+    const r = await pushChanges(client(api), { ...base({ source: src({ ref: "v1.0" }), target: { kind: "new", name: "fix" }, openPullRequest: true }), changes: [mod("a.js")] });
+    expect(api.heads.fix).toBe(r.commitSha);
+    expect(r.pullRequest).toBeUndefined();
+    expect(r.pullRequestError).toBeDefined();
   });
 
   it.each([
@@ -291,7 +313,10 @@ describe("pushChanges", () => {
 
   it("validates input before any request", async () => {
     const api = fakeApi();
-    const run = (over: object, changes = [mod("a.js")]) => pushChanges(client(api), { ...base(over), changes }).then(() => { throw new Error("expected a failure"); }, (x: unknown) => x as GitHubError);
+    const run = (over: object, changes = [mod("a.js")]) => pushChanges(client(api), { ...base(over), changes }).then(
+        () => { throw new Error("expected a refusal"); },
+        (x: unknown) => x as GitHubError,
+      );
     expect((await run({ message: "  " })).message).toMatch(/commit message/);
     expect((await run({}, [])).message).toMatch(/no changes/);
     expect((await run({ openPullRequest: true })).message).toMatch(/new branch/);
