@@ -44,7 +44,7 @@ Why: `typescript` is several MB. Loading it once keeps cold runs fast, keeps the
 | :--- | :--- | :--- |
 | `src/app/` | `App`, `AppLayout`, `appStore`, `commands` registry, keybindings | contain feature logic |
 | `src/services/vault/` (`vaultEngine.ts`, `VaultClient.ts`, `vault.worker.ts`, `kdf.ts`, `vaultCrypto.ts`) | Argon2id key derivation (`hash-wasm`), wrapped master key, credential containers and manifest, the worker and its client | render UI, or expose a plaintext token to the main thread |
-| `src/services/github/push/` (P6C-05) | commit-through-the-API push: `gitBlobSha`, `detectChanges`, `pushChanges` (no force push; a moved branch goes to a new-branch path) | run `git`, or force a ref update |
+| `src/services/github/push/` (P6C-05) | commit-through-the-API push: `gitBlobSha`, `detectChanges`, `pushChanges` (no force push; a moved branch goes to a new-branch path). The baseline is `Project.source.files`, the blob-SHA manifest written at import. `GitHubClient` now has write methods; `updateBranch` and `createBranch` cannot be cancelled once sent | run `git`, or force a ref update |
 | `src/components/*` | rendering, local UI state (open menus, drag state) | call `indexedDB`, `postMessage` to workers, or `typescript` |
 | `src/services/files/` | projects, folders, files, autosave, IndexedDB schema/migrations | know about React |
 | `src/services/diagnostics/` | `DiagnosticService` (main-thread client), `compiler.worker.ts`, `ASTAnalyzer`, `StatementAnalyzer`, `DiagnosticFingerprint` | run TS on the main thread |
