@@ -108,7 +108,7 @@ Added 2026-12-07 at Ian's request (beyond PROMPT.md). Plan: `plans/phase-github-
 - [x] **P6B-05 — New File template chooser** · P6B-01, P6B-02 · FE/sonnet · *New File offers templates; typing a name and pressing Enter still creates a blank file* · *RTL + E2E mobile*
 - [x] **P6B-06 — GitHub import dialog** · P6B-01, P6B-03, P6B-04 · FE/sonnet · *`project.importGitHub`: repo URL or owner/repo, branch, subfolder, project name, optional session-only token, preview of imported and skipped files, progress + Cancel, plain-word errors incl. rate-limit reset time; disabled offline* · *RTL + E2E with mocked GitHub routes*
 
-## Phase 6C — Push to GitHub and credential vault
+## Phase 6C — Push to GitHub and credential vault (complete)
 
 Runs before Phase 7. Plan: `plans/phase6c-plan.md`.
 
@@ -117,23 +117,33 @@ Runs before Phase 7. Plan: `plans/phase6c-plan.md`.
 - [x] **P6C-03 — Vault worker and client** · P6C-01, P6C-02 · EX/sonnet · *Vault worker owns keys and authenticated GitHub fetches; attempt counter (wipe at limit), tamper wipe, origin allow-list; IndexedDB v2 `vault` store; auto-lock; lock terminates the worker* · *integration: lifecycle, wipes, token never in replies or store*
 - [x] **P6C-04 — Credential vault UI** · P6C-03 · FE/sonnet · *Settings > Security: create, unlock, add/replace/delete GitHub token, change password, lock, erase (confirmed); lock indicator in TopBar* · *RTL + E2E desktop and Pixel; token never in DOM or IndexedDB plaintext*
 - [x] **P6C-05 — GitHub push service** · — · EX/sonnet · *commits through the REST git data API (trees, commits, refs, pulls); no force push; moved branch goes to a new-branch path; baseline `source.files` blob SHAs; cancel until the ref update* · *unit with stubbed fetch for every branch and error*
-- [ ] **P6C-06 — Import uses saved token** · P6C-03 · FE/sonnet · *GitHub import offers a saved vault token next to the session-only field* · *RTL + E2E saved-token path*
+- [x] **P6C-06 — Import uses saved token** · P6C-03 · FE/sonnet · *GitHub import offers a saved vault token next to the session-only field* · *RTL + E2E saved-token path*
 - [x] **P6C-07 — Commit and push dialog** · P6C-03, P6C-05 · FE/sonnet · *Commit & Push: changed files, message, branch, optional PR, progress and Cancel, plain-word errors* · *RTL + E2E with mocked GitHub routes on desktop and Pixel*
 
-## Phase 6D — Language-aware diagnostics
+## Phase 6D — Language-aware diagnostics (P6D-03 open)
 
 Added 2026-12-10 at Ian's request. Runs alongside Phase 6C, before Phase 7. Plan: `plans/phase6d-plan.md`.
 
-- [ ] **P6D-01 — AnalysisPolicy + analyzer integration** · — · DX/sonnet · *pure `AnalysisPolicy.ts` (modes, case-insensitive language detection incl. .cjs, @ts-check/@ts-nocheck, per-mode drop/downgrade tables); analyze.ts routes every TS diagnostic through it; parser diagnostics unfiltered; JS denylist removed* · *unit + integration: spec §9 matrix, directive parsing, TS unchanged in every mode*
-- [ ] **P6D-02 — Per-project analysis mode UI** · P6D-01 · FE/sonnet · *`Project.analysisMode` (JavaScript / JavaScript + type checking), Settings > Diagnostics selector, StatusBar effective-mode indicator (.ts/.tsx fixed "TypeScript (strict)"), re-analysis on change* · *RTL + E2E desktop and Pixel*
+- [x] **P6D-01 — AnalysisPolicy + analyzer integration** · — · DX/sonnet · *pure `AnalysisPolicy.ts` (modes, case-insensitive language detection incl. .cjs, @ts-check/@ts-nocheck, per-mode drop/downgrade tables); analyze.ts routes every TS diagnostic through it; parser diagnostics unfiltered; JS denylist removed* · *unit + integration: spec §9 matrix, directive parsing, TS unchanged in every mode*
+- [x] **P6D-02 — Per-project analysis mode UI** · P6D-01 · FE/sonnet · *`Project.analysisMode` (JavaScript / JavaScript + type checking), Settings > Diagnostics selector, StatusBar effective-mode indicator (.ts/.tsx fixed "TypeScript (strict)"), re-analysis on change* · *RTL + E2E desktop and Pixel*
+  Note: the selector sits in the Diagnostics group of today's Settings drawer (PR 92); P6E-02 moves it, unchanged, into the sidebar's Diagnostics section.
 - [ ] **P6D-03 — Spike: separate JS/TS LanguageServices** · P6D-02 · OR/opus · *go/no-go note with measurements* · —
+
+## Phase 6E — Themes and Settings sidebar
+
+Runs before Phase 7. Plan: `plans/phase6e-plan.md`.
+
+- [ ] **P6E-01 — Theme tokens and ThemeService** · — · FE/sonnet · *per-theme token CSS, editor overlays and syntax colours on tokens, `dark` compartment, scrim/shadow tokens, theme registry, ThemeService (data-theme, meta tags, boot mirror), comment colour to AA* · *unit: contrast for every theme, ThemeService; E2E no wrong-theme flash*
+- [ ] **P6E-02 — Settings sidebar dialog** · P6C-04 · FE/sonnet · *section registry and shared controls; wide: modal with vertical tablist; phone: list then detail with Back; open-at-section (`vault.manage` → Security); existing controls moved unchanged* · *RTL + E2E desktop and Pixel*
+- [ ] **P6E-03 — Light and high-contrast themes** · P6E-01, P6E-02, D-J · FE/sonnet · *themes per D-J, Match system, Appearance theme picker with live switch* · *contrast unit, RTL, E2E switch + reload + prefers-color-scheme*
+- [ ] **P6E-04 — Expose wired settings** · P6E-02 · QF/haiku · *font family, tab size, line wrapping, diagnostics delay, preview auto-refresh, keep console* · *RTL per control*
 
 ## Phase 7 — Integration and mobile polish
 
-- [ ] **P7-01 — Command coverage audit** · Phases 2–6D · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
-- [ ] **P7-02 — Mobile audit suite** · Phases 2–6D · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
+- [ ] **P7-01 — Command coverage audit** · Phases 2–6E · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
+- [ ] **P7-02 — Mobile audit suite** · Phases 2–6E · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
 - [ ] **P7-03 — Fix audit findings** · P7-02 · QF/haiku (reviewed by OR) · *all audit failures resolved* · *re-run failing audit cases*
-- [ ] **P7-04 — Cross-panel navigation + a11y + perf pass** · Phases 2–6D · OR/opus + FE/sonnet · *diagnostic/statement/frame selection activates tab, scrolls, selects, highlights; keyboard operable; no main-thread TS* · *E2E flows*
+- [ ] **P7-04 — Cross-panel navigation + a11y + perf pass** · Phases 2–6E · OR/opus + FE/sonnet · *diagnostic/statement/frame selection activates tab, scrolls, selects, highlights; keyboard operable; no main-thread TS* · *E2E flows*
 
 ## Phase 8 — Final verification and deployment
 
@@ -152,4 +162,7 @@ Added 2026-12-10 at Ian's request. Runs alongside Phase 6C, before Phase 7. Plan
 - [x] **D-G** — A GitHub token may be stored only inside the credential vault, encrypted. The session-only entry stays available wherever a token is asked for (supersedes D-D; Ian, 2026-12-07).
 - [x] **D-H** — In JavaScript analysis mode, "possibly null" diagnostics (TS18047, 18048, 18049, 2531, 2532, 2533, 2722) and TS2339 are shown as warnings. They stay errors under @ts-check, JavaScript + type checking, and TypeScript (Ian, 2026-12-10).
 - [x] **D-I** — The analysis-mode selector offers two options: JavaScript and JavaScript + type checking. .ts/.tsx files are always TypeScript (strict), shown in the indicator and not selectable (Ian, 2026-12-10).
+- [x] **D-J** — Built-in themes: Dark Graphite (default), Light, High Contrast (dark), and Match system (Ian, 2026-12-10).
+- [x] **D-K** — Built-in themes only; no custom themes (Ian, 2026-12-10).
+- [x] **D-L** — Settings has seven sidebar sections: Appearance, Editor, Files, Run & Debug, Diagnostics, Security, General (Ian, 2026-12-10).
 - [x] **D-B** — GitHub Pages: set repository Settings → Pages → Source to "GitHub Actions" before P1-07 merges (manual, one-time). First deploy from `main` succeeded 2026-12-04.

@@ -18,6 +18,10 @@ A mobile-first, browser-based JavaScript and TypeScript IDE. Write, run, preview
 
 **Credential vault and Commit & Push.** The Credential Vault section in Settings sets up a vault: a password you choose encrypts any GitHub tokens you save, and the password is never stored. The Credential Vault submenu offers Manage, plus Unlock or Lock depending on its state. Once a vault exists, a lock icon in the top bar shows whether it is locked (the icon is hidden on very narrow screens). The vault locks after an idle timeout, and it erases itself after too many wrong passwords or if its data is changed outside JSPro. Forgetting the password means no recovery. File > Commit & Push… is available for projects imported from GitHub while you are online. It commits changed files to the imported branch, or to a new branch, and can open a pull request. It never force-pushes, and if the branch has moved upstream it requires a new branch. The token is either a saved vault token (unlock first) or one you enter once.
 
+The GitHub import dialog can also use a token saved in the credential vault: choose Use saved token (unlock inline), or create a vault from the dialog and save the token after a successful import. Saved tokens are used through the vault, so they never reach the page; a typed session-only token still works as before.
+
+**Analysis mode.** Settings > Diagnostics sets each project's analysis mode: JavaScript (the default) or JavaScript + type checking. In JavaScript mode, "possibly null" errors and TS2339 show as warnings; `// @ts-check` and `// @ts-nocheck` in a file override the mode for that file. The status bar shows the effective mode, and .ts and .tsx files always show TypeScript (strict). Upper-case extensions such as `.JS` are analyzed, but a relative import that spells an upper-case extension, such as `./A.JS`, does not resolve.
+
 ## Planned features
 
 - CodeMirror 6 editor (JS, TS, JSX, TSX, JSON, HTML, CSS) with tabs, per-tab undo history and a Quick-Symbol Toolbar above the mobile keyboard
