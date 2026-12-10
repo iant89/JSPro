@@ -242,7 +242,11 @@ describe("importRepository", () => {
     const progress: number[] = [];
     const result = await importRepository({ projects, files }, { plan: await plan(gh), ref: "main", fetch: gh.fetchFn, onProgress: (d) => progress.push(d), now: () => 42 });
     expect(result.project.name).toBe("hello");
-    expect(result.project.source).toEqual({ kind: "github", owner: "octo", repo: "hello", ref: "main", commitSha: SHA, path: "", importedAt: 42 });
+    expect(result.project.source).toEqual({ kind: "github", owner: "octo", repo: "hello", ref: "main", commitSha: SHA, path: "", importedAt: 42, files: [
+      { path: "index.ts", sha: "b" + "0".repeat(39) },
+      { path: "src/main.ts", sha: "b" + "0".repeat(38) + "1" },
+      { path: "src/util/mod.js", sha: "b" + "0".repeat(38) + "2" },
+    ] });
     expect(result.importedCount).toBe(3);
     expect(result.entryPath).toBe("index.ts");
     await projects.open(result.project.id);

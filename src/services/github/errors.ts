@@ -7,7 +7,12 @@ export type GitHubErrorKind =
   | "aborted"
   | "truncated"
   | "too-large"
-  | "empty";
+  | "empty"
+  /** The branch moved on GitHub since the import (or is not a branch): push to a new branch instead. */
+  | "moved"
+  /** GitHub refused a write because the target changed or already exists. */
+  | "conflict"
+  | "invalid";
 
 /** Typed failure from the GitHub import service. Messages are plain words and never contain a token or a URL. */
 export class GitHubError extends Error {

@@ -64,6 +64,8 @@ export async function importRepository(
     services.projects.list().map((p) => p.name),
   );
   const t = (request.now ?? Date.now)();
+  const shaByPath = new Map(plan.entries.map((e) => [e.path, e.blobSha]));
+  const manifest = files.map((f) => ({ path: f.path, sha: shaByPath.get(f.path)! }));
   const created = await services.projects.create(name, {
     source: {
       kind: "github",
@@ -73,6 +75,7 @@ export async function importRepository(
       commitSha: plan.commitSha,
       path: plan.subdir,
       importedAt: t,
+      files: manifest,
     },
   });
   try {
