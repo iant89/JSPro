@@ -212,3 +212,10 @@
   width: 24px;
   height: 24px;
 }
+
+/* Below 340px the TopBar has no room for another 44px control; Lock and Unlock stay in the menu drawer. */
+@media (max-width: 339px) {
+  .indicator {
+    display: none;
+  }
+}
