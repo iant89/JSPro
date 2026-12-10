@@ -46,4 +46,34 @@ export type VaultErrorCode =
   | "origin-refused"
   | "redirect-refused"
   | "network"
+  | "aborted"
+  /** The Vault worker failed to start or crashed. Locks the vault. */
+  | "worker"
+  /** Storage changed under this tab (another tab saved or erased the vault). The vault locks. */
+  | "conflict"
   | "invalid-request";
+
+/**
+ * The vault as it is stored: ciphertext only. The Vault worker returns a fresh image after every change and
+ * the client saves it through the persistence store in one transaction (the worker never touches IndexedDB).
+ */
+export interface VaultImage {
+  header: Uint8Array;
+  manifest: Uint8Array | null;
+  items: { id: string; record: Uint8Array }[];
+}
+
+/**
+ * What the persistence store hands back: possibly incomplete or edited bytes (the worker validates them),
+ * plus the failed-attempt counter. An empty vault has `header: null`, no manifest, no items.
+ */
+export interface VaultStoredRecords {
+  header: Uint8Array | null;
+  manifest: Uint8Array | null;
+  items: { id: string; record: Uint8Array }[];
+  failedAttempts: number;
+  /** Save counter used to refuse a stale tab's write. Null when no vault is stored. */
+  generation: number | null;
+}
+
+export const EMPTY_VAULT_RECORDS: VaultStoredRecords = { header: null, manifest: null, items: [], failedAttempts: 0, generation: null };

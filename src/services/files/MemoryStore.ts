@@ -3,7 +3,8 @@ import type { FileId, ProjectId } from "../../types/ids";
 import type { EditorViewSnapshot, Project, ProjectNode } from "../../types/project";
 import type { AppSettings, LayoutState } from "../../types/settings";
 import type { DiagnosticTimelineEvent } from "../../types/timeline";
-import type { IndexedDBErrorListener } from "./IndexedDBService";
+import type { VaultImage, VaultStoredRecords } from "../../types/vault";
+import { IndexedDBError, type IndexedDBErrorListener } from "./IndexedDBService";
 import type { PersistenceStore, SessionState } from "./PersistenceStore";
 
 const copy = <T>(value: T): T => structuredClone(value);
@@ -26,6 +27,7 @@ export class MemoryStore implements PersistenceStore {
   private settings: AppSettings | null = null;
   private layout: LayoutState | null = null;
   private session: SessionState | null = null;
+  private vault: VaultStoredRecords = { header: null, manifest: null, items: [], failedAttempts: 0, generation: null };
   /** Counts every write; the workspace uses it to know whether there is anything to lose. */
   private writes = 0;
 
@@ -149,5 +151,23 @@ export class MemoryStore implements PersistenceStore {
   }
   async putSession(session: SessionState): Promise<void> {
     this.session = copy(session);
+  }
+
+  async getVaultRecords(): Promise<VaultStoredRecords> {
+    return copy(this.vault);
+  }
+  async putVaultImage(image: VaultImage, expectedGeneration: number | null): Promise<number> {
+    if (this.vault.generation !== expectedGeneration) {
+      throw new IndexedDBError("conflict", "putVaultImage", "The credential vault was changed in another tab. Unlock it again.");
+    }
+    const generation = (this.vault.generation ?? 0) + 1;
+    this.vault = { ...this.vault, header: copy(image.header), manifest: image.manifest === null ? null : copy(image.manifest), items: copy(image.items), generation };
+    return generation;
+  }
+  async putVaultFailedAttempts(count: number): Promise<void> {
+    this.vault = { ...this.vault, failedAttempts: count };
+  }
+  async clearVault(): Promise<void> {
+    this.vault = { header: null, manifest: null, items: [], failedAttempts: 0, generation: null };
   }
 }

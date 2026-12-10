@@ -3,6 +3,7 @@ import type { FileId, ProjectId } from "../../types/ids";
 import type { EditorViewSnapshot, ProjectNode, Project } from "../../types/project";
 import type { AppSettings, LayoutState } from "../../types/settings";
 import type { DiagnosticTimelineEvent } from "../../types/timeline";
+import type { VaultImage, VaultStoredRecords } from "../../types/vault";
 import { sanitizeLayout } from "../layout/LayoutPersistence";
 import { sanitizeSettings } from "../settings/SettingsPersistence";
 import { EMPTY_SESSION, type PersistenceStore, type SessionState } from "./PersistenceStore";
@@ -13,7 +14,7 @@ import { EMPTY_SESSION, type PersistenceStore, type SessionState } from "./Persi
  */
 
 export const DB_NAME = "jspro";
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORE = {
   projects: "projects",
@@ -22,6 +23,7 @@ export const STORE = {
   timeline: "timeline",
   breakpoints: "breakpoints",
   settings: "settings",
+  vault: "vault",
 } as const;
 export type StoreName = (typeof STORE)[keyof typeof STORE];
 
@@ -30,6 +32,11 @@ export const TIMELINE_BY_PROJECT_TIME = "projectId,timestamp";
 export const SETTINGS_KEY = "app";
 export const LAYOUT_KEY = "layout";
 export const SESSION_KEY = "session";
+export const VAULT_HEADER_KEY = "header";
+export const VAULT_MANIFEST_KEY = "manifest";
+export const VAULT_ATTEMPTS_KEY = "attempts";
+export const VAULT_GENERATION_KEY = "generation";
+export const VAULT_ITEM_PREFIX = "item:";
 
 export type IndexedDBErrorCode =
   /** Disk quota exhausted: the write did NOT happen. */
@@ -42,6 +49,8 @@ export type IndexedDBErrorCode =
   | "version-mismatch"
   /** Transaction aborted for another reason. */
   | "aborted"
+  /** The credential vault was changed by another tab since this one loaded it. */
+  | "conflict"
   | "unknown";
 
 /** Typed failure. `message` is written for end users; `cause` keeps the raw error. */
@@ -62,6 +71,7 @@ const USER_MESSAGES: Record<IndexedDBErrorCode, string> = {
   unavailable:
     "Browser storage is unavailable (private browsing or blocked storage?). Your work will not be saved after you close this tab.",
   "version-mismatch": "Your saved data was created by a newer version of JSPro. Reload to get the latest version.",
+  conflict: "The credential vault was changed in another tab. Unlock it again.",
   aborted: "A save was cancelled by the browser. Your changes may not have been saved.",
   unknown: "Saving to browser storage failed unexpectedly.",
 };
@@ -110,6 +120,9 @@ export interface BreakpointRecord {
 }
 
 type Stores = Record<string, IDBObjectStore>;
+
+/** Why a transaction was aborted on purpose (a typed error), read by `run`'s abort handler. */
+const abortReasons = new WeakMap<IDBTransaction, unknown>();
 
 export class IndexedDBService implements PersistenceStore {
   readonly persistent = true;
@@ -269,7 +282,8 @@ export class IndexedDBService implements PersistenceStore {
             fail(e);
           }
         };
-        transaction.onabort = () => fail(transaction.error ?? new DOMException("Transaction aborted", "AbortError"));
+        transaction.onabort = () =>
+          fail(abortReasons.get(transaction) ?? transaction.error ?? new DOMException("Transaction aborted", "AbortError"));
         transaction.onerror = () => {
           /* the abort event follows and carries the error */
         };
@@ -498,6 +512,76 @@ export class IndexedDBService implements PersistenceStore {
       return () => undefined;
     });
   }
+
+  // ---- credential vault (ciphertext only) ----
+
+  /** Raw stored bytes. Anything that is not a byte array is returned empty so the vault's checks flag it. */
+  getVaultRecords(): Promise<VaultStoredRecords> {
+    return this.run("getVaultRecords", [STORE.vault], "readonly", (s) => {
+      const r = s[STORE.vault]!.getAll();
+      const k = s[STORE.vault]!.getAllKeys();
+      return () => {
+        const out: VaultStoredRecords = { header: null, manifest: null, items: [], failedAttempts: 0, generation: null };
+        const values = r.result as unknown[];
+        (k.result as IDBValidKey[]).forEach((key, i) => {
+          const value = values[i];
+          const bytes = toBytes(value);
+          if (key === VAULT_HEADER_KEY) out.header = bytes;
+          else if (key === VAULT_MANIFEST_KEY) out.manifest = bytes;
+          else if (key === VAULT_GENERATION_KEY) out.generation = typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
+          else if (key === VAULT_ATTEMPTS_KEY) out.failedAttempts = typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+          else if (typeof key === "string" && key.startsWith(VAULT_ITEM_PREFIX)) out.items.push({ id: key.slice(VAULT_ITEM_PREFIX.length), record: bytes });
+        });
+        return out;
+      };
+    });
+  }
+
+  /** Compare-and-set on the generation inside one readwrite transaction, so a stale tab cannot overwrite the vault. */
+  putVaultImage(image: VaultImage, expectedGeneration: number | null): Promise<number> {
+    return this.run("putVaultImage", [STORE.vault], "readwrite", (s, tx) => {
+      const store = s[STORE.vault]!;
+      const current = store.get(VAULT_GENERATION_KEY);
+      let next = 0;
+      current.onsuccess = () => {
+        const stored = typeof current.result === "number" ? current.result : null;
+        if (stored !== expectedGeneration) {
+          abortReasons.set(tx, new IndexedDBError("conflict", "putVaultImage", USER_MESSAGES.conflict));
+          tx.abort();
+          return;
+        }
+        next = (stored ?? 0) + 1;
+        // Drop old items first (an item may have been deleted), keep the counter.
+        store.delete(IDBKeyRange.bound(VAULT_ITEM_PREFIX, VAULT_ITEM_PREFIX + "\uffff"));
+        store.put(image.header, VAULT_HEADER_KEY);
+        if (image.manifest === null) store.delete(VAULT_MANIFEST_KEY);
+        else store.put(image.manifest, VAULT_MANIFEST_KEY);
+        for (const item of image.items) store.put(item.record, VAULT_ITEM_PREFIX + item.id);
+        store.put(next, VAULT_GENERATION_KEY);
+      };
+      return () => next;
+    });
+  }
+
+  putVaultFailedAttempts(count: number): Promise<void> {
+    return this.run("putVaultFailedAttempts", [STORE.vault], "readwrite", (s) => {
+      s[STORE.vault]!.put(count, VAULT_ATTEMPTS_KEY);
+      return () => undefined;
+    });
+  }
+
+  clearVault(): Promise<void> {
+    return this.run("clearVault", [STORE.vault], "readwrite", (s) => {
+      s[STORE.vault]!.clear();
+      return () => undefined;
+    });
+  }
+}
+
+/** Stored bytes as a Uint8Array, or an empty array for anything else (the vault's own checks then flag it). */
+function toBytes(value: unknown): Uint8Array {
+  if (value instanceof Uint8Array) return value;
+  return ArrayBuffer.isView(value) ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : new Uint8Array(0);
 }
 
 /** Validates untrusted stored data; ids stay opaque strings (they are checked against real files on restore). */
@@ -541,6 +625,8 @@ function createSchema(db: IDBDatabase, _oldVersion: number): void {
   }
   if (!has(STORE.breakpoints)) db.createObjectStore(STORE.breakpoints, { keyPath: "fileId" });
   if (!has(STORE.settings)) db.createObjectStore(STORE.settings);
+  // v2: credential vault ciphertext. v1 databases keep every existing store and record.
+  if (!has(STORE.vault)) db.createObjectStore(STORE.vault);
 }
 
 /** Deletes the whole database (tests, "reset everything"). Fails with `blocked` if still open elsewhere. */

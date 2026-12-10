@@ -45,7 +45,7 @@ describe("FailoverStore", () => {
 
   it("does not fall back for other open failures (newer database version)", async () => {
     const name = `jspro-fo-${++n}`;
-    const newer = new IndexedDBService({ name, version: 2 });
+    const newer = new IndexedDBService({ name, version: 3 });
     await newer.open();
     newer.close();
     const s = new FailoverStore(new IndexedDBService({ name }));

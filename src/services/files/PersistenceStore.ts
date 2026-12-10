@@ -3,6 +3,7 @@ import type { FileId, ProjectId } from "../../types/ids";
 import type { EditorViewSnapshot, Project, ProjectNode } from "../../types/project";
 import type { AppSettings, LayoutState } from "../../types/settings";
 import type { DiagnosticTimelineEvent } from "../../types/timeline";
+import type { VaultImage, VaultStoredRecords } from "../../types/vault";
 import type { IndexedDBErrorListener } from "./IndexedDBService";
 
 /** What survives a reload besides projects and files: which project and tabs were open. */
@@ -60,4 +61,20 @@ export interface PersistenceStore {
   /** Open project/tabs from the last session, or null. */
   getSession(): Promise<SessionState | null>;
   putSession(session: SessionState): Promise<void>;
+
+  /**
+   * Credential vault ciphertext (DB v2 `vault` store). Only the Vault client calls these; the bytes are
+   * encrypted, and the vault is never part of any export.
+   */
+  getVaultRecords(): Promise<VaultStoredRecords>;
+  /**
+   * Replaces header, manifest and every item in one transaction. Keeps the failed-attempt counter.
+   * `expectedGeneration` is the generation this tab loaded (null when creating a vault). If storage holds a
+   * different one, or none because the vault was erased, nothing is written and it rejects with an
+   * IndexedDBError of code "conflict". Returns the new generation.
+   */
+  putVaultImage(image: VaultImage, expectedGeneration: number | null): Promise<number>;
+  putVaultFailedAttempts(count: number): Promise<void>;
+  /** Removes everything in the vault store, counter included. */
+  clearVault(): Promise<void>;
 }
