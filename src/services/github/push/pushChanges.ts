@@ -165,9 +165,10 @@ export async function pushChanges(client: GitHubClient, request: PushRequest): P
   let pullRequest: { number: number; url: string } | undefined;
   if (request.openPullRequest === true) {
     stage("pull-request");
-    const base = state.state === "not-a-branch" ? (await client.getRepo(owner, repo)).defaultBranch : source.ref;
     const text = pullRequestText(request.message);
     try {
+      // Inside the try: the branch already moved, so a failure here must not hide that success.
+      const base = state.state === "not-a-branch" ? (await client.getRepo(owner, repo)).defaultBranch : source.ref;
       pullRequest = await client.createPullRequest(owner, repo, { head: branch, base, title: text.title, body: text.body });
     } catch (e) {
       // The commit and branch exist; report that instead of losing the success.
