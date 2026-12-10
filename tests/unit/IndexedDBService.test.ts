@@ -35,7 +35,7 @@ const event = (id: string, projectId: typeof P1, timestamp: number): DiagnosticT
 });
 
 describe("IndexedDBService schema and CRUD", () => {
-  it("creates all six stores and the indexes", async () => {
+  it("creates all seven stores (v2 adds the vault) and the indexes", async () => {
     const svc = make({ name: "jspro-schema" });
     await svc.open();
     const db = await new Promise<IDBDatabase>((res) => {
@@ -46,7 +46,7 @@ describe("IndexedDBService schema and CRUD", () => {
     const tx = db.transaction([STORE.files, STORE.timeline]);
     expect([...tx.objectStore(STORE.files).indexNames]).toEqual(["projectId"]);
     expect([...tx.objectStore(STORE.timeline).indexNames]).toEqual(["projectId,timestamp"]);
-    expect(db.version).toBe(1);
+    expect(db.version).toBe(2);
     db.close();
   });
 
@@ -284,9 +284,9 @@ describe("IndexedDBService failure paths", () => {
     const svc = new IndexedDBService({ name });
     services.push(svc);
     await svc.putProject(project());
-    // Another "tab" requests v2: our connection must step aside, not block it.
+    // Another "tab" requests v3: our connection must step aside, not block it.
     await new Promise<void>((res, rej) => {
-      const r = indexedDB.open(name, 2);
+      const r = indexedDB.open(name, 3);
       r.onsuccess = () => { r.result.close(); res(); };
       r.onerror = () => rej(r.error);
       r.onblocked = () => rej(new Error("service did not release its connection"));
@@ -305,5 +305,121 @@ describe("IndexedDBService failure paths", () => {
     const svc = make({ factory: null });
     svc.onError(() => { throw new Error("listener bug"); });
     await expect(svc.open()).rejects.toMatchObject({ code: "unavailable" });
+  });
+});
+
+describe("IndexedDBService v1 -> v2 upgrade (credential vault store)", () => {
+  /** Builds a real v1 database the way the shipped v1 build did: six stores, no vault. */
+  async function makeV1(name: string): Promise<void> {
+    await new Promise<void>((res, rej) => {
+      const r = indexedDB.open(name, 1);
+      r.onupgradeneeded = () => {
+        const db = r.result;
+        db.createObjectStore("projects", { keyPath: "id" });
+        db.createObjectStore("files", { keyPath: "id" }).createIndex("projectId", "projectId");
+        db.createObjectStore("editorState", { keyPath: "fileId" });
+        db.createObjectStore("timeline", { keyPath: "id" }).createIndex("projectId,timestamp", ["projectId", "timestamp"]);
+        db.createObjectStore("breakpoints", { keyPath: "fileId" });
+        db.createObjectStore("settings");
+      };
+      r.onsuccess = () => {
+        const db = r.result;
+        const tx = db.transaction(["projects", "files", "settings"], "readwrite");
+        tx.objectStore("projects").put(project());
+        tx.objectStore("files").put(file("f1", P1, "keep me"));
+        tx.objectStore("settings").put({ some: "layout" }, "layout");
+        tx.oncomplete = () => (db.close(), res());
+        tx.onerror = () => rej(tx.error);
+      };
+      r.onerror = () => rej(r.error);
+    });
+  }
+
+  it("keeps every existing record and adds an empty vault store", async () => {
+    const name = "jspro-upgrade-v1";
+    await makeV1(name);
+    const svc = make({ name });
+    expect(await svc.getProject(P1)).toEqual(project());
+    expect(await svc.getFile(asFileId("f1"))).toMatchObject({ content: "keep me" });
+    expect(await svc.listFiles(P1)).toHaveLength(1);
+    expect(await svc.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0 });
+    const db = await new Promise<IDBDatabase>((res) => {
+      const r = indexedDB.open(name);
+      r.onsuccess = () => res(r.result);
+    });
+    expect(db.version).toBe(2);
+    expect(db.objectStoreNames.contains("vault")).toBe(true);
+    db.close();
+  });
+
+  it("an upgrade blocked by an old tab waits and then completes without losing data", async () => {
+    const name = "jspro-upgrade-blocked";
+    await makeV1(name);
+    const oldTab = await new Promise<IDBDatabase>((res) => {
+      const r = indexedDB.open(name, 1);
+      r.onsuccess = () => res(r.result);
+    });
+    const svc = make({ name });
+    const seen: IndexedDBError[] = [];
+    svc.onError((e) => seen.push(e));
+    const opened = svc.open();
+    await vi.waitFor(() => expect(seen.map((e) => e.code)).toContain("blocked"));
+    oldTab.close();
+    await expect(opened).resolves.toBeUndefined();
+    expect(await svc.getProject(P1)).toBeDefined();
+  });
+
+  it("an old tab still holding v1 steps aside when this build upgrades (versionchange)", async () => {
+    const name = "jspro-upgrade-versionchange";
+    await makeV1(name);
+    let closedByEvent = false;
+    const oldTab = await new Promise<IDBDatabase>((res) => {
+      const r = indexedDB.open(name, 1);
+      r.onsuccess = () => {
+        r.result.onversionchange = () => {
+          closedByEvent = true;
+          r.result.close();
+        };
+        res(r.result);
+      };
+    });
+    void oldTab;
+    const svc = make({ name });
+    await svc.open();
+    expect(closedByEvent).toBe(true);
+  });
+});
+
+describe("IndexedDBService vault store", () => {
+  const bytes = (...n: number[]) => new Uint8Array(n);
+
+  it("round-trips an image and the counter, replacing items and keeping the counter", async () => {
+    const svc = make();
+    await svc.putVaultFailedAttempts(3);
+    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [{ id: "a".repeat(32), record: bytes(3) }, { id: "b".repeat(32), record: bytes(4) }] });
+    let rec = await svc.getVaultRecords();
+    expect(rec.failedAttempts).toBe(3);
+    expect([...rec.header!]).toEqual([1]);
+    expect(rec.items.map((i) => i.id).sort()).toEqual(["a".repeat(32), "b".repeat(32)]);
+    await svc.putVaultImage({ header: bytes(9), manifest: bytes(8), items: [{ id: "b".repeat(32), record: bytes(7) }] });
+    rec = await svc.getVaultRecords();
+    expect(rec.failedAttempts).toBe(3);
+    expect(rec.items.map((i) => [i.id, [...i.record]])).toEqual([["b".repeat(32), [7]]]);
+  });
+
+  it("clearVault removes everything, including the counter", async () => {
+    const svc = make();
+    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [] });
+    await svc.putVaultFailedAttempts(2);
+    await svc.clearVault();
+    expect(await svc.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0 });
+  });
+
+  it("does not touch project data and is not part of deleteProject", async () => {
+    const svc = make();
+    await svc.putProject(project());
+    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [] });
+    await svc.deleteProject(P1);
+    expect((await svc.getVaultRecords()).header).not.toBeNull();
   });
 });

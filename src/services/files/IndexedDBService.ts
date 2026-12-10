@@ -3,6 +3,7 @@ import type { FileId, ProjectId } from "../../types/ids";
 import type { EditorViewSnapshot, ProjectNode, Project } from "../../types/project";
 import type { AppSettings, LayoutState } from "../../types/settings";
 import type { DiagnosticTimelineEvent } from "../../types/timeline";
+import type { VaultImage, VaultStoredRecords } from "../../types/vault";
 import { sanitizeLayout } from "../layout/LayoutPersistence";
 import { sanitizeSettings } from "../settings/SettingsPersistence";
 import { EMPTY_SESSION, type PersistenceStore, type SessionState } from "./PersistenceStore";
@@ -13,7 +14,7 @@ import { EMPTY_SESSION, type PersistenceStore, type SessionState } from "./Persi
  */
 
 export const DB_NAME = "jspro";
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORE = {
   projects: "projects",
@@ -22,6 +23,7 @@ export const STORE = {
   timeline: "timeline",
   breakpoints: "breakpoints",
   settings: "settings",
+  vault: "vault",
 } as const;
 export type StoreName = (typeof STORE)[keyof typeof STORE];
 
@@ -30,6 +32,10 @@ export const TIMELINE_BY_PROJECT_TIME = "projectId,timestamp";
 export const SETTINGS_KEY = "app";
 export const LAYOUT_KEY = "layout";
 export const SESSION_KEY = "session";
+export const VAULT_HEADER_KEY = "header";
+export const VAULT_MANIFEST_KEY = "manifest";
+export const VAULT_ATTEMPTS_KEY = "attempts";
+export const VAULT_ITEM_PREFIX = "item:";
 
 export type IndexedDBErrorCode =
   /** Disk quota exhausted: the write did NOT happen. */
@@ -498,6 +504,63 @@ export class IndexedDBService implements PersistenceStore {
       return () => undefined;
     });
   }
+
+  // ---- credential vault (ciphertext only) ----
+
+  /** Raw stored bytes. Anything that is not a byte array is returned empty so the vault's checks flag it. */
+  getVaultRecords(): Promise<VaultStoredRecords> {
+    return this.run("getVaultRecords", [STORE.vault], "readonly", (s) => {
+      const r = s[STORE.vault]!.getAll();
+      const k = s[STORE.vault]!.getAllKeys();
+      return () => {
+        const out: VaultStoredRecords = { header: null, manifest: null, items: [], failedAttempts: 0 };
+        const values = r.result as unknown[];
+        (k.result as IDBValidKey[]).forEach((key, i) => {
+          const value = values[i];
+          const bytes = toBytes(value);
+          if (key === VAULT_HEADER_KEY) out.header = bytes;
+          else if (key === VAULT_MANIFEST_KEY) out.manifest = bytes;
+          else if (key === VAULT_ATTEMPTS_KEY) out.failedAttempts = typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
+          else if (typeof key === "string" && key.startsWith(VAULT_ITEM_PREFIX)) out.items.push({ id: key.slice(VAULT_ITEM_PREFIX.length), record: bytes });
+        });
+        return out;
+      };
+    });
+  }
+
+  putVaultImage(image: VaultImage): Promise<void> {
+    return this.run("putVaultImage", [STORE.vault], "readwrite", (s) => {
+      const store = s[STORE.vault]!;
+      // Drop old items first (an item may have been deleted), keep the counter.
+      const range = IDBKeyRange.bound(VAULT_ITEM_PREFIX, VAULT_ITEM_PREFIX + "\uffff");
+      store.delete(range);
+      store.put(image.header, VAULT_HEADER_KEY);
+      if (image.manifest === null) store.delete(VAULT_MANIFEST_KEY);
+      else store.put(image.manifest, VAULT_MANIFEST_KEY);
+      for (const item of image.items) store.put(item.record, VAULT_ITEM_PREFIX + item.id);
+      return () => undefined;
+    });
+  }
+
+  putVaultFailedAttempts(count: number): Promise<void> {
+    return this.run("putVaultFailedAttempts", [STORE.vault], "readwrite", (s) => {
+      s[STORE.vault]!.put(count, VAULT_ATTEMPTS_KEY);
+      return () => undefined;
+    });
+  }
+
+  clearVault(): Promise<void> {
+    return this.run("clearVault", [STORE.vault], "readwrite", (s) => {
+      s[STORE.vault]!.clear();
+      return () => undefined;
+    });
+  }
+}
+
+/** Stored bytes as a Uint8Array, or an empty array for anything else (the vault's own checks then flag it). */
+function toBytes(value: unknown): Uint8Array {
+  if (value instanceof Uint8Array) return value;
+  return ArrayBuffer.isView(value) ? new Uint8Array(value.buffer, value.byteOffset, value.byteLength) : new Uint8Array(0);
 }
 
 /** Validates untrusted stored data; ids stay opaque strings (they are checked against real files on restore). */
@@ -541,6 +604,8 @@ function createSchema(db: IDBDatabase, _oldVersion: number): void {
   }
   if (!has(STORE.breakpoints)) db.createObjectStore(STORE.breakpoints, { keyPath: "fileId" });
   if (!has(STORE.settings)) db.createObjectStore(STORE.settings);
+  // v2: credential vault ciphertext. v1 databases keep every existing store and record.
+  if (!has(STORE.vault)) db.createObjectStore(STORE.vault);
 }
 
 /** Deletes the whole database (tests, "reset everything"). Fails with `blocked` if still open elsewhere. */

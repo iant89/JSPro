@@ -3,6 +3,7 @@ import type { FileId, ProjectId } from "../../types/ids";
 import type { EditorViewSnapshot, Project, ProjectNode } from "../../types/project";
 import type { AppSettings, LayoutState } from "../../types/settings";
 import type { DiagnosticTimelineEvent } from "../../types/timeline";
+import type { VaultImage, VaultStoredRecords } from "../../types/vault";
 import { IndexedDBError, type IndexedDBErrorListener } from "./IndexedDBService";
 import { MemoryStore } from "./MemoryStore";
 import type { PersistenceStore, SessionState } from "./PersistenceStore";
@@ -116,4 +117,8 @@ export class FailoverStore implements PersistenceStore {
   putAppLayout = async (l: LayoutState): Promise<void> => (await this.use()).putAppLayout(l);
   getSession = async (): Promise<SessionState | null> => (await this.use()).getSession();
   putSession = async (s: SessionState): Promise<void> => (await this.use()).putSession(s);
+  getVaultRecords = async (): Promise<VaultStoredRecords> => (await this.use()).getVaultRecords();
+  putVaultImage = async (image: VaultImage): Promise<void> => (await this.use()).putVaultImage(image);
+  putVaultFailedAttempts = async (n: number): Promise<void> => (await this.use()).putVaultFailedAttempts(n);
+  clearVault = async (): Promise<void> => (await this.use()).clearVault();
 }

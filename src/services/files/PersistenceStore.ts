@@ -3,6 +3,7 @@ import type { FileId, ProjectId } from "../../types/ids";
 import type { EditorViewSnapshot, Project, ProjectNode } from "../../types/project";
 import type { AppSettings, LayoutState } from "../../types/settings";
 import type { DiagnosticTimelineEvent } from "../../types/timeline";
+import type { VaultImage, VaultStoredRecords } from "../../types/vault";
 import type { IndexedDBErrorListener } from "./IndexedDBService";
 
 /** What survives a reload besides projects and files: which project and tabs were open. */
@@ -60,4 +61,15 @@ export interface PersistenceStore {
   /** Open project/tabs from the last session, or null. */
   getSession(): Promise<SessionState | null>;
   putSession(session: SessionState): Promise<void>;
+
+  /**
+   * Credential vault ciphertext (DB v2 `vault` store). Only the Vault client calls these; the bytes are
+   * encrypted, and the vault is never part of any export.
+   */
+  getVaultRecords(): Promise<VaultStoredRecords>;
+  /** Replaces header, manifest and every item in one transaction. Keeps the failed-attempt counter. */
+  putVaultImage(image: VaultImage): Promise<void>;
+  putVaultFailedAttempts(count: number): Promise<void>;
+  /** Removes everything in the vault store, counter included. */
+  clearVault(): Promise<void>;
 }

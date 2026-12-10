@@ -64,3 +64,20 @@ describe("MemoryStore", () => {
     expect(s.writeCount).toBe(1);
   });
 });
+
+describe("MemoryStore vault records", () => {
+  it("round-trips, copies on the way in and out, and clears", async () => {
+    const m = new MemoryStore();
+    const header = new Uint8Array([1, 2, 3]);
+    await m.putVaultFailedAttempts(2);
+    await m.putVaultImage({ header, manifest: new Uint8Array([4]), items: [{ id: "a".repeat(32), record: new Uint8Array([5]) }] });
+    header[0] = 99; // later edits by the caller must not leak into storage
+    const rec = await m.getVaultRecords();
+    expect([...rec.header!]).toEqual([1, 2, 3]);
+    expect(rec.failedAttempts).toBe(2);
+    rec.items.length = 0;
+    expect((await m.getVaultRecords()).items).toHaveLength(1);
+    await m.clearVault();
+    expect(await m.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0 });
+  });
+});
