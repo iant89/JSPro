@@ -31,6 +31,13 @@ export function rangeInDoc(
   return null;
 }
 
+/** False when the target points past the end of `doc`: the file changed since it was recorded, so jumping would land somewhere wrong. */
+export function locationExistsInDoc(doc: Text, r: Parameters<typeof rangeInDoc>[1]): boolean {
+  if (r.startLine != null) return r.startLine >= 1 && r.startLine <= doc.lines;
+  if (r.startOffset != null) return r.startOffset >= 0 && r.startOffset <= doc.length;
+  return false;
+}
+
 /** Marks for one file. Diagnostics without an exact range cannot be drawn and are skipped. */
 export function marksForFile(items: readonly Diagnostic[], fileId: string, doc: Text): DiagnosticMark[] {
   const marks: DiagnosticMark[] = [];
@@ -134,6 +141,14 @@ const markerField = StateField.define<MarkerState>({
       focus = null;
       tip = null;
       changed = true;
+    } else if (tr.selection !== undefined && focus !== null && !tr.effects.some((e) => e.is(setFocus))) {
+      // Moving the cursor or selection away from the revealed range ends the short-lived highlight. A tap inside it
+      // keeps it: rebuilding the decorations between mousedown and mouseup would swallow the click that opens the tooltip.
+      const head = tr.selection.main.head;
+      if (head < focus.from || head > focus.to) {
+        focus = null;
+        changed = true;
+      }
     }
     for (const e of tr.effects) {
       if (e.is(setMarks)) {
@@ -182,14 +197,15 @@ export function setDiagnosticMarks(marks: readonly DiagnosticMark[]): StateEffec
 }
 
 /** Selects the range, scrolls it into view, highlights it, and opens its tooltip. Does not take focus (no keyboard pop-up on phones). */
-export function revealDiagnosticRange(view: EditorView, target: Parameters<typeof rangeInDoc>[1]): void {
+export function revealDiagnosticRange(view: EditorView, target: Parameters<typeof rangeInDoc>[1]): boolean {
   const length = view.state.doc.length;
-  const range = rangeInDoc(view.state.doc, target);
-  if (range === null) return;
+  const range = locationExistsInDoc(view.state.doc, target) ? rangeInDoc(view.state.doc, target) : null;
+  if (range === null) return false;
   const start = Math.max(0, Math.min(range.from, length));
   const end = Math.max(start, Math.min(range.to, length));
   view.dispatch({
     selection: EditorSelection.range(start, end),
     effects: [EditorView.scrollIntoView(start, { y: "center" }), setFocus.of({ from: start, to: end }), setTip.of(start)],
   });
+  return true;
 }

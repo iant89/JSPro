@@ -202,17 +202,17 @@ export class EditorSession {
   }
 
   /** Shows a problem: activates its file, selects and highlights the range, and opens its tooltip. */
-  revealProblem(fileId: FileId, target: Parameters<typeof revealDiagnosticRange>[1]): void {
+  revealProblem(fileId: FileId, target: Parameters<typeof revealDiagnosticRange>[1]): boolean {
     this.activate(fileId);
-    if (this.activeId !== fileId) return;
-    revealDiagnosticRange(this.view, target);
+    if (this.activeId !== fileId) return false;
+    return revealDiagnosticRange(this.view, target);
   }
 
   /** Shows a statement: activates its file, selects its range and highlights it. */
-  revealStatement(fileId: FileId, target: Parameters<typeof revealStatementRange>[1]): void {
+  revealStatement(fileId: FileId, target: Parameters<typeof revealStatementRange>[1]): boolean {
     this.activate(fileId);
-    if (this.activeId !== fileId) return;
-    revealStatementRange(this.view, target);
+    if (this.activeId !== fileId) return false;
+    return revealStatementRange(this.view, target);
   }
 
   // Edit operations. Callers outside this lazily loaded chunk (commands, toolbar) go through

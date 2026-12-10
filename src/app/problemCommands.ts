@@ -1,5 +1,6 @@
 import type { CommandArgs, CommandRegistry } from "./commands";
 import { diagnosticsActions, layoutActions } from "./appStore";
+import { prepareReveal } from "./revealLocation";
 
 function diagnosticIdArg(args: CommandArgs | undefined): string | null {
   const id = args?.["diagnosticId"];
@@ -43,7 +44,7 @@ export function registerProblemCommands(registry: CommandRegistry): void {
       if (id === null) return;
       const diagnostic = ctx.store.getState().diagnostics.items.find((d) => d.id === id);
       if (diagnostic === undefined) return;
-      if (ctx.workspace?.tabs.open(diagnostic.fileId) !== true) return;
+      if (!prepareReveal(ctx, diagnostic.fileId)) return;
       diagnosticsActions.requestFocus(ctx.store, id);
     },
   });

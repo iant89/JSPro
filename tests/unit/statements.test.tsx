@@ -127,6 +127,7 @@ describe("stepTarget", () => {
 function setup() {
   const utils = renderWithServices(<StatementsTab />);
   vi.spyOn(utils.workspace.files, "get").mockImplementation(((id: string) => ({ id, name: id })) as never);
+  vi.spyOn(utils.workspace.files, "pathOf").mockImplementation((id) => id);
   act(() => workspaceActions.openFiles(utils.store, [A, B]));
   act(() => workspaceActions.activate(utils.store, A));
   act(() => statementsActions.setResult(utils.store, { version: 1, statements: ITEMS }));

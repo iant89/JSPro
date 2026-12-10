@@ -4,6 +4,7 @@ import { layoutActions } from "../../app/appStore";
 import { dockTabCommandId } from "../../app/commands";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
+import { DOCK_BAR_HEIGHT, DOCK_MAX_FRACTION, DOCK_MIN_HEIGHT, clampDockHeight } from "../../services/layout/dockFit";
 import type { BottomDockTab } from "../../types/settings";
 import { ResizeHandle } from "../ResizeHandle/ResizeHandle";
 import { ConsoleTab } from "./tabs/ConsoleTab";
@@ -78,10 +79,7 @@ export const DOCK_TABS: ReadonlyArray<{ id: BottomDockTab; label: string; Panel:
   { id: "timeline", label: "Timeline", Panel: TimelineTab },
 ];
 
-export const DOCK_MIN_HEIGHT = 120;
-export const DOCK_MAX_FRACTION = 0.7;
-/** Height of the always-visible tab bar. */
-export const DOCK_BAR_HEIGHT = 44;
+export { DOCK_BAR_HEIGHT, DOCK_MAX_FRACTION, DOCK_MIN_HEIGHT, clampDockHeight };
 
 export type BadgeSeverity = "error" | "warning" | "info";
 export interface DockBadge {
@@ -94,11 +92,6 @@ export interface BottomDockProps {
   badges?: Partial<Record<BottomDockTab, DockBadge>>;
   /** Height the dock may use, in px (the app height). Max dock height is 70% of this. */
   availableHeight: number;
-}
-
-export function clampDockHeight(height: number, availableHeight: number): number {
-  const max = Math.max(DOCK_MIN_HEIGHT, Math.floor(availableHeight * DOCK_MAX_FRACTION));
-  return Math.min(max, Math.max(DOCK_MIN_HEIGHT, Math.round(height)));
 }
 
 function badgeText(tab: string, badge: DockBadge): string {
