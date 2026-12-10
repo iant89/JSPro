@@ -1,0 +1,49 @@
+/*
+ * High Contrast (dark): pure black with white text, bright accents and a yellow focus ring.
+ * Body text meets 7:1 (WCAG AAA); the contrast test enforces it for themes marked contrast "more".
+ */
+[data-theme="high-contrast"] {
+  color-scheme: dark;
+
+  --color-bg: #000000;
+  --color-surface: #0a0a0a;
+  --color-surface-raised: #161616;
+  --color-border: #8c8c8c;
+  --color-border-strong: #ffffff;
+  --color-text: #ffffff;
+  --color-text-muted: #d4d4d4;
+  --color-accent: #6cb6ff;
+  --color-accent-contrast: #000000;
+  --color-error: #ff8f9f;
+  --color-warning: #ffd166;
+  --color-info: #80e0ff;
+  --color-success: #8ef08e;
+  --color-focus: #ffe600;
+  --color-scrim: rgba(0, 0, 0, 0.8);
+  --shadow-popover: 0 0 0 1px #ffffff;
+  --shadow-raised: 0 0 0 1px #8c8c8c;
+
+  --editor-active-line: rgba(255, 255, 255, 0.1);
+  --editor-active-gutter: rgba(255, 255, 255, 0.16);
+  --editor-selection: rgba(108, 182, 255, 0.35);
+  --editor-bracket-match: rgba(108, 182, 255, 0.45);
+  --editor-bracket-mismatch: rgba(255, 143, 159, 0.45);
+  --editor-selection-match: rgba(255, 209, 102, 0.3);
+  --editor-search-match: rgba(255, 209, 102, 0.4);
+  --editor-search-selected: rgba(108, 182, 255, 0.5);
+  --editor-problem-focus: rgba(255, 143, 159, 0.35);
+  --editor-statement-active: rgba(108, 182, 255, 0.3);
+
+  --syntax-keyword: #d7b8ff;
+  --syntax-string: #a6f0a6;
+  --syntax-number: #ffb77a;
+  --syntax-comment: #d0d0d0;
+  --syntax-function: #8cc8ff;
+  --syntax-definition: #ffffff;
+  --syntax-type: #6ee7f5;
+  --syntax-property: #7ff0d8;
+  --syntax-tag: #ff9fae;
+  --syntax-operator: #a5e8ff;
+  --syntax-meta: #d0d0d0;
+  --syntax-invalid: #ff9fae;
+}

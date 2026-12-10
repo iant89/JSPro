@@ -1,5 +1,7 @@
 @import "./tokens.css";
 @import "./themes/dark-graphite.css";
+@import "./themes/light.css";
+@import "./themes/high-contrast.css";
 
 *,
 *::before,

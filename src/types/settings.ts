@@ -1,6 +1,8 @@
 import type { VaultAutoLockMinutes } from "./vault";
 
-export type ThemeId = "dark-graphite";
+export type ThemeId = "dark-graphite" | "light" | "high-contrast";
+/** What the user picks: a theme id, or "system" to follow the OS. */
+export type ThemePreference = ThemeId | "system";
 export type QuickSymbolVisibility = "auto" | "always" | "never";
 /** Which key set the Quick-Symbol toolbar shows. */
 export type QuickToolbarMode = "symbols" | "navigation";
@@ -12,7 +14,7 @@ export const MOBILE_MIN_FONT_SIZE_PX = 16;
 export const MIN_TOUCH_TARGET_PX = 44;
 
 export interface AppSettings {
-  theme: ThemeId;
+  theme: ThemePreference;
   editorFontSize: number;
   editorFontFamily: string;
   tabSize: number;
