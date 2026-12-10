@@ -65,6 +65,17 @@ describe("AnalysisSession (real ES2022 + DOM libs)", () => {
     expect(parser[0]).toMatchObject({ category: "error", startLine: 1, startColumn: 11, endLine: 1, endColumn: 12 });
   }, 60_000);
 
+  it("keeps strict implicit-any errors for TypeScript but not for JavaScript; JSX tags stay quiet", async () => {
+    const d = await run([
+      f("s.ts", "export function add(a, b) { return a + b; }\n"),
+      f("s.js", "export function add(a, b) { return a + b; }\ntry { add(1, 2); } catch (e) { console.log(e.message); }\n"),
+      f("v.tsx", "export const el = <div>hi</div>;\n"),
+    ]);
+    expect(d.filter((x) => x.fileId === "s.ts" && x.code === "TS7006")).toHaveLength(2);
+    expect(d.filter((x) => x.fileId === "s.js" && x.category === "error")).toEqual([]);
+    expect(d.filter((x) => x.fileId === "v.tsx" && x.code === "TS7026")).toEqual([]);
+  }, 60_000);
+
   it("reports semantic errors in TS and, via checkJs, in JS; knows ES2022 and DOM globals", async () => {
     const d = await run([
       f("a.ts", 'const n: number = "s";\nconsole.log(document.title, [1].at(-1), new Map());\n'),
