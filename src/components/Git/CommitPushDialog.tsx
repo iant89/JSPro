@@ -70,6 +70,8 @@ export function CommitPushDialog({ onClose }: Props) {
   const [checking, setChecking] = useState(false);
   const [stage, setStage] = useState<PushStage | null>(null);
   const [result, setResult] = useState<PushResult | null>(null);
+  /** False when the push worked but the project could not record the new commit (setSource failed). */
+  const [recorded, setRecorded] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const abortRef = useRef<AbortController | null>(null);
@@ -232,6 +234,7 @@ export function CommitPushDialog({ onClose }: Props) {
       try {
         await workspace.projects.setSource(project.id, pushed.source);
       } catch (e) {
+        setRecorded(false);
         notificationActions.push(store, "error", `The push worked, but the project could not record it: ${pushErrorText(e)}`);
       }
       setToken("");
@@ -319,7 +322,13 @@ export function CommitPushDialog({ onClose }: Props) {
                 The commit and branch were created, but the pull request was not opened: {result.pullRequestError}
               </p>
             )}
-            <p className={extra.notice}>This project now points at the new commit, so the next push starts from here.</p>
+            {recorded ? (
+              <p className={extra.notice}>This project now points at the new commit, so the next push starts from here.</p>
+            ) : (
+              <p role="alert" className={styles.error}>
+                The push worked, but the project could not record the new commit. Before the next push, import the repository again.
+              </p>
+            )}
           </div>
         ) : (
           <div className={styles.scroll} data-scroll-container>

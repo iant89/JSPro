@@ -146,6 +146,29 @@ describe("Commit & Push dialog", () => {
     expect(document.body.innerHTML).not.toContain(TOKEN);
   });
 
+  it("says so when the push worked but the project could not record the new commit", async () => {
+    const user = userEvent.setup();
+    const gh = fakeGitHub();
+    vi.stubGlobal("fetch", gh.fn);
+    const { open, workspace, store } = await setup();
+    vi.spyOn(workspace.projects, "setSource").mockRejectedValue(new Error("disk full"));
+    await open();
+    const dialog = await screen.findByRole("dialog", { name: "Commit & Push" });
+    await within(dialog).findByTestId("push-files");
+    await user.type(within(dialog).getByLabelText("Paste token"), TOKEN);
+    await user.click(within(dialog).getByRole("button", { name: "Check GitHub" }));
+    await within(dialog).findByText(/Commit to main/);
+    await user.type(within(dialog).getByLabelText("Commit message"), "Edit things");
+    await user.click(within(dialog).getByRole("button", { name: /^Commit & Push/ }));
+
+    const result = await within(dialog).findByTestId("push-result");
+    expect(within(result).getByRole("link", { name: /View the commit/ })).toBeInTheDocument();
+    expect(within(result).getByRole("alert")).toHaveTextContent("could not record the new commit");
+    expect(within(result).queryByText(/now points at the new commit/)).toBeNull();
+    expect(store.getState().notifications.items.some((n) => n.message.includes("could not record it"))).toBe(true);
+    expect(document.body.innerHTML).not.toContain(TOKEN);
+  });
+
   it("forces a new branch when the branch moved, and opens a pull request", async () => {
     const user = userEvent.setup();
     const gh = fakeGitHub({ head: "f".repeat(40) });
