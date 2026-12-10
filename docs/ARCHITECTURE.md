@@ -36,6 +36,8 @@ Status: **approved 2026-12-04**. Requirements come from `PROMPT.md`; this docume
 
 Why: `typescript` is several MB. Loading it once keeps cold runs fast, keeps the execution worker cheap to create and destroy on every Run/Stop, and means terminating a runaway script never costs a TS reload. The Compiler worker is still off the main thread, so the UI never blocks.
 
+**Vault startup and UI (P6C-04, P6C-07).** `startVault.ts` builds the `VaultClient` over the persistence store at startup and only loads existing state. The Vault worker and `hash-wasm` load lazily on the first create or unlock, outside the entry chunk. The vault UI in `src/components/Vault/` is lazy too, and Settings loads its section only when Settings opens. `AppServices.vault` and `CommandContext.vault` give commands and components access to the client. The `vault` slice has a `dialog` field. `Commit & Push` (`git.commitPush`, enabled for GitHub-sourced projects while online) opens a lazy `CommitPushDialog` in `src/components/Git/`, mounted by `CommitPushMount` in `AppLayout` and driven by `git.pushDialogOpen`.
+
 **Vault worker (P6C-03).** A fourth context: a long-lived module worker with no `typescript`. It owns every vault key and decryption, performs authenticated GitHub requests itself, and is terminated on lock, which drops its keys. The worker never touches IndexedDB. It receives ciphertext in `init` and returns a full image after each change; `VaultClient` saves that image before reporting success, and locks if the save fails (fail closed). Tokens never reach the main thread, the store or React. The typed protocol lives in `src/types/protocol/vault.ts`.
 
 ## 2. Module boundaries
@@ -56,6 +58,7 @@ Why: `typescript` is several MB. Loading it once keeps cold runs fast, keeps the
 | `src/services/export/` | `JavaScriptExporter`, `UserscriptExporter` (+ metadata parser), `ProjectExporter` (JSZip) | reformat source |
 | `src/services/templates/` | file and project template catalog (pure data + functions) | import React or touch storage |
 | `src/services/github/` | GitHub REST client, repo input parsing, import planning and download, `importRepository` | store or log a token; call anything but api.github.com and raw.githubusercontent.com |
+| `src/components/Git/` (P6C-07) | lazy Commit & Push dialog and its mount; pure model in `pushModel.ts` | call GitHub directly; hold a token in component state beyond the dialog |
 | `src/hooks/` | `useVisualViewport`, `useGestureLock`, `useMediaQuery`, `useStoreSelector` | hold business rules |
 | `src/types/` | domain types (`Project`, `FileNode`, `Diagnostic`, `TraceFrame`, …) and `protocol/*` message unions | import runtime code |
 
