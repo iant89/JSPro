@@ -73,8 +73,17 @@ export interface NotificationsSlice {
   nextId: number;
 }
 
+/** Ids of the Settings dialog sections (D-L). The registry in `components/Settings/sections` gives each its label and body. */
+export const SETTINGS_SECTION_IDS = ["appearance", "editor", "files", "run", "diagnostics", "security", "general"] as const;
+export type SettingsSectionId = (typeof SETTINGS_SECTION_IDS)[number];
+
 export interface UiSlice {
   settingsOpen: boolean;
+  /**
+   * Section shown by the Settings dialog. null = none chosen: the phone list view, or the first section on wide screens.
+   * Reset to null when the dialog closes.
+   */
+  settingsSection: SettingsSectionId | null;
   /** Mobile slide-over menu drawer. Mutually exclusive with the explorer/preview drawers on mobile. */
   mobileMenuOpen: boolean;
   aboutOpen: boolean;
@@ -142,7 +151,7 @@ export function createInitialState(): AppState {
     userscript: createUserscriptSlice(),
     vault: createVaultSlice(),
     git: createGitSlice(),
-    ui: { settingsOpen: false, mobileMenuOpen: false, aboutOpen: false, updateAvailable: null, mobileLayout: false },
+    ui: { settingsOpen: false, settingsSection: null, mobileMenuOpen: false, aboutOpen: false, updateAvailable: null, mobileLayout: false },
   };
 }
 
@@ -167,7 +176,12 @@ function openExclusive(state: AppState, which: "explorer" | "preview" | "menu" |
       explorerOpen: which === "explorer",
       previewOpen: which === "preview",
     },
-    ui: { ...state.ui, mobileMenuOpen: which === "menu", settingsOpen: which === "settings" },
+    ui: {
+      ...state.ui,
+      mobileMenuOpen: which === "menu",
+      settingsOpen: which === "settings",
+      settingsSection: which === "settings" ? state.ui.settingsSection : null,
+    },
   };
 }
 
@@ -209,9 +223,18 @@ export const uiActions = {
   setSettingsOpen: (store: AppStore, open: boolean) =>
     store.setState((s) => {
       if (s.ui.settingsOpen === open) return s;
-      const next = { ...s, ui: { ...s.ui, settingsOpen: open } };
+      const next = { ...s, ui: { ...s.ui, settingsOpen: open, settingsSection: open ? s.ui.settingsSection : null } };
       return open ? openExclusive(next, "settings") : next;
     }),
+  /** Opens Settings, at `section` when given (deep link) or at the section list / first section otherwise. */
+  openSettings: (store: AppStore, section: SettingsSectionId | null = null) =>
+    store.setState((s) => {
+      const next = { ...s, ui: { ...s.ui, settingsOpen: true, settingsSection: section } };
+      return s.ui.settingsOpen ? next : openExclusive(next, "settings");
+    }),
+  /** Switches the visible section (tab click, list item) or, with null, returns to the phone list. */
+  setSettingsSection: (store: AppStore, section: SettingsSectionId | null) =>
+    store.setState((s) => (s.ui.settingsSection === section ? s : { ...s, ui: { ...s.ui, settingsSection: section } })),
   setMobileMenuOpen: (store: AppStore, open: boolean) =>
     store.setState((s) => {
       if (s.ui.mobileMenuOpen === open) return s;

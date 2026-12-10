@@ -191,7 +191,7 @@ describe("TopBar (mobile)", () => {
   it("closes on Escape and on scrim tap", async () => {
     const user = userEvent.setup();
     const { store } = renderWithServices(<MobileMenuDrawer />, {
-      ui: { settingsOpen: false, mobileMenuOpen: true, aboutOpen: false, updateAvailable: null, mobileLayout: true },
+      ui: { settingsOpen: false, settingsSection: null, mobileMenuOpen: true, aboutOpen: false, updateAvailable: null, mobileLayout: true },
     });
     expect(screen.getByRole("dialog", { name: "Menu" })).toBeInTheDocument();
     await user.keyboard("{Escape}");
@@ -203,7 +203,7 @@ describe("MobileMenuDrawer submenus", () => {
   it("expands a submenu on tap with 44px targets and runs its command", async () => {
     const user = userEvent.setup();
     const { store } = renderWithServices(<MobileMenuDrawer />, {
-      ui: { settingsOpen: false, mobileMenuOpen: true, aboutOpen: false, updateAvailable: null, mobileLayout: true },
+      ui: { settingsOpen: false, settingsSection: null, mobileMenuOpen: true, aboutOpen: false, updateAvailable: null, mobileLayout: true },
     });
     const trigger = screen.getByRole("button", { name: "Bottom Panel" });
     expect(trigger).toHaveAttribute("aria-expanded", "false");

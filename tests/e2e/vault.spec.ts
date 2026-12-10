@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openSettingsSection } from "./helpers";
 
 /**
  * P6C-04: the credential vault UI against the built site, with the real Vault worker and real Argon2id.
@@ -10,15 +11,7 @@ const PASSWORD = "correct horse battery staple";
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
 async function openSettings(page: Page, mobile: boolean) {
-  if (mobile) {
-    await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: /Application Settings/ }).click();
-  } else {
-    await page.getByRole("menuitem", { name: "View" }).click();
-    await page.getByRole("menuitem", { name: /Application Settings/ }).click();
-  }
-  const drawer = page.getByRole("dialog", { name: "Settings" });
-  await expect(drawer).toBeVisible();
+  const drawer = await openSettingsSection(page, mobile, "Security");
   await expect(drawer.getByRole("heading", { name: "CREDENTIAL VAULT" })).toBeVisible();
   return drawer;
 }

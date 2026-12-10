@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { openFile } from "./helpers";
+import { openFile, openSettingsSection } from "./helpers";
 
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
@@ -61,14 +61,7 @@ test.describe("quick-symbol toolbar", () => {
 
   test("setting Always On shows it on desktop and Always Off hides it", async ({ page }, testInfo) => {
     const mobile = isMobile(testInfo.project.name);
-    if (mobile) {
-      await page.getByRole("button", { name: "More" }).click();
-      await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: /Application Settings/ }).click();
-    } else {
-      await page.getByRole("menuitem", { name: "View" }).click();
-      await page.getByRole("menuitem", { name: /Application Settings/ }).click();
-    }
-    const drawer = page.getByRole("dialog", { name: "Settings" });
+    const drawer = await openSettingsSection(page, mobile, "Editor");
     await drawer.getByRole("radio", { name: "Always On" }).click();
     await expect(toolbar(page)).toBeVisible();
     await drawer.getByRole("radio", { name: "Always Off" }).click();

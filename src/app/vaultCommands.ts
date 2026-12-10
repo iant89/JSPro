@@ -11,7 +11,7 @@ export function registerVaultCommands(registry: CommandRegistry): void {
     title: "Credential Vault…",
     category: "View",
     when: (ctx) => ctx.vault !== undefined,
-    run: ({ store }) => uiActions.setSettingsOpen(store, true),
+    run: ({ store }) => uiActions.openSettings(store, "security"),
   });
   registry.register({
     id: "vault.unlock",

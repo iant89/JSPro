@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createAppStore, createInitialState } from "../../src/app/appStore";
 import { CommandRegistry, registerCoreCommands } from "../../src/app/commands";
 import { AppServicesProvider } from "../../src/app/StoreContext";
-import { SettingsDrawer } from "../../src/components/Settings/SettingsDrawer";
+import { SettingsDialog } from "../../src/components/Settings/SettingsDialog";
 import { VaultDialogMount } from "../../src/components/Vault/VaultDialogMount";
 import { VaultIndicator } from "../../src/components/Vault/VaultIndicator";
 import { MemoryStore } from "../../src/services/files/MemoryStore";
@@ -51,7 +51,7 @@ function setup(attemptLimit = 5) {
   const view = render(
     <AppServicesProvider value={{ store, commands, workspace: base.workspace, vault: client }}>
       <VaultIndicator />
-      <SettingsDrawer />
+      <SettingsDialog />
       <VaultDialogMount />
     </AppServicesProvider>,
   );
@@ -60,7 +60,7 @@ function setup(attemptLimit = 5) {
 
 async function openSettings(commands: CommandRegistry) {
   await act(async () => {
-    await commands.execute("view.openSettings");
+    await commands.execute("vault.manage");
   });
   await screen.findByRole("heading", { name: "CREDENTIAL VAULT" });
 }

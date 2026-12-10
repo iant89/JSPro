@@ -27,7 +27,7 @@ import type { VaultClient } from "../services/vault/VaultClient";
 import type { BottomDockTab } from "../types/settings";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
 import { isQuickSymbolToolbarVisible } from "../components/QuickSymbolToolbar/visibility";
-import { layoutActions, settingsActions, uiActions } from "./appStore";
+import { layoutActions, SETTINGS_SECTION_IDS, settingsActions, uiActions } from "./appStore";
 
 export type CommandCategory = "File" | "Edit" | "View" | "Debug" | "Help";
 
@@ -171,7 +171,11 @@ export function registerCoreCommands(registry: CommandRegistry): void {
     title: "Application Settings",
     category: "View",
     shortcut: "Mod+,",
-    run: ({ store }) => uiActions.setSettingsOpen(store, true),
+    // Optional `{ section }` deep-links to a Settings section; an unknown id opens the default view.
+    run: ({ store }, args) => {
+      const section = SETTINGS_SECTION_IDS.find((id) => id === args?.["section"]);
+      uiActions.openSettings(store, section ?? null);
+    },
   });
   const dockTabs: ReadonlyArray<[BottomDockTab, string]> = [
     ["console", "Console"],

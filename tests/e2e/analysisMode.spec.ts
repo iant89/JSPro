@@ -1,19 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openSettingsSection } from "./helpers";
 
 const isMobile = (projectName: string) => projectName.startsWith("mobile-");
 
-async function openSettings(page: Page, mobile: boolean) {
-  if (mobile) {
-    await page.getByRole("button", { name: "More" }).click();
-    await page.getByRole("dialog", { name: "Menu" }).getByRole("button", { name: /Application Settings/ }).click();
-  } else {
-    await page.getByRole("menuitem", { name: "View" }).click();
-    await page.getByRole("menuitem", { name: /Application Settings/ }).click();
-  }
-  const drawer = page.getByRole("dialog", { name: "Settings" });
-  await expect(drawer).toBeVisible();
-  return drawer;
-}
+const openSettings = (page: Page, mobile: boolean) => openSettingsSection(page, mobile, "Diagnostics");
 
 test("the analysis mode is per project, persists across reload, re-analyzes and drives the indicator", async ({ page }, testInfo) => {
   test.setTimeout(150_000);
