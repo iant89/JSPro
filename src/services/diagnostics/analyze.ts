@@ -3,6 +3,7 @@ import type { Diagnostic, DiagnosticCategory, DiagnosticSource, StatementInfo } 
 import type { FileId } from "../../types/ids";
 import type { CompletionItem, VirtualFile } from "../../types/protocol";
 import { diagnosticFingerprint, looseDiagnosticFingerprint, normalizeText } from "./DiagnosticFingerprint";
+import { DEFAULT_ANALYSIS_MODE, applyPolicy, resolvePolicy, scriptLanguageOf, type ProjectAnalysisDefault } from "./AnalysisPolicy";
 import { analyzeStatements } from "./statements";
 import { LIB_DIR, LibCache, ROOT_LIBS, type LibLoader, defaultLibLoader } from "./libs";
 
@@ -11,32 +12,18 @@ import { LIB_DIR, LibCache, ROOT_LIBS, type LibLoader, defaultLibLoader } from "
  * One of the few modules (with transpile.ts and compiler.worker.ts) that imports `typescript`.
  */
 
-const SCRIPT_EXTENSIONS = [".ts", ".tsx", ".js", ".jsx", ".mjs"] as const;
-
 export function isCheckable(path: string): boolean {
-  return SCRIPT_EXTENSIONS.some((ext) => path.endsWith(ext));
+  return scriptLanguageOf(path) !== null;
 }
 
 /**
- * Codes dropped because they are artifacts of the virtual project, not mistakes in it:
- * 7026 is JSX without `JSX.IntrinsicElements` (no `@types/react` is available).
+ * TypeScript only recognises lower-case extensions, so `A.JS` is handed to it as `A.js`.
+ * (A relative import that spells the upper-case extension will not resolve.)
  */
-const SUPPRESSED_CODES = new Set([7026]);
-
-const JAVASCRIPT_EXTENSIONS = [".js", ".jsx", ".mjs", ".cjs"] as const;
-
-const JAVASCRIPT_SUPPRESSED_CODES = new Set([
-  7006,  // Parameter implicitly has an 'any' type
-  7019,  // Rest parameter implicitly has an 'any[]' type
-  18046, // Variable is of type 'unknown'
-]);
-
-function isJavaScriptFile(path: string): boolean {
-  return JAVASCRIPT_EXTENSIONS.some((ext) => path.endsWith(ext));
+function virtualKey(path: string): string {
+  const dot = path.lastIndexOf(".");
+  return `/${dot < 0 ? path : path.slice(0, dot) + path.slice(dot).toLowerCase()}`;
 }
-
-/** Unresolved bare/URL imports cannot be fixed in a browser-only project; they stay visible as information. */
-const UNRESOLVED_MODULE_CODES = new Set([2307, 7016]);
 
 const COMPILER_OPTIONS: ts.CompilerOptions = {
   target: ts.ScriptTarget.ES2022,
@@ -71,17 +58,20 @@ export class AnalysisSession {
   private projectVersion = 0;
   private service: ts.LanguageService | null = null;
   private readonly libs: LibCache;
+  private analysisMode: ProjectAnalysisDefault = DEFAULT_ANALYSIS_MODE;
 
   constructor(libLoader: LibLoader = defaultLibLoader) {
     this.libs = new LibCache(libLoader);
   }
 
   /** Replaces the virtual file system. Unchanged files keep their version so TS reuses its work. */
-  setFiles(files: readonly VirtualFile[]): void {
+  setFiles(files: readonly VirtualFile[], analysisMode: ProjectAnalysisDefault = DEFAULT_ANALYSIS_MODE): void {
+    // The mode only changes which diagnostics are reported, so the program (and its caches) is untouched.
+    this.analysisMode = analysisMode;
     const next = new Map<string, Entry>();
     let changed = false;
     for (const f of files) {
-      const key = `/${f.path}`;
+      const key = virtualKey(f.path);
       const prev = this.entries.get(key);
       if (prev && prev.content === f.content && prev.fileId === f.fileId) next.set(key, prev);
       else {
@@ -100,7 +90,7 @@ export class AnalysisSession {
    * Content is kept as given; an unchanged file keeps its version so TS reuses its work.
    */
   upsertFile(file: VirtualFile): string {
-    const key = `/${file.path}`;
+    const key = virtualKey(file.path);
     const prev = this.entries.get(key);
     if (!prev || prev.content !== file.content || prev.fileId !== file.fileId) {
       this.entries.set(key, { fileId: file.fileId as FileId, content: file.content, version: (prev?.version ?? 0) + 1 });
@@ -252,29 +242,29 @@ export class AnalysisSession {
       });
     };
 
-    const fromTs = (source: DiagnosticSource, d: ts.Diagnostic, forced?: DiagnosticCategory) => {
-      if (SUPPRESSED_CODES.has(d.code)) return;
-      // Suppress TypeScript-specific type inference diagnostics in JavaScript files.
-      if (isJavaScriptFile(key) && JAVASCRIPT_SUPPRESSED_CODES.has(d.code)) {
-        return;
-      }
+    const policy = resolvePolicy(key, entry.content, this.analysisMode);
+    if (!policy) return [];
 
+    const fromTs = (source: DiagnosticSource, d: ts.Diagnostic, forced?: DiagnosticCategory) => {
       const start = d.start ?? 0;
       const end = start + (d.length ?? 0);
-      let category = forced ?? mapCategory(d.category);
-
-      if (UNRESOLVED_MODULE_CODES.has(d.code) && !isRelativeSpecifierAt(sourceFile, start)) {
-        category = "information";
-      }
-
-      push(source,category,`TS${d.code}`,ts.flattenDiagnosticMessageText(d.messageText, "\n"),start,end);
+      const category = applyPolicy(policy, {
+        code: d.code,
+        source,
+        category: forced ?? mapCategory(d.category),
+        relativeSpecifier: isRelativeSpecifierAt(sourceFile, start),
+      });
+      if (category === null) return;
+      push(source, category, `TS${d.code}`, ts.flattenDiagnosticMessageText(d.messageText, "\n"), start, end);
     };
 
     for (const d of service.getSyntacticDiagnostics(key)) fromTs("parser", d);
-    for (const d of service.getSemanticDiagnostics(key)) fromTs("semantic", d);
-    // Unused locals/imports and unreachable code come from the checker's suggestion channel.
-    for (const d of service.getSuggestionDiagnostics(key)) {
-      if (d.reportsUnnecessary) fromTs("heuristic", d, "warning");
+    if (policy.semantic) {
+      for (const d of service.getSemanticDiagnostics(key)) fromTs("semantic", d);
+      // Unused locals/imports and unreachable code come from the checker's suggestion channel.
+      for (const d of service.getSuggestionDiagnostics(key)) {
+        if (d.reportsUnnecessary) fromTs("heuristic", d, "warning");
+      }
     }
     for (const block of findEmptyBlocks(sourceFile)) {
       push("heuristic", "warning", undefined, "Empty block.", block.getStart(sourceFile), block.end);

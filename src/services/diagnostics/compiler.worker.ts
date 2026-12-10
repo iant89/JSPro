@@ -46,7 +46,7 @@ export function createHandler(session = new AnalysisSession()): (req: CompilerRe
     try {
       switch (req.type) {
         case "syncFiles":
-          session.setFiles(req.files);
+          session.setFiles(req.files, req.analysisMode);
           return { type: "syncFilesResult", id: req.id, version: req.version };
         case "analyze": {
           const started = Date.now();

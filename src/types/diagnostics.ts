@@ -52,3 +52,6 @@ export interface StatementInfo {
   classification: StatementClassification;
   diagnosticIds: string[];
 }
+
+/** What a project can select as the default analysis mode for its JavaScript files (P6D, D-I). */
+export type ProjectAnalysisDefault = "javascript" | "javascript-checked";

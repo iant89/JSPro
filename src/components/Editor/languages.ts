@@ -5,32 +5,7 @@ import { json } from "@codemirror/lang-json";
 import type { Extension } from "@codemirror/state";
 import type { FileLanguage } from "../../types/project";
 
-/** Maps a file name to the language JSPro treats it as (PROMPT.md section 7 extensions). */
-export function languageForFileName(name: string): FileLanguage {
-  const dot = name.lastIndexOf(".");
-  const ext = dot < 0 ? "" : name.slice(dot).toLowerCase();
-  switch (ext) {
-    case ".js":
-    case ".mjs":
-    case ".cjs":
-      return "javascript";
-    case ".jsx":
-      return "jsx";
-    case ".ts":
-      return "typescript";
-    case ".tsx":
-      return "tsx";
-    case ".json":
-      return "json";
-    case ".html":
-    case ".htm":
-      return "html";
-    case ".css":
-      return "css";
-    default:
-      return "plaintext";
-  }
-}
+export { languageForFileName } from "../../utils/fileLanguage";
 
 /** Official `@codemirror/lang-*` extension for a language; none for plain text. */
 export function languageExtension(language: FileLanguage): Extension {

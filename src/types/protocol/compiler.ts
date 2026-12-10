@@ -1,4 +1,4 @@
-import type { Diagnostic, StatementInfo } from "../diagnostics";
+import type { Diagnostic, ProjectAnalysisDefault, StatementInfo } from "../diagnostics";
 import type { ProtocolError, ProtocolMessage, VirtualFile } from "./common";
 
 /**
@@ -11,6 +11,8 @@ export interface SyncFilesRequest extends ProtocolMessage<"syncFiles"> {
   files: VirtualFile[];
   /** Monotonic version; responses for older versions are discarded. */
   version: number;
+  /** Project default for JavaScript files (P6D). Absent means `"javascript"`. */
+  analysisMode?: ProjectAnalysisDefault;
 }
 
 export interface SyncFilesResult extends ProtocolMessage<"syncFilesResult"> {
