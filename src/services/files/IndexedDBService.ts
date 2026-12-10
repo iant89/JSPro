@@ -35,6 +35,7 @@ export const SESSION_KEY = "session";
 export const VAULT_HEADER_KEY = "header";
 export const VAULT_MANIFEST_KEY = "manifest";
 export const VAULT_ATTEMPTS_KEY = "attempts";
+export const VAULT_GENERATION_KEY = "generation";
 export const VAULT_ITEM_PREFIX = "item:";
 
 export type IndexedDBErrorCode =
@@ -48,6 +49,8 @@ export type IndexedDBErrorCode =
   | "version-mismatch"
   /** Transaction aborted for another reason. */
   | "aborted"
+  /** The credential vault was changed by another tab since this one loaded it. */
+  | "conflict"
   | "unknown";
 
 /** Typed failure. `message` is written for end users; `cause` keeps the raw error. */
@@ -68,6 +71,7 @@ const USER_MESSAGES: Record<IndexedDBErrorCode, string> = {
   unavailable:
     "Browser storage is unavailable (private browsing or blocked storage?). Your work will not be saved after you close this tab.",
   "version-mismatch": "Your saved data was created by a newer version of JSPro. Reload to get the latest version.",
+  conflict: "The credential vault was changed in another tab. Unlock it again.",
   aborted: "A save was cancelled by the browser. Your changes may not have been saved.",
   unknown: "Saving to browser storage failed unexpectedly.",
 };
@@ -116,6 +120,9 @@ export interface BreakpointRecord {
 }
 
 type Stores = Record<string, IDBObjectStore>;
+
+/** Why a transaction was aborted on purpose (a typed error), read by `run`'s abort handler. */
+const abortReasons = new WeakMap<IDBTransaction, unknown>();
 
 export class IndexedDBService implements PersistenceStore {
   readonly persistent = true;
@@ -275,7 +282,8 @@ export class IndexedDBService implements PersistenceStore {
             fail(e);
           }
         };
-        transaction.onabort = () => fail(transaction.error ?? new DOMException("Transaction aborted", "AbortError"));
+        transaction.onabort = () =>
+          fail(abortReasons.get(transaction) ?? transaction.error ?? new DOMException("Transaction aborted", "AbortError"));
         transaction.onerror = () => {
           /* the abort event follows and carries the error */
         };
@@ -513,13 +521,14 @@ export class IndexedDBService implements PersistenceStore {
       const r = s[STORE.vault]!.getAll();
       const k = s[STORE.vault]!.getAllKeys();
       return () => {
-        const out: VaultStoredRecords = { header: null, manifest: null, items: [], failedAttempts: 0 };
+        const out: VaultStoredRecords = { header: null, manifest: null, items: [], failedAttempts: 0, generation: null };
         const values = r.result as unknown[];
         (k.result as IDBValidKey[]).forEach((key, i) => {
           const value = values[i];
           const bytes = toBytes(value);
           if (key === VAULT_HEADER_KEY) out.header = bytes;
           else if (key === VAULT_MANIFEST_KEY) out.manifest = bytes;
+          else if (key === VAULT_GENERATION_KEY) out.generation = typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
           else if (key === VAULT_ATTEMPTS_KEY) out.failedAttempts = typeof value === "number" && Number.isFinite(value) && value > 0 ? Math.floor(value) : 0;
           else if (typeof key === "string" && key.startsWith(VAULT_ITEM_PREFIX)) out.items.push({ id: key.slice(VAULT_ITEM_PREFIX.length), record: bytes });
         });
@@ -528,17 +537,29 @@ export class IndexedDBService implements PersistenceStore {
     });
   }
 
-  putVaultImage(image: VaultImage): Promise<void> {
-    return this.run("putVaultImage", [STORE.vault], "readwrite", (s) => {
+  /** Compare-and-set on the generation inside one readwrite transaction, so a stale tab cannot overwrite the vault. */
+  putVaultImage(image: VaultImage, expectedGeneration: number | null): Promise<number> {
+    return this.run("putVaultImage", [STORE.vault], "readwrite", (s, tx) => {
       const store = s[STORE.vault]!;
-      // Drop old items first (an item may have been deleted), keep the counter.
-      const range = IDBKeyRange.bound(VAULT_ITEM_PREFIX, VAULT_ITEM_PREFIX + "\uffff");
-      store.delete(range);
-      store.put(image.header, VAULT_HEADER_KEY);
-      if (image.manifest === null) store.delete(VAULT_MANIFEST_KEY);
-      else store.put(image.manifest, VAULT_MANIFEST_KEY);
-      for (const item of image.items) store.put(item.record, VAULT_ITEM_PREFIX + item.id);
-      return () => undefined;
+      const current = store.get(VAULT_GENERATION_KEY);
+      let next = 0;
+      current.onsuccess = () => {
+        const stored = typeof current.result === "number" ? current.result : null;
+        if (stored !== expectedGeneration) {
+          abortReasons.set(tx, new IndexedDBError("conflict", "putVaultImage", USER_MESSAGES.conflict));
+          tx.abort();
+          return;
+        }
+        next = (stored ?? 0) + 1;
+        // Drop old items first (an item may have been deleted), keep the counter.
+        store.delete(IDBKeyRange.bound(VAULT_ITEM_PREFIX, VAULT_ITEM_PREFIX + "\uffff"));
+        store.put(image.header, VAULT_HEADER_KEY);
+        if (image.manifest === null) store.delete(VAULT_MANIFEST_KEY);
+        else store.put(image.manifest, VAULT_MANIFEST_KEY);
+        for (const item of image.items) store.put(item.record, VAULT_ITEM_PREFIX + item.id);
+        store.put(next, VAULT_GENERATION_KEY);
+      };
+      return () => next;
     });
   }
 

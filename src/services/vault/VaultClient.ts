@@ -27,6 +27,7 @@ import {
   type VaultSnapshot,
   type VaultStoredRecords,
 } from "../../types/vault";
+import { IndexedDBError } from "../files/IndexedDBService";
 import type { PersistenceStore } from "../files/PersistenceStore";
 
 /** Minimal worker surface so tests can inject a loopback. */
@@ -104,6 +105,8 @@ export class VaultClient {
   private autoLockMinutes: VaultAutoLockMinutes;
   private snapshot: VaultSnapshot = { status: "absent", attemptsLeft: null, items: [] };
   private failedAttempts = 0;
+  /** Generation of the stored vault this tab last loaded or saved. A save from a stale tab is refused. */
+  private generation: number | null = null;
   private worker: VaultWorkerLike | null = null;
   private pending = new Map<RequestId, Pending>();
   private nextId = 0;
@@ -171,6 +174,7 @@ export class VaultClient {
   private async loadInner(): Promise<void> {
     const records = await this.store.getVaultRecords();
     this.loaded = true;
+    this.generation = records.generation;
     if (records.header === null) {
       this.failedAttempts = 0;
       this.writeMirror(0);
@@ -194,6 +198,7 @@ export class VaultClient {
       if (this.snapshot.status !== "absent") throw new VaultError("exists", "A credential vault already exists.");
       this.startWorker();
       try {
+        this.generation = null; // creating: storage must hold no vault, or the save is refused
         await this.request({ type: "init", id: this.newId(), image: null });
         const reply = await this.expectState({ type: "create", id: this.newId(), password });
         if (reply.image === undefined) throw new VaultError("worker", "The credential vault stopped unexpectedly.");
@@ -203,10 +208,10 @@ export class VaultClient {
         this.enterUnlocked(reply.snapshot);
         return this.snapshot;
       } catch (e) {
+        // The save is one atomic transaction, so a failed create leaves nothing behind. Never clear the store
+        // here: after a conflict it holds ANOTHER tab's vault.
         this.stopWorker();
-        // A half-created vault must not survive a failed save.
-        if (this.snapshot.status === "absent") await this.store.clearVault().catch(() => undefined);
-        throw e;
+        throw toConflictError(e);
       }
     });
   }
@@ -218,6 +223,7 @@ export class VaultClient {
       if (this.snapshot.status === "absent") throw new VaultError("absent", "There is no credential vault yet.");
       if (this.snapshot.status === "unlocked") return this.snapshot;
       const records = await this.store.getVaultRecords();
+      this.generation = records.generation;
       const image = toImage(records);
       if (image === null) return this.wipeAndThrow("tampered");
       this.failedAttempts = this.effectiveCounter(records);
@@ -299,9 +305,11 @@ export class VaultClient {
       try {
         const reply = await this.expectState({ type: "changePassword", id: this.newId(), currentPassword, newPassword });
         if (reply.image === undefined) throw new VaultError("worker", "The credential vault stopped unexpectedly.");
-        await this.savePersistedImage(reply.image);
+        // The current password was accepted, so it was not a guess: give the attempt back BEFORE saving, so a
+        // failed save does not leave the counter one higher.
         this.failedAttempts = 0;
         await this.saveCounter(0).catch(() => undefined);
+        await this.savePersistedImage(reply.image);
         this.touch();
         this.publish({ ...reply.snapshot, attemptsLeft: null });
         return this.snapshot;
@@ -357,7 +365,9 @@ export class VaultClient {
         ...(init.body !== undefined ? { body: init.body } : {}),
       });
       if (reply.type !== "fetched") throw new VaultError("worker", "The credential vault stopped unexpectedly.");
-      if (reply.image !== undefined) void this.queueSave(reply.image).catch(() => undefined); // quiet: lastUsedAt only
+      // Quiet lastUsedAt save. Storage errors are already reported by the store, but a conflict means another tab
+      // changed or erased the vault: lock instead of carrying on with a stale copy.
+      if (reply.image !== undefined) void this.queueSave(reply.image).catch((e) => this.lockOnConflict(e));
       this.touch();
       return { status: reply.status, headers: toHeaders(reply.headers), body: reply.body };
     } finally {
@@ -424,14 +434,25 @@ export class VaultClient {
         this.stopWorker();
         this.publish(this.lockedSnapshot());
       }
-      throw e;
+      throw toConflictError(e);
     }
   }
 
+  /** Saves with the generation this tab knows; a stale tab is refused ("conflict") and the generation moves on. */
   private queueSave(image: VaultImage): Promise<void> {
-    const run = this.persistChain.then(() => this.store.putVaultImage(image));
+    const run = this.persistChain.then(async () => {
+      this.generation = await this.store.putVaultImage(image, this.generation);
+    });
     this.persistChain = run.catch(() => undefined);
     return run;
+  }
+
+  private lockOnConflict(e: unknown): void {
+    if (!(e instanceof IndexedDBError) || e.code !== "conflict") return;
+    if (this.snapshot.status === "unlocked") {
+      this.stopWorker();
+      this.publish(this.lockedSnapshot());
+    }
   }
 
   private effectiveCounter(records: VaultStoredRecords): number {
@@ -592,6 +613,10 @@ export class VaultClient {
     for (const name of ACTIVITY_EVENTS) this.activityTarget.removeEventListener(name, this.onActivity);
     this.activityBound = false;
   }
+}
+
+function toConflictError(e: unknown): unknown {
+  return e instanceof IndexedDBError && e.code === "conflict" ? new VaultError("conflict", e.message) : e;
 }
 
 function toImage(records: VaultStoredRecords): VaultImage | null {

@@ -97,6 +97,11 @@ function rig(options: { store?: IndexedDBService; mirror?: MapMirror; attemptLim
   return { client, store, mirror, timers, activity, workers, traffic, terminated: () => terminatedCount, fetchCalls };
 }
 
+/** Writes an image the way an attacker with storage access would: with the current generation, so it is accepted. */
+async function putImage(store: IndexedDBService, image: Parameters<IndexedDBService["putVaultImage"]>[0]): Promise<void> {
+  await store.putVaultImage(image, (await store.getVaultRecords()).generation);
+}
+
 async function code(p: Promise<unknown>): Promise<string> {
   try {
     await p;
@@ -180,7 +185,7 @@ describe("VaultClient lifecycle", () => {
     expect(r.mirror.map.get(ATTEMPTS_MIRROR_KEY)).toBe("1");
     await r.client.erase();
     expect(r.client.getSnapshot().status).toBe("absent");
-    expect(await r.store.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0 });
+    expect(await r.store.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0, generation: null });
     expect(r.mirror.map.has(ATTEMPTS_MIRROR_KEY)).toBe(false);
   });
 });
@@ -262,7 +267,7 @@ describe("VaultClient failed attempts and wipe", () => {
 
     expect(await code(r.client.unlock("definitely wrong"))).toBe("erased");
     expect(r.client.getSnapshot()).toEqual({ status: "absent", attemptsLeft: null, items: [] });
-    expect(await r.store.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0 });
+    expect(await r.store.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0, generation: null });
     // The correct password no longer helps: the vault is gone.
     expect(await code(r.client.unlock(PW))).toBe("absent");
   });
@@ -363,7 +368,7 @@ describe("VaultClient tamper wipe", () => {
       const rec = await store.getVaultRecords();
       const item = rec.items[0]!;
       item.record[70] = item.record[70]! ^ 1;
-      await store.putVaultImage({ header: rec.header!, manifest: rec.manifest, items: rec.items });
+      await putImage(store, { header: rec.header!, manifest: rec.manifest, items: rec.items });
     });
     expect(result).toBe("tampered");
     expect(r.client.getSnapshot().status).toBe("absent");
@@ -375,15 +380,15 @@ describe("VaultClient tamper wipe", () => {
       async (s: IndexedDBService) => {
         const rec = await s.getVaultRecords();
         rec.header![30] = rec.header![30]! ^ 1;
-        await s.putVaultImage({ header: rec.header!, manifest: rec.manifest, items: rec.items });
+        await putImage(s, { header: rec.header!, manifest: rec.manifest, items: rec.items });
       },
       async (s: IndexedDBService) => {
         const rec = await s.getVaultRecords();
-        await s.putVaultImage({ header: rec.header!, manifest: rec.manifest, items: [] });
+        await putImage(s, { header: rec.header!, manifest: rec.manifest, items: [] });
       },
       async (s: IndexedDBService) => {
         const rec = await s.getVaultRecords();
-        await s.putVaultImage({ header: rec.header!, manifest: null, items: rec.items });
+        await putImage(s, { header: rec.header!, manifest: null, items: rec.items });
       },
     ]) {
       const { r, result } = await tampered(edit);
@@ -419,7 +424,7 @@ describe("VaultClient tamper wipe", () => {
     a.client.lock();
     const rec = await store.getVaultRecords();
     await store.clearVault();
-    await store.putVaultImage({ header: rec.header!, manifest: rec.manifest, items: rec.items });
+    await putImage(store, { header: rec.header!, manifest: rec.manifest, items: rec.items });
     // Remove only the header, leaving orphans.
     await new Promise<void>((resolve) => {
       store.close();
@@ -433,7 +438,7 @@ describe("VaultClient tamper wipe", () => {
     });
     const b = rig({ store, mirror: a.mirror });
     expect((await b.client.load()).status).toBe("absent");
-    expect(await store.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0 });
+    expect(await store.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0, generation: null });
   });
 });
 
@@ -459,6 +464,16 @@ describe("VaultClient changePassword", () => {
     expect((await r.store.getVaultRecords()).header).toBeNull();
   });
 
+  it("a failed save after a correct current password does not leave the counter raised", async () => {
+    const r = rig();
+    await withToken(r);
+    vi.spyOn(r.store, "putVaultImage").mockRejectedValueOnce(new Error("quota"));
+    await expect(r.client.changePassword(PW, PW2)).rejects.toThrow("quota");
+    expect(r.client.getSnapshot().status).toBe("locked");
+    expect((await r.store.getVaultRecords()).failedAttempts).toBe(0);
+    expect(r.mirror.map.has(ATTEMPTS_MIRROR_KEY)).toBe(false);
+  });
+
   it("a successful change resets the counter; a too-short new password is not a guess", async () => {
     const r = rig();
     await withToken(r);
@@ -467,6 +482,75 @@ describe("VaultClient changePassword", () => {
     expect((await r.store.getVaultRecords()).failedAttempts).toBe(1);
     await r.client.changePassword(PW, PW2);
     expect((await r.store.getVaultRecords()).failedAttempts).toBe(0);
+  });
+});
+
+describe("VaultClient with two tabs on one store (stale writes are refused)", () => {
+  /** Tab A creates the vault and a token; tab B unlocks the same stored vault. Both end up unlocked. */
+  async function twoTabs() {
+    const store = newStore();
+    const a = rig({ store });
+    await a.client.load();
+    await a.client.create(PW);
+    const snap = await a.client.add({ label: "GitHub", kind: "github-token", allowedOrigin: GITHUB, secret: FAKE_TOKEN });
+    const b = rig({ store, mirror: a.mirror });
+    await b.client.load();
+    await b.client.unlock(PW);
+    return { a, b, store, itemId: snap.items[0]!.id };
+  }
+
+  it("a password change in A is not undone by a later change in B: B locks, the new password still works", async () => {
+    const { a, b, store } = await twoTabs();
+    await a.client.changePassword(PW, PW2);
+    const err = await b.client.add({ label: "Late", kind: "github-token", allowedOrigin: GITHUB, secret: "ghp_late" }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(VaultError);
+    expect((err as VaultError).code).toBe("conflict");
+    expect((err as VaultError).message).toMatch(/another tab/i);
+    expect(b.client.getSnapshot().status).toBe("locked");
+
+    a.client.lock();
+    expect(await code(a.client.unlock(PW))).toBe("wrong-password"); // the old password did NOT come back
+    const snap = await a.client.unlock(PW2);
+    expect(snap.items.map((i) => i.label)).toEqual(["GitHub"]); // and B's token was not half-written
+    expect((await store.getVaultRecords()).items).toHaveLength(1);
+  });
+
+  it("an erase in A is not undone by the quiet lastUsedAt save in B", async () => {
+    const { a, b, store, itemId } = await twoTabs();
+    await a.client.erase();
+    await b.client.fetchWith(itemId, `${GITHUB}/user`); // refreshes lastUsedAt in the background
+    await vi.waitFor(() => expect(b.client.getSnapshot().status).toBe("locked"));
+    expect(await store.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0, generation: null });
+    await a.client.load();
+    expect(a.client.getSnapshot().status).toBe("absent");
+  });
+
+  it("a token A added is not dropped by B, and one A deleted does not come back", async () => {
+    const { a, b, itemId } = await twoTabs();
+    await a.client.add({ label: "Second", kind: "github-token", allowedOrigin: GITHUB, secret: "ghp_second" });
+    expect(await code(b.client.remove(itemId))).toBe("conflict");
+    a.client.lock();
+    expect((await a.client.unlock(PW)).items.map((i) => i.label).sort()).toEqual(["GitHub", "Second"]);
+
+    const tabC = rig({ store: a.store, mirror: a.mirror });
+    await tabC.client.load();
+    await tabC.client.unlock(PW);
+    await a.client.remove(itemId);
+    expect(await code(tabC.client.add({ label: "X", kind: "github-token", allowedOrigin: GITHUB, secret: "ghp_x" }))).toBe("conflict");
+    a.client.lock();
+    expect((await a.client.unlock(PW)).items.map((i) => i.label)).toEqual(["Second"]);
+  });
+
+  it("a stale tab cannot create a vault over one that exists", async () => {
+    const store = newStore();
+    const a = rig({ store });
+    const b = rig({ store });
+    await a.client.load();
+    await b.client.load(); // both see "absent"
+    await a.client.create(PW);
+    expect(await code(b.client.create(PW2))).toBe("conflict");
+    a.client.lock();
+    expect((await a.client.unlock(PW)).status).toBe("unlocked");
   });
 });
 

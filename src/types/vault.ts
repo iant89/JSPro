@@ -49,6 +49,8 @@ export type VaultErrorCode =
   | "aborted"
   /** The Vault worker failed to start or crashed. Locks the vault. */
   | "worker"
+  /** Storage changed under this tab (another tab saved or erased the vault). The vault locks. */
+  | "conflict"
   | "invalid-request";
 
 /**
@@ -70,6 +72,8 @@ export interface VaultStoredRecords {
   manifest: Uint8Array | null;
   items: { id: string; record: Uint8Array }[];
   failedAttempts: number;
+  /** Save counter used to refuse a stale tab's write. Null when no vault is stored. */
+  generation: number | null;
 }
 
-export const EMPTY_VAULT_RECORDS: VaultStoredRecords = { header: null, manifest: null, items: [], failedAttempts: 0 };
+export const EMPTY_VAULT_RECORDS: VaultStoredRecords = { header: null, manifest: null, items: [], failedAttempts: 0, generation: null };

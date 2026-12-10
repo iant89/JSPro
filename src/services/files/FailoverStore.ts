@@ -118,7 +118,7 @@ export class FailoverStore implements PersistenceStore {
   getSession = async (): Promise<SessionState | null> => (await this.use()).getSession();
   putSession = async (s: SessionState): Promise<void> => (await this.use()).putSession(s);
   getVaultRecords = async (): Promise<VaultStoredRecords> => (await this.use()).getVaultRecords();
-  putVaultImage = async (image: VaultImage): Promise<void> => (await this.use()).putVaultImage(image);
+  putVaultImage = async (image: VaultImage, expected: number | null): Promise<number> => (await this.use()).putVaultImage(image, expected);
   putVaultFailedAttempts = async (n: number): Promise<void> => (await this.use()).putVaultFailedAttempts(n);
   clearVault = async (): Promise<void> => (await this.use()).clearVault();
 }

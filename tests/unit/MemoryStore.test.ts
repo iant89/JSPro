@@ -70,7 +70,7 @@ describe("MemoryStore vault records", () => {
     const m = new MemoryStore();
     const header = new Uint8Array([1, 2, 3]);
     await m.putVaultFailedAttempts(2);
-    await m.putVaultImage({ header, manifest: new Uint8Array([4]), items: [{ id: "a".repeat(32), record: new Uint8Array([5]) }] });
+    await m.putVaultImage({ header, manifest: new Uint8Array([4]), items: [{ id: "a".repeat(32), record: new Uint8Array([5]) }] }, null);
     header[0] = 99; // later edits by the caller must not leak into storage
     const rec = await m.getVaultRecords();
     expect([...rec.header!]).toEqual([1, 2, 3]);
@@ -78,6 +78,18 @@ describe("MemoryStore vault records", () => {
     rec.items.length = 0;
     expect((await m.getVaultRecords()).items).toHaveLength(1);
     await m.clearVault();
-    expect(await m.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0 });
+    expect(await m.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0, generation: null });
+  });
+
+  it("refuses a stale generation like IndexedDB does", async () => {
+    const m = new MemoryStore();
+    const img = (n: number) => ({ header: new Uint8Array([n]), manifest: null, items: [] });
+    expect(await m.putVaultImage(img(1), null)).toBe(1);
+    expect(await m.putVaultImage(img(2), 1)).toBe(2);
+    await expect(m.putVaultImage(img(3), 1)).rejects.toMatchObject({ code: "conflict" });
+    await expect(m.putVaultImage(img(3), null)).rejects.toMatchObject({ code: "conflict" });
+    await m.clearVault();
+    await expect(m.putVaultImage(img(4), 2)).rejects.toMatchObject({ code: "conflict" });
+    expect((await m.getVaultRecords()).header).toBeNull();
   });
 });

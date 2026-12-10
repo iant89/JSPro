@@ -88,6 +88,7 @@ const MESSAGES: Record<VaultErrorCode, string> = {
   aborted: "The request was cancelled.",
   worker: "The credential vault stopped unexpectedly.",
   "invalid-request": "That request was not valid.",
+  conflict: "The credential vault was changed in another tab. Unlock it again.",
 };
 
 const fail = (code: VaultErrorCode, message: string = MESSAGES[code]): EngineError => new EngineError(code, message);

@@ -342,7 +342,7 @@ describe("IndexedDBService v1 -> v2 upgrade (credential vault store)", () => {
     expect(await svc.getProject(P1)).toEqual(project());
     expect(await svc.getFile(asFileId("f1"))).toMatchObject({ content: "keep me" });
     expect(await svc.listFiles(P1)).toHaveLength(1);
-    expect(await svc.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0 });
+    expect(await svc.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0, generation: null });
     const db = await new Promise<IDBDatabase>((res) => {
       const r = indexedDB.open(name);
       r.onsuccess = () => res(r.result);
@@ -396,12 +396,12 @@ describe("IndexedDBService vault store", () => {
   it("round-trips an image and the counter, replacing items and keeping the counter", async () => {
     const svc = make();
     await svc.putVaultFailedAttempts(3);
-    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [{ id: "a".repeat(32), record: bytes(3) }, { id: "b".repeat(32), record: bytes(4) }] });
+    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [{ id: "a".repeat(32), record: bytes(3) }, { id: "b".repeat(32), record: bytes(4) }] }, null);
     let rec = await svc.getVaultRecords();
     expect(rec.failedAttempts).toBe(3);
     expect([...rec.header!]).toEqual([1]);
     expect(rec.items.map((i) => i.id).sort()).toEqual(["a".repeat(32), "b".repeat(32)]);
-    await svc.putVaultImage({ header: bytes(9), manifest: bytes(8), items: [{ id: "b".repeat(32), record: bytes(7) }] });
+    await svc.putVaultImage({ header: bytes(9), manifest: bytes(8), items: [{ id: "b".repeat(32), record: bytes(7) }] }, 1);
     rec = await svc.getVaultRecords();
     expect(rec.failedAttempts).toBe(3);
     expect(rec.items.map((i) => [i.id, [...i.record]])).toEqual([["b".repeat(32), [7]]]);
@@ -409,17 +409,38 @@ describe("IndexedDBService vault store", () => {
 
   it("clearVault removes everything, including the counter", async () => {
     const svc = make();
-    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [] });
+    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [] }, null);
     await svc.putVaultFailedAttempts(2);
     await svc.clearVault();
-    expect(await svc.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0 });
+    expect(await svc.getVaultRecords()).toEqual({ header: null, manifest: null, items: [], failedAttempts: 0, generation: null });
   });
 
   it("does not touch project data and is not part of deleteProject", async () => {
     const svc = make();
     await svc.putProject(project());
-    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [] });
+    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [] }, null);
     await svc.deleteProject(P1);
     expect((await svc.getVaultRecords()).header).not.toBeNull();
+  });
+
+  it("refuses a save from a stale generation and writes nothing (compare-and-set in one transaction)", async () => {
+    const svc = make();
+    const gen1 = await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [] }, null);
+    expect(gen1).toBe(1);
+    const gen2 = await svc.putVaultImage({ header: bytes(3), manifest: bytes(4), items: [] }, 1);
+    expect(gen2).toBe(2);
+    await expect(svc.putVaultImage({ header: bytes(9), manifest: bytes(9), items: [] }, 1)).rejects.toMatchObject({ code: "conflict" });
+    const rec = await svc.getVaultRecords();
+    expect([...rec.header!]).toEqual([3]);
+    expect(rec.generation).toBe(2);
+  });
+
+  it("refuses creating over an existing vault, and any save after the vault was cleared", async () => {
+    const svc = make();
+    await svc.putVaultImage({ header: bytes(1), manifest: bytes(2), items: [] }, null);
+    await expect(svc.putVaultImage({ header: bytes(5), manifest: bytes(5), items: [] }, null)).rejects.toMatchObject({ code: "conflict" });
+    await svc.clearVault();
+    await expect(svc.putVaultImage({ header: bytes(9), manifest: bytes(9), items: [] }, 1)).rejects.toMatchObject({ code: "conflict" });
+    expect((await svc.getVaultRecords()).header).toBeNull();
   });
 });

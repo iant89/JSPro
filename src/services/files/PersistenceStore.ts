@@ -67,8 +67,13 @@ export interface PersistenceStore {
    * encrypted, and the vault is never part of any export.
    */
   getVaultRecords(): Promise<VaultStoredRecords>;
-  /** Replaces header, manifest and every item in one transaction. Keeps the failed-attempt counter. */
-  putVaultImage(image: VaultImage): Promise<void>;
+  /**
+   * Replaces header, manifest and every item in one transaction. Keeps the failed-attempt counter.
+   * `expectedGeneration` is the generation this tab loaded (null when creating a vault). If storage holds a
+   * different one, or none because the vault was erased, nothing is written and it rejects with an
+   * IndexedDBError of code "conflict". Returns the new generation.
+   */
+  putVaultImage(image: VaultImage, expectedGeneration: number | null): Promise<number>;
   putVaultFailedAttempts(count: number): Promise<void>;
   /** Removes everything in the vault store, counter included. */
   clearVault(): Promise<void>;
