@@ -2,7 +2,7 @@ import { settingsActions } from "../../../app/appStore";
 import { useAppServices } from "../../../app/StoreContext";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
 import { isRunnable } from "../../../utils/virtualPath";
-import { SelectField, SettingsGroup, withCurrentOption, type SelectOption } from "../controls";
+import { SelectField, SettingsGroup, SwitchRow, withCurrentOption, type SelectOption } from "../controls";
 
 const STEP_LIMIT_OPTIONS: ReadonlyArray<SelectOption<number>> = [
   { value: 1_000, label: "1,000 steps" },
@@ -16,6 +16,8 @@ export function RunSection() {
     <SettingsGroup label="Run and debug">
       <EntryFileControl />
       <StepLimitControl />
+      <PreviewAutoRefreshControl />
+      <KeepConsoleControl />
     </SettingsGroup>
   );
 }
@@ -30,6 +32,32 @@ function StepLimitControl() {
       value={limit}
       options={withCurrentOption(STEP_LIMIT_OPTIONS, limit, (v) => `${v.toLocaleString("en-US")} steps`)}
       onChange={(next) => settingsActions.patch(store, { debuggerStepLimit: next })}
+    />
+  );
+}
+
+function PreviewAutoRefreshControl() {
+  const { store } = useAppServices();
+  const enabled = useStoreSelector((s) => s.settings.previewAutoRefresh);
+  return (
+    <SwitchRow
+      label="Preview auto-refresh"
+      hint="Reloads the preview when your files change. Turn off to refresh it yourself."
+      checked={enabled}
+      onChange={(next) => settingsActions.patch(store, { previewAutoRefresh: next })}
+    />
+  );
+}
+
+function KeepConsoleControl() {
+  const { store } = useAppServices();
+  const keep = useStoreSelector((s) => s.settings.preserveConsoleBetweenRuns);
+  return (
+    <SwitchRow
+      label="Keep console between runs"
+      hint="Keeps earlier console output when you run again. Off clears the console at the start of each run."
+      checked={keep}
+      onChange={(next) => settingsActions.patch(store, { preserveConsoleBetweenRuns: next })}
     />
   );
 }

@@ -2,7 +2,15 @@ import { settingsActions } from "../../../app/appStore";
 import { useAppServices } from "../../../app/StoreContext";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
 import type { ProjectAnalysisDefault } from "../../../types/diagnostics";
-import { ChoiceGroup, SettingsGroup, SwitchRow } from "../controls";
+import { ChoiceGroup, SelectField, SettingsGroup, SwitchRow, withCurrentOption, type SelectOption } from "../controls";
+
+const DIAGNOSTICS_DELAY_OPTIONS: ReadonlyArray<SelectOption<number>> = [
+  { value: 200, label: "200 ms" },
+  { value: 400, label: "400 ms (default)" },
+  { value: 800, label: "800 ms" },
+  { value: 1500, label: "1.5 s" },
+  { value: 3000, label: "3 s" },
+];
 
 const ANALYSIS_OPTIONS: ReadonlyArray<{ value: ProjectAnalysisDefault; label: string; hint: string }> = [
   {
@@ -20,9 +28,17 @@ const ANALYSIS_OPTIONS: ReadonlyArray<{ value: ProjectAnalysisDefault; label: st
 export function DiagnosticsSection() {
   const { store } = useAppServices();
   const timelineAutoRecord = useStoreSelector((s) => s.settings.timelineAutoRecord);
+  const delayMs = useStoreSelector((s) => s.settings.diagnosticsDebounceMs);
   return (
     <SettingsGroup label="Diagnostics">
       <AnalysisModeControl />
+      <SelectField
+        label="Diagnostics delay"
+        hint="Wait this long after your last edit before checking the code for problems."
+        value={delayMs}
+        options={withCurrentOption(DIAGNOSTICS_DELAY_OPTIONS, delayMs, (v) => `${v} ms`)}
+        onChange={(next) => settingsActions.patch(store, { diagnosticsDebounceMs: next })}
+      />
       <SwitchRow
         label="Automatic timeline recording"
         hint="Records when problems appear, change, move or are fixed. Keeps the latest 2,000 events per project."
