@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
-import { Download, GitBranch, Search, X } from "lucide-react";
+import { Download, GitBranch, KeyRound, Search, X } from "lucide-react";
 import { notificationActions, projectDialogActions } from "../../app/appStore";
 import { openProject, projectNameTaken, suggestProjectName } from "../../app/projectCommands";
 import { useAppServices } from "../../app/StoreContext";
@@ -12,11 +12,15 @@ import {
   loadRepository,
   parseRepoInput,
   planImport,
+  vaultBackedFetch,
   type ImportPlan,
   type LoadedRepository,
   type ParsedRepoInput,
 } from "../../services/github";
 import { formatResetTime } from "../../services/github/errors";
+import { useVault } from "../../hooks/useVault";
+import { GITHUB_TOKEN_ORIGIN, vaultErrorMessage } from "../Vault/vaultUi";
+import { VaultCreateForm, VaultUnlockForm } from "../Vault/VaultForms";
 import { useDialogChrome } from "../Projects/useDialogChrome";
 import styles from "../Projects/Projects.module.css";
 import extra from "./GitHubImport.module.css";
@@ -55,6 +59,12 @@ export function GitHubImportDialog() {
   const online = useOnline();
   const [input, setInput] = useState("");
   const [token, setToken] = useState("");
+  const { client: vault, snapshot: vaultSnapshot } = useVault();
+  /** Id of the saved vault token chosen for this import, or "" for none. */
+  const [savedId, setSavedId] = useState("");
+  const [vaultForm, setVaultForm] = useState<"unlock" | "create" | null>(null);
+  const [saveToVault, setSaveToVault] = useState(false);
+  const [saveLabel, setSaveLabel] = useState("GitHub token");
   const [parsed, setParsed] = useState<ParsedRepoInput | null>(null);
   const [loaded, setLoaded] = useState<LoadedRepository | null>(null);
   const [branch, setBranch] = useState("");
@@ -83,7 +93,22 @@ export function GitHubImportDialog() {
     abortRef.current = controller;
     return controller;
   };
-  const client = (signal: AbortSignal) => new GitHubClient({ ...(token.trim() !== "" ? { token } : {}), signal });
+  const unlocked = vaultSnapshot.status === "unlocked";
+  const savedTokens = useMemo(() => vaultSnapshot.items.filter((i) => i.kind === "github-token"), [vaultSnapshot.items]);
+  const usingSaved = savedId !== "";
+  // A chosen saved token that was removed (or whose vault was erased) is dropped; a locked vault keeps the choice but blocks the import.
+  useEffect(() => {
+    if (savedId !== "" && vaultSnapshot.status !== "locked" && !savedTokens.some((i) => i.id === savedId)) setSavedId("");
+  }, [savedId, savedTokens, vaultSnapshot.status]);
+  const savedBlocked = usingSaved && !unlocked;
+  /** What the requests use for credentials: the vault's worker for a saved token, else the session-only field. */
+  const credentials = (): { token?: string; authenticated?: boolean; fetch?: typeof fetch } =>
+    usingSaved && vault !== null
+      ? { authenticated: true, fetch: vaultBackedFetch(vault, savedId) }
+      : token.trim() !== ""
+        ? { token }
+        : {};
+  const client = (signal: AbortSignal) => new GitHubClient({ ...credentials(), signal });
 
   const plan = useMemo<{ plan: ImportPlan | null; problem: string | null }>(() => {
     if (loaded === null) return { plan: null, problem: null };
@@ -126,7 +151,7 @@ export function GitHubImportDialog() {
 
   const onLoad = (event: FormEvent) => {
     event.preventDefault();
-    if (loading || importing) return;
+    if (loading || importing || savedBlocked) return;
     const target = parseRepoInput(input);
     if (target === null) {
       setError("Enter a repository as owner/repo or a github.com link.");
@@ -138,7 +163,7 @@ export function GitHubImportDialog() {
   };
 
   const onImport = async () => {
-    if (loaded === null || plan.plan === null || importing) return;
+    if (loaded === null || plan.plan === null || importing || savedBlocked) return;
     if (name.trim() === "") {
       setError("Enter a project name.");
       return;
@@ -155,7 +180,7 @@ export function GitHubImportDialog() {
         plan: plan.plan,
         ref: loaded.ref,
         projectName: name.trim(),
-        ...(token.trim() !== "" ? { token } : {}),
+        ...credentials(),
         signal: controller.signal,
         onProgress: (done, total) => setProgress({ done, total }),
       });
@@ -164,6 +189,14 @@ export function GitHubImportDialog() {
         await workspace.projects.discard(result.project.id).catch(() => undefined);
         setProgress(null);
         return;
+      }
+      if (!usingSaved && saveToVault && token.trim() !== "" && vault !== null) {
+        try {
+          await vault.add({ label: saveLabel.trim() || "GitHub token", kind: "github-token", allowedOrigin: GITHUB_TOKEN_ORIGIN, secret: token });
+          notificationActions.push(store, "info", "Token saved to the credential vault.");
+        } catch (e) {
+          notificationActions.push(store, "error", `The token was not saved. ${vaultErrorMessage(e)}`);
+        }
       }
       const opened = await openProject({ store, workspace }, result.project.id);
       if (opened !== null) notificationActions.push(store, "error", opened);
@@ -225,11 +258,58 @@ export function GitHubImportDialog() {
                 onChange={(e) => setInput(e.target.value)}
               />
             </label>
-            <button type="submit" className={`${styles.button} ${styles.primary} ${extra.inline}`} disabled={!online || loading || importing || input.trim() === ""}>
+            <button type="submit" className={`${styles.button} ${styles.primary} ${extra.inline}`} disabled={!online || loading || importing || savedBlocked || input.trim() === ""}>
               {loading && loaded === null ? null : <Search size={16} aria-hidden="true" />}
               {loading && loaded === null ? "Loading…" : "Load"}
             </button>
           </form>
+          {vault !== null && (
+            <section className={extra.vaultPanel} aria-label="Credential vault">
+              {unlocked && savedTokens.length > 0 && (
+                <label className={styles.label}>
+                  Saved token
+                  <select className={styles.input} value={savedId} disabled={importing} onChange={(e) => setSavedId(e.target.value)}>
+                    <option value="">Don&rsquo;t use a saved token</option>
+                    {savedTokens.map((i) => (
+                      <option key={i.id} value={i.id}>
+                        {i.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {savedBlocked && (
+                <p role="alert" className={styles.error}>
+                  The credential vault is locked. Unlock it to use the saved token, or choose no saved token.
+                </p>
+              )}
+              {vaultSnapshot.status === "locked" && vaultForm === null && (
+                <div className={extra.row}>
+                  <button type="button" className={`${styles.button} ${extra.inline}`} disabled={importing} onClick={() => setVaultForm("unlock")}>
+                    <KeyRound size={16} aria-hidden="true" />
+                    Use saved token
+                  </button>
+                  {savedBlocked && (
+                    <button type="button" className={`${styles.button} ${extra.inline}`} onClick={() => setSavedId("")}>
+                      Don&rsquo;t use it
+                    </button>
+                  )}
+                </div>
+              )}
+              {vaultSnapshot.status === "absent" && vaultForm === null && (
+                <button type="button" className={`${styles.button} ${extra.inline}`} disabled={importing} onClick={() => setVaultForm("create")}>
+                  <KeyRound size={16} aria-hidden="true" />
+                  Create a vault to save tokens
+                </button>
+              )}
+              {vaultForm === "unlock" && vaultSnapshot.status === "locked" && (
+                <VaultUnlockForm onDone={() => setVaultForm(null)} onCancel={() => setVaultForm(null)} />
+              )}
+              {vaultForm === "create" && vaultSnapshot.status === "absent" && (
+                <VaultCreateForm onDone={() => setVaultForm(null)} onCancel={() => setVaultForm(null)} />
+              )}
+            </section>
+          )}
           <label className={`${styles.label} ${extra.field}`}>
             Access token (optional, for private repositories)
             <input
@@ -240,12 +320,39 @@ export function GitHubImportDialog() {
               autoCorrect="off"
               spellCheck={false}
               value={token}
-              disabled={importing}
+              disabled={importing || usingSaved}
               onChange={(e) => setToken(e.target.value)}
             />
           </label>
+          {unlocked && !usingSaved && token.trim() !== "" && (
+            <div className={extra.field}>
+              <label className={extra.checkRow}>
+                <input type="checkbox" checked={saveToVault} disabled={importing} onChange={(e) => setSaveToVault(e.target.checked)} />
+                Save this token to the vault after a successful import
+              </label>
+              {saveToVault && (
+                <label className={`${styles.label} ${extra.field}`}>
+                  Name for the saved token
+                  <input
+                    className={styles.input}
+                    type="text"
+                    maxLength={60}
+                    value={saveLabel}
+                    disabled={importing}
+                    autoCapitalize="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    onChange={(e) => setSaveLabel(e.target.value)}
+                  />
+                </label>
+              )}
+            </div>
+          )}
           <p className={extra.hint}>
-            Used only for this import and never saved. It is sent only to api.github.com. Create a{" "}
+            {usingSaved
+              ? "The saved token is sent only to api.github.com, by the vault. It is never shown or copied out."
+              : "Used only for this import and not saved unless you choose to save it to the credential vault. It is sent only to api.github.com."}{" "}
+            Create a{" "}
             <a href={TOKEN_URL} target="_blank" rel="noopener noreferrer">
               fine-grained token
             </a>{" "}
@@ -391,7 +498,7 @@ export function GitHubImportDialog() {
           <button
             type="button"
             className={`${styles.button} ${styles.primary}`}
-            disabled={!online || loaded === null || plan.plan === null || plan.plan.totals.files === 0 || importing || loading}
+            disabled={!online || loaded === null || plan.plan === null || plan.plan.totals.files === 0 || importing || loading || savedBlocked}
             onClick={() => void onImport()}
           >
             <Download size={16} aria-hidden="true" />

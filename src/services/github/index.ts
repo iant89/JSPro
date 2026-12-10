@@ -8,3 +8,4 @@ export { resolveTarget, type ResolvedTarget } from "./resolveTarget";
 export { loadRepository, type LoadedRepository } from "./loadRepository";
 export type * from "./types";
 export * from "./push";
+export { vaultBackedFetch } from "./vaultFetch";

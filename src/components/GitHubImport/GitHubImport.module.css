@@ -67,3 +67,24 @@
 .progress progress {
   width: 100%;
 }
+
+.vaultPanel {
+  margin-top: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.checkRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch-target);
+  font-size: 14px;
+}
+
+.checkRow input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
