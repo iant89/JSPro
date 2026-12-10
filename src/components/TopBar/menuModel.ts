@@ -56,6 +56,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     "project.new",
     "project.open",
     "-",
+    "file.openFile",
     "file.newFile",
     "file.newFolder",
     "-",
@@ -144,7 +145,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     },
     "run.toggleBreakpoint",
   ],
-  Help: ["help.about"],
+  Help: ["help.keyboardShortcuts", "help.about"],
 };
 
 function toEntry(registry: CommandRegistry, id: string): MenuItemModel | null {

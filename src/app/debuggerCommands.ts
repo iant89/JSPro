@@ -4,13 +4,13 @@ import type { FileId } from "../types/ids";
 import type { CommandArgs, CommandContext, CommandRegistry } from "./commands";
 import { debuggerActions, layoutActions, statementsActions } from "./appStore";
 
-const STEPS: ReadonlyArray<{ action: TraceNavigation; id: string; title: string }> = [
+const STEPS: ReadonlyArray<{ action: TraceNavigation; id: string; title: string; shortcut?: string }> = [
   { action: "first", id: "debug.first", title: "First Step" },
-  { action: "back", id: "debug.back", title: "Step Back" },
+  { action: "back", id: "debug.back", title: "Step Back", shortcut: "Shift+F10" },
   { action: "forward", id: "debug.forward", title: "Step Forward" },
-  { action: "into", id: "debug.into", title: "Step Into" },
-  { action: "over", id: "debug.over", title: "Step Over" },
-  { action: "out", id: "debug.out", title: "Step Out" },
+  { action: "into", id: "debug.into", title: "Step Into", shortcut: "F11" },
+  { action: "over", id: "debug.over", title: "Step Over", shortcut: "F10" },
+  { action: "out", id: "debug.out", title: "Step Out", shortcut: "Shift+F11" },
   { action: "last", id: "debug.last", title: "Last Step" },
   { action: "previousBreakpoint", id: "debug.previousBreakpoint", title: "Previous Breakpoint Hit" },
   { action: "nextBreakpoint", id: "debug.nextBreakpoint", title: "Next Breakpoint Hit" },
@@ -46,6 +46,8 @@ export function registerDebuggerCommands(registry: CommandRegistry): void {
     id: "debug.recordTrace",
     title: "Record & Trace",
     category: "Debug",
+    shortcut: "Alt+F5",
+    claimShortcut: true,
     when: ({ execution, store }) => (execution?.canRun() ?? false) && !store.getState().debugger.recording,
     run: async ({ execution, store }) => {
       layoutActions.showDockTab(store, "debugger");
@@ -59,11 +61,12 @@ export function registerDebuggerCommands(registry: CommandRegistry): void {
     },
   });
 
-  for (const { action, id, title } of STEPS) {
+  for (const { action, id, title, shortcut } of STEPS) {
     registry.register({
       id,
       title,
       category: "Debug",
+      ...(shortcut !== undefined ? { shortcut, blockedInDialogs: true } : {}),
       when: (ctx) => targetOf(ctx, action) !== null,
       run: (ctx) => {
         const target = targetOf(ctx, action);

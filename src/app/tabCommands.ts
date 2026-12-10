@@ -1,4 +1,5 @@
 import type { FileId } from "../types/ids";
+import { dialogActions } from "./appStore";
 import type { CommandArgs, CommandRegistry } from "./commands";
 
 function fileIdArg(args: CommandArgs | undefined): FileId | null {
@@ -21,6 +22,16 @@ export function registerTabCommands(registry: CommandRegistry): void {
       const id = fileIdArg(args);
       if (id !== null) ctx.workspace?.tabs.open(id);
     },
+  });
+  registry.register({
+    id: "file.openFile",
+    title: "Open File…",
+    category: "File",
+    shortcut: "Mod+P",
+    // Claimed so the browser's Print dialog never opens, even with no project files to list.
+    claimShortcut: true,
+    when: (ctx) => ctx.workspace !== undefined && ctx.store.getState().projects.nodes.some((n) => n.kind === "file"),
+    run: ({ store }) => dialogActions.setOpenFileOpen(store, true),
   });
   registry.register({
     id: "editor.activateTab",

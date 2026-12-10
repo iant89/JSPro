@@ -1,4 +1,5 @@
 import { lazy, Suspense, useLayoutEffect, type CSSProperties } from "react";
+import { LookupDialogsMount } from "../components/Dialogs/LookupDialogsMount";
 import { AboutDialog } from "../components/Dialogs/AboutDialog";
 import { ChoiceHost } from "../components/Dialogs/ChoiceHost";
 import { ConfirmHost } from "../components/Dialogs/ConfirmHost";
@@ -125,6 +126,7 @@ export function AppLayout() {
         </Suspense>
       )}
       <ProjectDialogsMount />
+      <LookupDialogsMount />
       <VaultDialogMount />
       <CommitPushMount />
       <UpdateDialog />
