@@ -1,4 +1,4 @@
-import { formatResetTime, GitHubError } from "./errors";
+import { formatResetTime, GitHubError, type GitHubErrorKind } from "./errors";
 import type { RateLimitInfo, RepoInfo, TreeEntry } from "./types";
 
 const API_ORIGIN = "https://api.github.com";
@@ -26,6 +26,13 @@ interface WriteContext {
   repo: string;
   /** Plain-words message for a 422 from this call. */
   unprocessable?: string;
+  /** Error kind for a 422 from this call (default `conflict`). */
+  unprocessableKind?: GitHubErrorKind;
+  /**
+   * The request runs to completion even if the signal aborts: once a ref update is sent, aborting
+   * the fetch would only hide whether GitHub applied it.
+   */
+  uncancellable?: boolean;
 }
 
 export interface NewTreeEntry {
@@ -155,6 +162,9 @@ export class GitHubClient {
     await this.writeJson("PATCH", `${repoPath(owner, repo)}/git/refs/heads/${encPath(branch)}`, { sha, force: false }, {
       owner,
       repo,
+      uncancellable: true,
+      // A non-fast-forward means someone pushed in between: the same case as a moved branch.
+      unprocessableKind: "moved",
       unprocessable: "The branch changed on GitHub while you were pushing, or it is protected and does not accept direct pushes. Push to a new branch and open a pull request instead.",
     });
   }
@@ -163,6 +173,7 @@ export class GitHubClient {
     await this.writeJson("POST", `${repoPath(owner, repo)}/git/refs`, { ref: `refs/heads/${branch}`, sha }, {
       owner,
       repo,
+      uncancellable: true,
       unprocessable: `A branch named "${branch}" already exists. Choose another name.`,
     });
   }
@@ -220,7 +231,8 @@ export class GitHubClient {
     headers: Record<string, string>,
     init: { method?: "GET" | "POST" | "PATCH"; body?: string; write?: WriteContext } = {},
   ): Promise<Response> {
-    if (this.signal?.aborted === true) throw new GitHubError("aborted", this.cancelledMessage);
+    const cancellable = init.write?.uncancellable !== true;
+    if (cancellable && this.signal?.aborted === true) throw new GitHubError("aborted", this.cancelledMessage);
     const f = this.fetchImpl ?? globalThis.fetch.bind(globalThis);
     let res: Response;
     try {
@@ -231,7 +243,7 @@ export class GitHubClient {
         credentials: "omit",
         referrerPolicy: "no-referrer",
         mode: "cors",
-        ...(this.signal !== undefined ? { signal: this.signal } : {}),
+        ...(cancellable && this.signal !== undefined ? { signal: this.signal } : {}),
       });
     } catch (e) {
       throw this.toError(e);
@@ -261,7 +273,7 @@ export class GitHubClient {
         );
       }
       if (s === 409) return new GitHubError("empty", "This repository is empty, so there is nothing to push to yet. Make a first commit on GitHub, then import it again.");
-      if (s === 422) return new GitHubError("conflict", write.unprocessable ?? "GitHub did not accept the change.");
+      if (s === 422) return new GitHubError(write.unprocessableKind ?? "conflict", write.unprocessable ?? "GitHub did not accept the change.");
     }
     if (s === 404) {
       return new GitHubError(
