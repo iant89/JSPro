@@ -13,7 +13,7 @@ import { FileExplorer } from "../components/FileExplorer/FileExplorer";
 import { PreviewHandle, PreviewPanel } from "../components/PreviewPanel/PreviewPanel";
 import { QuickSymbolToolbar } from "../components/QuickSymbolToolbar/QuickSymbolToolbar";
 import { ResizeHandle } from "../components/ResizeHandle/ResizeHandle";
-import { SettingsDrawer } from "../components/Settings/SettingsDrawer";
+import { SettingsDialog } from "../components/Settings/SettingsDialog";
 import { StorageBanner } from "../components/StorageBanner/StorageBanner";
 import { StatusBar } from "../components/StatusBar/StatusBar";
 import { UserscriptEditorHost } from "../components/UserscriptEditor/UserscriptEditorHost";
@@ -113,7 +113,7 @@ export function AppLayout() {
         </Drawer>
       )}
       {mobile && <MobileMenuDrawer />}
-      <SettingsDrawer />
+      <SettingsDialog />
       <UserscriptEditorHost />
       <AboutDialog />
       <ChoiceHost />

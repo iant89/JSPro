@@ -2,7 +2,7 @@ import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { uiActions } from "../../src/app/appStore";
-import { SettingsDrawer } from "../../src/components/Settings/SettingsDrawer";
+import { SettingsDialog } from "../../src/components/Settings/SettingsDialog";
 import { StatusBar } from "../../src/components/StatusBar/StatusBar";
 import { startDiagnostics } from "../../src/services/diagnostics/startDiagnostics";
 import type { CompilerClient } from "../../src/services/diagnostics/CompilerClient";
@@ -19,8 +19,8 @@ async function setup(ui: React.ReactElement) {
 describe("analysis mode selector", () => {
   it("offers two options, defaults to JavaScript, and changes the active project through the command", async () => {
     const user = userEvent.setup();
-    const { store, workspace } = await setup(<SettingsDrawer />);
-    act(() => uiActions.setSettingsOpen(store, true));
+    const { store, workspace } = await setup(<SettingsDialog />);
+    act(() => uiActions.openSettings(store, "diagnostics"));
     const group = screen.getByRole("radiogroup", { name: /Analysis mode/ });
     const radios = screen.getAllByRole("radio").filter((r) => group.contains(r));
     expect(radios.map((r) => r.textContent)).toEqual(["JavaScript", "JavaScript + type checking"]);

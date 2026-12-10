@@ -1,38 +1,8 @@
-.header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-left: var(--space-4);
-  border-bottom: 1px solid var(--color-border);
-  flex: none;
-}
-
 .title {
   margin: 0;
   font-size: 13px;
   letter-spacing: 0.08em;
   color: var(--color-text-muted);
-}
-
-.iconButton {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius);
-  color: var(--color-text-muted);
-}
-
-.iconButton:hover {
-  color: var(--color-text);
-  background: var(--color-surface-raised);
-}
-
-.body {
-  flex: 1;
-  min-height: 0;
-  padding: var(--space-3) var(--space-4) var(--space-4);
 }
 
 .group {
@@ -183,12 +153,6 @@
 
 .confirmButtons > * {
   flex: 1;
-}
-
-.note {
-  margin: 0;
-  font-size: 13px;
-  color: var(--color-text-muted);
 }
 
 .choice {

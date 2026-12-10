@@ -113,6 +113,23 @@ describe("settings slide-over exclusivity (mobile)", () => {
     expect(store.getState().layout.previewOpen).toBe(false);
   });
 
+  it("openSettings opens at a section, is exclusive on mobile, and closing clears the section", () => {
+    const store = createAppStore();
+    uiActions.setMobileLayout(store, true);
+    layoutActions.setExplorerOpen(store, true);
+    uiActions.openSettings(store, "security");
+    expect(store.getState().ui).toMatchObject({ settingsOpen: true, settingsSection: "security" });
+    expect(store.getState().layout.explorerOpen).toBe(false);
+    uiActions.setSettingsSection(store, null);
+    expect(store.getState().ui.settingsSection).toBeNull();
+    uiActions.openSettings(store, "editor");
+    uiActions.setMobileMenuOpen(store, true);
+    expect(store.getState().ui).toMatchObject({ settingsOpen: false, settingsSection: null });
+    uiActions.openSettings(store);
+    uiActions.setSettingsOpen(store, false);
+    expect(store.getState().ui.settingsSection).toBeNull();
+  });
+
   it("does not enforce exclusivity on desktop", () => {
     const store = createAppStore();
     layoutActions.setExplorerOpen(store, true);
