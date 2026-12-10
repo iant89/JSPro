@@ -19,6 +19,7 @@ import { snapshotProjectFiles } from "./services/files/projectSnapshot";
 import { createWorkspaceServices } from "./services/files/workspaceServices";
 import { startLayoutPersistence } from "./services/layout/LayoutPersistence";
 import { startSettingsPersistence } from "./services/settings/SettingsPersistence";
+import { startVault } from "./services/vault/startVault";
 import { startVersionCheck } from "./services/version/startVersionCheck";
 import "./styles/global.css";
 
@@ -84,7 +85,9 @@ async function start() {
   const { service: diagnostics } = startDiagnostics(store, workspace.files, compiler);
   const timeline = new DiagnosticTimelineService({ store, db });
   timeline.start();
-  const commands = new CommandRegistry({ store, workspace, execution, preview, diagnostics, timeline });
+  // The vault client only reads stored state here; the worker and Argon2 load on first unlock or create.
+  const { client: vault } = startVault(store, db);
+  const commands = new CommandRegistry({ store, workspace, execution, preview, diagnostics, timeline, vault });
   registerCoreCommands(commands);
   void workspace.start();
   startVersionCheck(store);
@@ -95,7 +98,7 @@ async function start() {
   bootStage(4, "Ready");
   createRoot(rootElement).render(
     <StrictMode>
-      <AppServicesProvider value={{ store, commands, workspace, preview }}>
+      <AppServicesProvider value={{ store, commands, workspace, preview, vault }}>
         <App />
       </AppServicesProvider>
     </StrictMode>,

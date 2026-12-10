@@ -3,6 +3,7 @@ import { AboutDialog } from "../components/Dialogs/AboutDialog";
 import { ChoiceHost } from "../components/Dialogs/ChoiceHost";
 import { ConfirmHost } from "../components/Dialogs/ConfirmHost";
 import { NamePromptDialog } from "../components/Dialogs/NamePromptDialog";
+import { VaultDialogMount } from "../components/Vault/VaultDialogMount";
 import { ProjectDialogsMount } from "../components/Projects/ProjectDialogsMount";
 import { Drawer } from "../components/Drawer/Drawer";
 import { BottomDock } from "../components/BottomDock/BottomDock";
@@ -123,6 +124,7 @@ export function AppLayout() {
         </Suspense>
       )}
       <ProjectDialogsMount />
+      <VaultDialogMount />
       <UpdateDialog />
       <ToastHost />
     </div>

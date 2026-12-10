@@ -3,6 +3,7 @@ import { uiActions } from "../../app/appStore";
 import { APP_NAME } from "../../app/appInfo";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
+import { VaultIndicator } from "../Vault/VaultIndicator";
 import { CommandButton } from "./CommandButton";
 import { MenuBar } from "./MenuBar";
 import styles from "./TopBar.module.css";
@@ -38,6 +39,7 @@ export function TopBar({ mobile }: TopBarProps) {
       <h1 className={styles.title}>{APP_NAME}</h1>
       {!mobile && <MenuBar />}
       <span className={styles.spacer} />
+      <VaultIndicator />
       {!mobile && <CommandButton commandId="userscript.openEditor" icon={<ScrollText size={20} aria-hidden="true" />} />}
       <CommandButton commandId="run.run" icon={<Play size={20} aria-hidden="true" />} />
       <CommandButton commandId="run.stop" icon={<Square size={20} aria-hidden="true" />} />
