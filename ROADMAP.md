@@ -126,7 +126,7 @@ Added 2026-12-10 at Ian's request. Runs alongside Phase 6C, before Phase 7. Plan
 
 - [x] **P6D-01 — AnalysisPolicy + analyzer integration** · — · DX/sonnet · *pure `AnalysisPolicy.ts` (modes, case-insensitive language detection incl. .cjs, @ts-check/@ts-nocheck, per-mode drop/downgrade tables); analyze.ts routes every TS diagnostic through it; parser diagnostics unfiltered; JS denylist removed* · *unit + integration: spec §9 matrix, directive parsing, TS unchanged in every mode*
 - [x] **P6D-02 — Per-project analysis mode UI** · P6D-01 · FE/sonnet · *`Project.analysisMode` (JavaScript / JavaScript + type checking), Settings > Diagnostics selector, StatusBar effective-mode indicator (.ts/.tsx fixed "TypeScript (strict)"), re-analysis on change* · *RTL + E2E desktop and Pixel*
-  Note: the selector lives in the Settings > Diagnostics section (P6E-02 section API).
+  Note: the selector sits in the Diagnostics group of today's Settings drawer (PR 92); P6E-02 moves it, unchanged, into the sidebar's Diagnostics section.
 - [ ] **P6D-03 — Spike: separate JS/TS LanguageServices** · P6D-02 · OR/opus · *go/no-go note with measurements* · —
 
 ## Phase 6E — Themes and Settings sidebar
