@@ -1,6 +1,6 @@
 import { startDebouncedSync, type DebouncedSyncHandle } from "../persistence/debouncedSync";
 import type { PersistenceStore } from "../files/PersistenceStore";
-import { DEFAULT_SETTINGS, type AppSettings, type QuickSymbolVisibility, type QuickToolbarMode, type ThemeId } from "../../types/settings";
+import { DEFAULT_SETTINGS, type AppSettings, type QuickSymbolVisibility, type QuickToolbarMode, type ThemePreference } from "../../types/settings";
 import {
   VAULT_ATTEMPT_LIMIT_RANGE,
   VAULT_AUTO_LOCK_MINUTES_OPTIONS,
@@ -21,7 +21,7 @@ export const SETTINGS_LIMITS = {
   vaultAttemptLimit: VAULT_ATTEMPT_LIMIT_RANGE,
 } as const;
 
-const THEMES: readonly ThemeId[] = ["dark-graphite"];
+const THEMES: readonly ThemePreference[] = ["dark-graphite", "light", "high-contrast", "system"];
 const QUICK_SYMBOLS: readonly QuickSymbolVisibility[] = ["auto", "always", "never"];
 const QUICK_MODES: readonly QuickToolbarMode[] = ["symbols", "navigation"];
 const MAX_FONT_FAMILY_LENGTH = 300;

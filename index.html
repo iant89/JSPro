@@ -15,7 +15,7 @@
       (function () {
         try {
           var id = localStorage.getItem("jspro.theme.v1");
-          var themes = { "dark-graphite": "#1b1d21" };
+          var themes = { "dark-graphite": "#1b1d21", "light": "#ffffff", "high-contrast": "#000000" };
           if (id && Object.prototype.hasOwnProperty.call(themes, id)) {
             document.documentElement.setAttribute("data-theme", id);
             var meta = document.querySelector('meta[name="theme-color"]');
@@ -26,6 +26,8 @@
     </script>
     <style>
       :root, :root[data-theme="dark-graphite"] { --boot-bg: #1b1d21; --boot-text: #e6e8ec; --boot-track: #2c3038; --boot-accent: #7aa2f7; --boot-muted: #9aa0ab; }
+      :root[data-theme="light"] { --boot-bg: #ffffff; --boot-text: #1b1f24; --boot-track: #cfd3da; --boot-accent: #1d4ed8; --boot-muted: #4b5360; }
+      :root[data-theme="high-contrast"] { --boot-bg: #000000; --boot-text: #ffffff; --boot-track: #8c8c8c; --boot-accent: #6cb6ff; --boot-muted: #d4d4d4; }
       #boot-splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); background: var(--boot-bg); color: var(--boot-text); font: 16px/1.4 system-ui, -apple-system, sans-serif; }
       #boot-splash .boot-title { font-size: 28px; font-weight: 700; letter-spacing: 0.02em; }
       #boot-splash progress { appearance: none; -webkit-appearance: none; width: min(280px, 80vw); height: 8px; border: 0; border-radius: 4px; background: var(--boot-track); overflow: hidden; }

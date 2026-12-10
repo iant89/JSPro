@@ -4,7 +4,7 @@
  * test (tests/unit/themeContrast.test.ts) gates each one against WCAG AA.
  */
 :root,
-:root[data-theme="dark-graphite"] {
+[data-theme="dark-graphite"] {
   color-scheme: dark;
 
   --color-bg: #1b1d21;

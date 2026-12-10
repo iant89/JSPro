@@ -1,0 +1,49 @@
+/*
+ * Light: white editor on a cool grey chrome. Same token set as every theme; the contrast test
+ * (tests/unit/themeContrast.test.ts) gates it against WCAG AA.
+ */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --color-bg: #ffffff;
+  --color-surface: #f3f4f6;
+  --color-surface-raised: #e8eaee;
+  --color-border: #cfd3da;
+  --color-border-strong: #6b7280;
+  --color-text: #1b1f24;
+  --color-text-muted: #4b5360;
+  --color-accent: #1d4ed8;
+  --color-accent-contrast: #ffffff;
+  --color-error: #b42318;
+  --color-warning: #8a5300;
+  --color-info: #0b6384;
+  --color-success: #1a6b2f;
+  --color-focus: #1d4ed8;
+  --color-scrim: rgba(15, 23, 42, 0.45);
+  --shadow-popover: 0 8px 24px rgba(15, 23, 42, 0.18);
+  --shadow-raised: 0 2px 8px rgba(15, 23, 42, 0.12);
+
+  --editor-active-line: rgba(29, 78, 216, 0.06);
+  --editor-active-gutter: rgba(29, 78, 216, 0.1);
+  --editor-selection: rgba(29, 78, 216, 0.16);
+  --editor-bracket-match: rgba(29, 78, 216, 0.22);
+  --editor-bracket-mismatch: rgba(180, 35, 24, 0.25);
+  --editor-selection-match: rgba(180, 120, 0, 0.25);
+  --editor-search-match: rgba(180, 120, 0, 0.3);
+  --editor-search-selected: rgba(29, 78, 216, 0.3);
+  --editor-problem-focus: rgba(180, 35, 24, 0.18);
+  --editor-statement-active: rgba(29, 78, 216, 0.16);
+
+  --syntax-keyword: #6d28d9;
+  --syntax-string: #166534;
+  --syntax-number: #9a4207;
+  --syntax-comment: #566070;
+  --syntax-function: #1d4ed8;
+  --syntax-definition: #1b1f24;
+  --syntax-type: #0e6e84;
+  --syntax-property: #0f6b60;
+  --syntax-tag: #b91c1c;
+  --syntax-operator: #0b5f94;
+  --syntax-meta: #566070;
+  --syntax-invalid: #b91c1c;
+}

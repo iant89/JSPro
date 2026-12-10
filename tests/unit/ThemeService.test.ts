@@ -66,6 +66,13 @@ describe("resolveTheme", () => {
     expect(at(false, false)).toBe("light");
     expect(at(true, true)).toBe("high-contrast");
   });
+  it("the shipped registry resolves every id and the system preference", () => {
+    const none = { prefersDark: true, prefersMoreContrast: false };
+    for (const id of ["dark-graphite", "light", "high-contrast"]) expect(resolveTheme(id, none).id).toBe(id);
+    expect(resolveTheme("system", { prefersDark: false, prefersMoreContrast: false }).id).toBe("light");
+    expect(resolveTheme("system", { prefersDark: true, prefersMoreContrast: true }).id).toBe("high-contrast");
+    expect(resolveTheme("system", { prefersDark: false, prefersMoreContrast: true }).id).toBe("light");
+  });
   it("trusts only registered ids", () => {
     expect(isThemeId("dark-graphite")).toBe(true);
     expect(isThemeId("<script>")).toBe(false);

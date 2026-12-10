@@ -40,6 +40,10 @@ describe("settings validation", () => {
     for (const bad of [null, 5, "x", [], undefined]) expect(sanitizeSettings(bad)).toEqual(DEFAULT_SETTINGS);
   });
 
+  it("keeps every shipped theme preference, including system", () => {
+    for (const theme of ["dark-graphite", "light", "high-contrast", "system"]) expect(sanitizeSettings({ theme }).theme).toBe(theme);
+  });
+
   it("falls back per field and clamps ranges", () => {
     const result = sanitizeSettings({
       blockPinchZoom: "yes",

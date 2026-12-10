@@ -1,7 +1,6 @@
-import type { ThemeId } from "../../types/settings";
+import type { ThemeId, ThemePreference } from "../../types/settings";
 
-/** What the user picks. "system" follows the OS (resolved by `resolveTheme`). */
-export type ThemePreference = ThemeId | "system";
+export type { ThemePreference };
 
 export interface ThemeDef {
   id: ThemeId;
@@ -17,6 +16,8 @@ export interface ThemeDef {
 /** Pure data. The colours themselves live in styles/themes/<id>.css. */
 export const THEMES: readonly ThemeDef[] = [
   { id: "dark-graphite", label: "Dark Graphite", appearance: "dark", contrast: "normal", metaThemeColor: "#1b1d21" },
+  { id: "light", label: "Light", appearance: "light", contrast: "normal", metaThemeColor: "#ffffff" },
+  { id: "high-contrast", label: "High Contrast", appearance: "dark", contrast: "more", metaThemeColor: "#000000" },
 ];
 
 export const DEFAULT_THEME_ID: ThemeId = "dark-graphite";
