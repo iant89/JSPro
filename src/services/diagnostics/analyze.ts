@@ -254,6 +254,7 @@ export class AnalysisSession {
     };
 
     const fromTs = (source: DiagnosticSource, d: ts.Diagnostic, forced?: DiagnosticCategory) => {
+      if (SUPPRESSED_CODES.has(d.code)) return;
       // Suppress TypeScript-specific type inference diagnostics in JavaScript files.
       if (isJavaScriptFile(key) && JAVASCRIPT_SUPPRESSED_CODES.has(d.code)) {
         return;
