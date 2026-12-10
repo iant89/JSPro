@@ -5,6 +5,7 @@ import { ConfirmHost } from "../components/Dialogs/ConfirmHost";
 import { NamePromptDialog } from "../components/Dialogs/NamePromptDialog";
 import { VaultDialogMount } from "../components/Vault/VaultDialogMount";
 import { ProjectDialogsMount } from "../components/Projects/ProjectDialogsMount";
+import { CommitPushMount } from "../components/Git/CommitPushMount";
 import { Drawer } from "../components/Drawer/Drawer";
 import { BottomDock } from "../components/BottomDock/BottomDock";
 import { EditorWorkspace } from "../components/Editor/EditorWorkspace";
@@ -125,6 +126,7 @@ export function AppLayout() {
       )}
       <ProjectDialogsMount />
       <VaultDialogMount />
+      <CommitPushMount />
       <UpdateDialog />
       <ToastHost />
     </div>
