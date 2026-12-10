@@ -17,7 +17,7 @@ const item: VaultItemMeta = {
 describe("vault and git slices (P6C-01 scaffold)", () => {
   it("start absent and closed", () => {
     const state = createInitialState();
-    expect(state.vault).toEqual({ status: "absent", attemptsLeft: null, items: [] });
+    expect(state.vault).toEqual({ dialog: null, status: "absent", attemptsLeft: null, items: [] });
     expect(state.git).toEqual({ pushDialogOpen: false });
   });
 

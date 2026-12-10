@@ -23,6 +23,7 @@ import { registerGitCommands } from "./gitCommands";
 import type { AppStore } from "./appStore";
 import type { DiagnosticTimelineService } from "../services/timeline/DiagnosticTimelineService";
 import type { DiagnosticService } from "../services/diagnostics/DiagnosticService";
+import type { VaultClient } from "../services/vault/VaultClient";
 import type { BottomDockTab } from "../types/settings";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
 import { isQuickSymbolToolbarVisible } from "../components/QuickSymbolToolbar/visibility";
@@ -45,6 +46,8 @@ export interface CommandContext {
   diagnostics?: DiagnosticService;
   /** Diagnostic history. Absent in tests that do not wire it; Clear Timeline is then disabled. */
   timeline?: DiagnosticTimelineService;
+  /** Credential vault. Absent in tests that do not wire it; vault commands are then disabled. */
+  vault?: VaultClient;
 }
 
 export interface Command {

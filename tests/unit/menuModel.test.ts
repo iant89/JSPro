@@ -18,7 +18,7 @@ describe("menuModel", () => {
       menus.find((m) => m.category === cat)!.entries.filter((e) => e.kind === "submenu").map((e) => e.kind === "submenu" ? e.title : "");
     expect(submenus("File")).toEqual(["Export", "Userscript"]);
     expect(submenus("Edit")).toEqual(["Folding"]);
-    expect(submenus("View")).toEqual(["Bottom Panel", "Preview", "Console", "Editor Tabs"]);
+    expect(submenus("View")).toEqual(["Bottom Panel", "Preview", "Console", "Editor Tabs", "Credential Vault"]);
   });
 
   it("never starts or ends a menu or a submenu with a separator, or doubles one", () => {

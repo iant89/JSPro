@@ -1,5 +1,5 @@
 import { LayoutPanelLeft, RotateCcw, X } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useState } from "react";
 import { layoutActions, settingsActions, uiActions } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
@@ -9,6 +9,9 @@ import type { QuickSymbolVisibility } from "../../types/settings";
 import { effectiveEditorFontSize } from "../../utils/fontSize";
 import { Drawer } from "../Drawer/Drawer";
 import styles from "./SettingsDrawer.module.css";
+
+/** The vault section is its own chunk: it loads only when Settings opens. */
+const VaultSettingsSection = lazy(() => import("../Vault/VaultSettingsSection"));
 
 /** Application settings. Open state is `ui.settingsOpen`; only settings with a live effect are listed. */
 export function SettingsDrawer() {
@@ -70,6 +73,13 @@ function SettingsDrawerContent() {
         <section className={styles.group} aria-label="Diagnostics">
           <TimelineRecordingControl />
           <UpdateNoticeControl />
+        </section>
+
+        <section className={styles.group} aria-label="Security">
+          <h3 className={styles.title}>CREDENTIAL VAULT</h3>
+          <Suspense fallback={<p className={styles.hint}>Loading…</p>}>
+            <VaultSettingsSection />
+          </Suspense>
         </section>
 
         <section className={styles.group} aria-label="Reset">
