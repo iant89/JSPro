@@ -7,7 +7,7 @@
 .scrim {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 55%);
+  background: var(--color-scrim);
   animation: fade 150ms ease-out;
 }
 

@@ -50,7 +50,7 @@ import { revealStatementRange, statementHighlight } from "./statementHighlight";
 import { diagnosticMarkers, marksForFile, revealDiagnosticRange, setDiagnosticMarks } from "./diagnosticMarkers";
 import { autocompleteUi, scriptCompletionSource, type CompletionBackend } from "./autocomplete";
 import { isScriptLanguage, languageExtension, languageForFileName } from "./languages";
-import { editorTheme } from "./theme";
+import { editorDarkExtension, editorTheme } from "./theme";
 
 /** True when the primary pointer is coarse (finger). Desktop keeps the compact fold gutter. */
 export function isTouchPointer(): boolean {
@@ -88,6 +88,9 @@ export class EditorSession {
   private readonly tabSizeCompartment = new Compartment();
   private readonly wrapCompartment = new Compartment();
   private readonly fontCompartment = new Compartment();
+  private readonly darkCompartment = new Compartment();
+  /** CodeMirror light/dark flag; colours themselves come from CSS variables. Driven by ThemeService. */
+  private dark = true;
   private activeId: FileId | null = null;
   private diagnostics: readonly Diagnostic[] = [];
   private options: EditorOptions;
@@ -181,6 +184,14 @@ export class EditorSession {
     this.optionsVersion += 1;
     // Cached tabs are reconfigured lazily when they are next activated.
     this.view.dispatch({ effects: this.optionEffects() });
+  }
+
+  /** Sets CodeMirror's dark/light flag. Cached tabs pick it up when next activated. */
+  setDark(dark: boolean): void {
+    if (dark === this.dark) return;
+    this.dark = dark;
+    this.optionsVersion += 1;
+    this.view.dispatch({ effects: this.darkCompartment.reconfigure(editorDarkExtension(dark)) });
   }
 
   /** Replaces the problem markers. Files that are not shown pick theirs up when activated. */
@@ -402,6 +413,7 @@ export class EditorSession {
       this.tabSizeCompartment.of(this.tabSizeExtension()),
       this.wrapCompartment.of(this.options.lineWrapping ? EditorView.lineWrapping : []),
       this.fontCompartment.of(this.fontExtension()),
+      this.darkCompartment.of(editorDarkExtension(this.dark)),
       autocompleteUi(),
     ];
   }
@@ -411,6 +423,7 @@ export class EditorSession {
       this.tabSizeCompartment.reconfigure(this.tabSizeExtension()),
       this.wrapCompartment.reconfigure(this.options.lineWrapping ? EditorView.lineWrapping : []),
       this.fontCompartment.reconfigure(this.fontExtension()),
+      this.darkCompartment.reconfigure(editorDarkExtension(this.dark)),
     ];
   }
 

@@ -8,14 +8,31 @@
     <meta name="description" content="JSPro: a mobile-first JavaScript and TypeScript IDE that runs in your browser." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>JSPro</title>
+    <script>
+      /* Boot theme: runs before first paint. Reads the id ThemeService mirrored last time; IndexedDB
+         settings stay the source of truth and ThemeService corrects a stale mirror once they load.
+         Keep the allow-list in sync with THEMES in src/services/theme/themes.ts. */
+      (function () {
+        try {
+          var id = localStorage.getItem("jspro.theme.v1");
+          var themes = { "dark-graphite": "#1b1d21" };
+          if (id && Object.prototype.hasOwnProperty.call(themes, id)) {
+            document.documentElement.setAttribute("data-theme", id);
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute("content", themes[id]);
+          }
+        } catch (e) {}
+      })();
+    </script>
     <style>
-      #boot-splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); background: #1b1d21; color: #e6e8ec; font: 16px/1.4 system-ui, -apple-system, sans-serif; }
+      :root, :root[data-theme="dark-graphite"] { --boot-bg: #1b1d21; --boot-text: #e6e8ec; --boot-track: #2c3038; --boot-accent: #7aa2f7; --boot-muted: #9aa0ab; }
+      #boot-splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); background: var(--boot-bg); color: var(--boot-text); font: 16px/1.4 system-ui, -apple-system, sans-serif; }
       #boot-splash .boot-title { font-size: 28px; font-weight: 700; letter-spacing: 0.02em; }
-      #boot-splash progress { appearance: none; -webkit-appearance: none; width: min(280px, 80vw); height: 8px; border: 0; border-radius: 4px; background: #2c3038; overflow: hidden; }
-      #boot-splash progress::-webkit-progress-bar { background: #2c3038; }
-      #boot-splash progress::-webkit-progress-value { background: #7aa2f7; transition: width 0.2s ease-out; }
-      #boot-splash progress::-moz-progress-bar { background: #7aa2f7; }
-      #boot-splash .boot-label { margin: 0; color: #9aa0ab; }
+      #boot-splash progress { appearance: none; -webkit-appearance: none; width: min(280px, 80vw); height: 8px; border: 0; border-radius: 4px; background: var(--boot-track); overflow: hidden; }
+      #boot-splash progress::-webkit-progress-bar { background: var(--boot-track); }
+      #boot-splash progress::-webkit-progress-value { background: var(--boot-accent); transition: width 0.2s ease-out; }
+      #boot-splash progress::-moz-progress-bar { background: var(--boot-accent); }
+      #boot-splash .boot-label { margin: 0; color: var(--boot-muted); }
       @media (prefers-reduced-motion: reduce) { #boot-splash progress::-webkit-progress-value { transition: none; } }
     </style>
   </head>
