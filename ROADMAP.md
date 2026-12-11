@@ -129,21 +129,21 @@ Added 2026-12-10 at Ian's request. Runs alongside Phase 6C, before Phase 7. Plan
   Note: the selector sits in the Diagnostics group of today's Settings drawer (PR 92); P6E-02 moves it, unchanged, into the sidebar's Diagnostics section.
 - [ ] **P6D-03 — Spike: separate JS/TS LanguageServices** · P6D-02 · OR/opus · *go/no-go note with measurements* · —
 
-## Phase 6E — Themes and Settings sidebar
+## Phase 6E — Themes and Settings sidebar (complete)
 
 Runs before Phase 7. Plan: `plans/phase6e-plan.md`.
 
-- [ ] **P6E-01 — Theme tokens and ThemeService** · — · FE/sonnet · *per-theme token CSS, editor overlays and syntax colours on tokens, `dark` compartment, scrim/shadow tokens, theme registry, ThemeService (data-theme, meta tags, boot mirror), comment colour to AA* · *unit: contrast for every theme, ThemeService; E2E no wrong-theme flash*
-- [ ] **P6E-02 — Settings sidebar dialog** · P6C-04 · FE/sonnet · *section registry and shared controls; wide: modal with vertical tablist; phone: list then detail with Back; open-at-section (`vault.manage` → Security); existing controls moved unchanged* · *RTL + E2E desktop and Pixel*
-- [ ] **P6E-03 — Light and high-contrast themes** · P6E-01, P6E-02, D-J · FE/sonnet · *themes per D-J, Match system, Appearance theme picker with live switch* · *contrast unit, RTL, E2E switch + reload + prefers-color-scheme*
-- [ ] **P6E-04 — Expose wired settings** · P6E-02 · QF/haiku · *font family, tab size, line wrapping, diagnostics delay, preview auto-refresh, keep console* · *RTL per control*
+- [x] **P6E-01 — Theme tokens and ThemeService** · — · FE/sonnet · *per-theme token CSS, editor overlays and syntax colours on tokens, `dark` compartment, scrim/shadow tokens, theme registry, ThemeService (data-theme, meta tags, boot mirror), comment colour to AA* · *unit: contrast for every theme, ThemeService; E2E no wrong-theme flash*
+- [x] **P6E-02 — Settings sidebar dialog** · P6C-04 · FE/sonnet · *section registry and shared controls; wide: modal with vertical tablist; phone: list then detail with Back; open-at-section (`vault.manage` → Security); existing controls moved unchanged* · *RTL + E2E desktop and Pixel*
+- [x] **P6E-03 — Light and high-contrast themes** · P6E-01, P6E-02, D-J · FE/sonnet · *themes per D-J, Match system, Appearance theme picker with live switch* · *contrast unit, RTL, E2E switch + reload + prefers-color-scheme*
+- [x] **P6E-04 — Expose wired settings** · P6E-02 · QF/haiku · *font family, tab size, line wrapping, diagnostics delay, preview auto-refresh, keep console* · *RTL per control*
 
 ## Phase 7 — Integration and mobile polish
 
-- [ ] **P7-01 — Command coverage audit** · Phases 2–6E · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
+- [x] **P7-01 — Command coverage audit** · Phases 2–6E · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
 - [ ] **P7-02 — Mobile audit suite** · Phases 2–6E · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
 - [ ] **P7-03 — Fix audit findings** · P7-02 · QF/haiku (reviewed by OR) · *all audit failures resolved* · *re-run failing audit cases*
-- [ ] **P7-04 — Cross-panel navigation + a11y + perf pass** · Phases 2–6E · OR/opus + FE/sonnet · *diagnostic/statement/frame selection activates tab, scrolls, selects, highlights; keyboard operable; no main-thread TS* · *E2E flows*
+- [x] **P7-04 — Cross-panel navigation + a11y + perf pass** · Phases 2–6E · OR/opus + FE/sonnet · *diagnostic/statement/frame selection activates tab, scrolls, selects, highlights; keyboard operable; no main-thread TS* · *E2E flows*
 
 ## Phase 8 — Final verification and deployment
 
