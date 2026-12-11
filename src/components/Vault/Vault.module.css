@@ -209,8 +209,9 @@
 
 .checkRow input {
   flex: none;
-  width: 24px;
-  height: 24px;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin: 0;
 }
 
 /* Below 340px the TopBar has no room for another 44px control; Lock and Unlock stay in the menu drawer. */

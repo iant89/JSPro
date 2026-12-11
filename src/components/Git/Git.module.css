@@ -20,8 +20,9 @@
 
 .choice input {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin: 0;
 }
 
 .row {
@@ -75,8 +76,9 @@
 
 .file input {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: var(--touch-target);
+  height: var(--touch-target);
+  margin: 0;
 }
 
 .fileButton {
