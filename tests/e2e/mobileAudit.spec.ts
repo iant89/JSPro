@@ -1,4 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
+import { createHash } from "node:crypto";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { auditSurface, openFile, openSettingsSection, scanSurface } from "./helpers";
 
 /**
@@ -37,6 +38,44 @@ async function openExplorer(page: Page, mobile: boolean): Promise<void> {
   if (mobile) await page.getByRole("button", { name: "Toggle Explorer" }).click();
   else await menuCommand(page, false, "View", /Toggle Explorer/);
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
+}
+
+const PUSH_BASE = "b".repeat(40);
+const PUSH_FILES: Record<string, string> = { "main.ts": "console.log('from github');\n", "lib/util.ts": "export const x = 1;\n" };
+const blobSha = (s: string) => createHash("sha1").update(`blob ${Buffer.byteLength(s)}\0`).update(s).digest("hex");
+
+/** Routes api.github.com and raw.githubusercontent.com for a repo whose util.ts differs from its recorded sha (same shape as commitPush.spec.ts). */
+async function mockGitHubForPush(page: Page): Promise<void> {
+  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*" };
+  const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
+  await page.route("https://raw.githubusercontent.com/**", (route) => {
+    const u = new URL(route.request().url());
+    const f = PUSH_FILES[decodeURIComponent(u.pathname.split("/").slice(4).join("/"))];
+    return route.fulfill({ status: f === undefined ? 404 : 200, headers: cors, body: f ?? "" });
+  });
+  await page.route("https://api.github.com/**", async (route) => {
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
+    const p = decodeURIComponent(new URL(req.url()).pathname).replace("/repos/octo/hello", "");
+    if (p === "") return json(route, { default_branch: "main", private: false, size: 1 });
+    if (p === "/branches") return json(route, [{ name: "main" }]);
+    if (p.startsWith("/commits/")) return route.fulfill({ status: 200, headers: cors, body: PUSH_BASE });
+    if (p === "/git/ref/heads/main") return json(route, { object: { sha: PUSH_BASE } });
+    if (req.method() === "GET" && p.startsWith("/git/commits/")) return json(route, { tree: { sha: "treeBase" } });
+    if (req.method() === "GET" && p.startsWith("/git/trees/")) {
+      return json(route, {
+        truncated: false,
+        tree: Object.entries(PUSH_FILES).map(([path, content], i) => ({
+          path,
+          mode: "100644",
+          type: "blob",
+          sha: i === 0 ? blobSha(content) : "0".repeat(40),
+          size: content.length,
+        })),
+      });
+    }
+    return json(route, { message: "unhandled" }, 404);
+  });
 }
 
 test.describe("mobile audit: page-level contract", () => {
@@ -250,6 +289,53 @@ test.describe("mobile audit: surfaces", () => {
     await content.dispatchEvent("contextmenu", { clientX: box.x + 40, clientY: box.y + 20, bubbles: true, cancelable: true });
     await expect(page.getByRole("menu").first()).toBeVisible();
     await auditSurface(page, "Context menu: Editor", { mobile });
+  });
+
+  test("Phase 6C: credential vault (create form, manage view, Unlock dialog)", async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    const mobile = isMobile(testInfo.project.name);
+    const settings = await openSettingsSection(page, mobile, "Security");
+    await settings.getByRole("button", { name: "Create a credential vault" }).click();
+    await expect(settings.getByLabel("New vault password")).toBeVisible();
+    await auditSurface(page, "Vault: create form", { mobile });
+
+    const password = "correct horse battery staple";
+    await settings.getByLabel("New vault password").fill(password);
+    await settings.getByLabel("Confirm password").fill(password);
+    await settings.getByRole("checkbox").check();
+    await settings.getByRole("button", { name: "Create vault" }).click();
+    await expect(settings.getByRole("button", { name: "Lock now" })).toBeVisible({ timeout: 30_000 });
+    await auditSurface(page, "Vault: unlocked manage view", { mobile });
+
+    await settings.getByRole("button", { name: "Lock now" }).click();
+    await expect(settings.getByText("The vault is locked.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(settings).toHaveCount(0);
+    await page.getByRole("button", { name: "Credential vault locked. Unlock" }).click();
+    await expect(page.getByRole("dialog", { name: "Unlock credential vault" })).toBeVisible();
+    await auditSurface(page, "Vault: Unlock dialog", { mobile });
+  });
+
+  test("Phase 6C: Commit & Push dialog (GitHub-sourced project)", async ({ page }, testInfo) => {
+    const mobile = isMobile(testInfo.project.name);
+    await mockGitHubForPush(page);
+    await menuCommand(page, mobile, "File", /Import from GitHub/);
+    const imp = page.getByRole("dialog", { name: "Import from GitHub" });
+    await imp.getByRole("textbox", { name: /Repository/ }).fill("octo/hello");
+    await imp.getByRole("button", { name: "Load" }).click();
+    await expect(imp.getByTestId("github-repo-summary")).toBeVisible();
+    await imp.getByRole("button", { name: "Import" }).click();
+    await expect(imp).toBeHidden();
+    await menuCommand(page, mobile, "File", /Commit & Push/);
+    const dialog = page.getByRole("dialog", { name: "Commit & Push" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId("push-files")).toContainText("util.ts");
+    await auditSurface(page, "Commit & Push", { mobile });
+    // After the token check the dialog shows its commit form; audit that state too.
+    await dialog.getByLabel("Paste token").fill("ghp_AUDITTOKEN1234567890");
+    await dialog.getByRole("button", { name: "Check GitHub" }).click();
+    await expect(dialog.getByText(/Commit to main/)).toBeVisible();
+    await auditSurface(page, "Commit & Push (token checked)", { mobile });
   });
 
   test("Quick-Symbol Toolbar is reachable on phones", async ({ page }, testInfo) => {

@@ -124,6 +124,8 @@ export async function scanSurface(page: Page, surface: string, opts: { mobile: b
           const cs = getComputedStyle(el);
           const scrolls = /(auto|scroll)/.test(cs.overflowX + cs.overflowY) && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
           if (!scrolls || !visible(el)) continue;
+          // Computed `auto` is accepted: html sets `manipulation` and touch-action intersects down the tree,
+          // so a container left at `auto` still cannot re-enable double-tap zoom.
           const ta = cs.touchAction;
           const ok = ta === "pan-x pan-y" || ta === "pan-y pan-x" || ta === "auto" || ta === "pan-y" || ta === "pan-x";
           if (!ok) out.push({ kind: "touch-action", element: `${el.tagName.toLowerCase()}.${(el.className?.toString() ?? "").split(" ")[0] ?? ""}`, detail: `touch-action: ${ta} on a scroll container` });
