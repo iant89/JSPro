@@ -29,6 +29,11 @@ export interface DiagnosticServiceOptions {
   onStart(): void;
   onResult(result: DiagnosticsResult): void;
   onError(message: string): void;
+  /**
+   * Holds back analysis until it resolves (first paint and idle). Runs requested earlier are
+   * coalesced into one run when it opens. Absent means no wait.
+   */
+  startGate?: Promise<void>;
   setTimer?: (fn: () => void, ms: number) => unknown;
   clearTimer?: (handle: unknown) => void;
 }
@@ -43,10 +48,13 @@ export class DiagnosticService {
   private latest = 0;
   private timer: unknown = null;
   private disposed = false;
+  private gateOpen: boolean;
+  private gated: Promise<void> | null = null;
   private readonly setTimer: (fn: () => void, ms: number) => unknown;
   private readonly clearTimer: (handle: unknown) => void;
 
   constructor(private readonly o: DiagnosticServiceOptions) {
+    this.gateOpen = o.startGate === undefined;
     this.setTimer = o.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
     this.clearTimer = o.clearTimer ?? ((h) => clearTimeout(h as ReturnType<typeof setTimeout>));
   }
@@ -64,6 +72,15 @@ export class DiagnosticService {
   /** Runs immediately with a fresh version. Resolves when this run is delivered, dropped as stale, or failed. */
   async runNow(): Promise<void> {
     if (this.disposed) return;
+    if (!this.gateOpen) {
+      // Not idle yet: one run covers every request made while waiting, using the files at that time.
+      this.gated ??= (this.o.startGate ?? Promise.resolve()).then(() => {
+        this.gateOpen = true;
+        this.gated = null;
+        return this.runNow();
+      });
+      return this.gated;
+    }
     if (this.timer !== null) {
       this.clearTimer(this.timer);
       this.timer = null;

@@ -3,6 +3,7 @@ import type { ProjectAnalysisDefault } from "../../types/diagnostics";
 import type { VirtualFile } from "../../types/protocol";
 import type { FileService } from "../files/FileService";
 import { CompilerClient } from "./CompilerClient";
+import { afterFirstPaintAndIdle } from "./idleGate";
 import { DiagnosticService } from "./DiagnosticService";
 import { getCompilerClient, setCompilerClient } from "./compilerRegistry";
 
@@ -19,6 +20,8 @@ export function startDiagnostics(
   store: AppStore,
   files: FileService,
   compiler: CompilerClient = new CompilerClient(),
+  /** First analysis waits for this (default: first paint and idle) so boot never loads the compiler. */
+  startGate: Promise<void> = afterFirstPaintAndIdle(),
 ): DiagnosticsHandle {
   const getFiles = (): VirtualFile[] => {
     const out: VirtualFile[] = [];
@@ -36,6 +39,7 @@ export function startDiagnostics(
     compiler,
     getFiles,
     getAnalysisMode,
+    startGate,
     getDebounceMs: () => store.getState().settings.diagnosticsDebounceMs,
     onStart: () => diagnosticsActions.setAnalyzing(store),
     onResult: (r) => {

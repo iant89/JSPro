@@ -76,7 +76,7 @@ describe("startDiagnostics and the analysis mode", () => {
     const projectId = workspace.projects.activeProjectId!;
     const syncFiles = vi.fn(async () => {});
     const analyze = vi.fn(async (version: number) => ({ version, diagnostics: [], statements: [], durationMs: 0 }));
-    const handle = startDiagnostics(store, workspace.files, { syncFiles, analyze, dispose: () => {} } as unknown as CompilerClient);
+    const handle = startDiagnostics(store, workspace.files, { syncFiles, analyze, dispose: () => {} } as unknown as CompilerClient, Promise.resolve());
     try {
       await handle.service.runNow();
       expect(syncFiles).toHaveBeenLastCalledWith(expect.anything(), expect.any(Number), "javascript");
