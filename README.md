@@ -22,6 +22,10 @@ The GitHub import dialog can also use a token saved in the credential vault: cho
 
 **Analysis mode.** Settings > Diagnostics sets each project's analysis mode: JavaScript (the default) or JavaScript + type checking. In JavaScript mode, "possibly null" errors and TS2339 show as warnings; `// @ts-check` and `// @ts-nocheck` in a file override the mode for that file. The status bar shows the effective mode, and .ts and .tsx files always show TypeScript (strict). Upper-case extensions such as `.JS` are analyzed, but a relative import that spells an upper-case extension, such as `./A.JS`, does not resolve.
 
+**Themes and Settings.** Settings is a sidebar dialog with seven sections: Appearance, Editor, Files, Run & Debug, Diagnostics, Security and General. Appearance picks a theme: Dark Graphite (the default), Light, High Contrast (dark), or Match system, which follows your device's light or dark and more-contrast settings. The editor font family, tab size and line wrapping are in Editor. The diagnostics delay is in Diagnostics, and preview auto-refresh and keeping the console between runs are in Run & Debug.
+
+**Keyboard shortcuts.** Open File is Mod+P, and Keyboard Shortcuts is F1. Debugger keys are Step Over F10, Step Into F11, Step Out Shift+F11, Step Back Shift+F10, and Record & Trace Alt+F5. Analyze Code is Mod+Alt+Shift+A. Arrow keys move between choices in pickers, editor tabs and the theme picker.
+
 ## Planned features
 
 - CodeMirror 6 editor (JS, TS, JSX, TSX, JSON, HTML, CSS) with tabs, per-tab undo history and a Quick-Symbol Toolbar above the mobile keyboard
