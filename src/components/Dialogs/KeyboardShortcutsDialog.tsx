@@ -42,7 +42,7 @@ export function KeyboardShortcutsDialog() {
             <X size={20} aria-hidden="true" />
           </button>
         </header>
-        <div className={styles.scroll}>
+        <div className={styles.scroll} tabIndex={0} role="region" aria-label="Shortcut list">
           {groups.map((group) => (
             <section key={group.category} aria-label={group.category}>
               <h3 className={styles.groupTitle}>{group.category}</h3>

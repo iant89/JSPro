@@ -19,7 +19,7 @@ class LoadBoundary extends Component<{ onRetry: () => void; onClose: () => void;
     return (
       <div className={styles.root} data-layout="desktop">
         <div className={styles.scrim} aria-hidden="true" onClick={this.props.onClose} />
-        <div className={styles.panel} role="dialog" aria-label="Userscript Editor">
+        <div className={styles.panel} role="dialog" aria-modal="true" aria-label="Userscript Editor">
           <p className={styles.status} role="status">
             Couldn't load the Userscript Editor. Check your connection and try again.
           </p>

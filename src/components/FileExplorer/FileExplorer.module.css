@@ -73,19 +73,20 @@
 }
 
 .tree {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
   margin: 0;
   padding: 0;
-  list-style: none;
 }
 
-.row {
-  display: flex;
-  align-items: stretch;
-  min-height: var(--touch-target);
-  padding-right: var(--space-1);
+/* Layout-transparent: treeitems and their ⋯ buttons interleave as flex items of .tree. */
+.treeItems {
+  display: contents;
 }
 
-.selected {
+.main[data-selected="true"],
+.more[data-selected="true"] {
   background: var(--color-surface-raised);
 }
 
@@ -94,7 +95,7 @@
 }
 
 .main {
-  flex: 1;
+  flex: 1 1 calc(100% - var(--touch-target) - var(--space-1));
   min-width: 0;
   display: flex;
   align-items: center;
@@ -125,6 +126,10 @@
 }
 
 .more {
+  min-width: var(--touch-target);
+  min-height: var(--touch-target);
+  margin-right: var(--space-1);
+  padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;

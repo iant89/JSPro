@@ -45,20 +45,26 @@
 
 .tabs {
   display: flex;
+  align-items: stretch;
   flex: 1;
   min-width: 0;
   overflow-x: auto;
   touch-action: pan-x;
 }
 
-.tabItem {
-  display: flex;
+/* The tablist is layout-transparent so tabs and their close buttons interleave in one flex row. */
+.tabList {
+  display: contents;
+}
+
+.tabs .tab,
+.tabs .tabCloseInline {
   flex: none;
-  align-items: stretch;
   border-bottom: 2px solid transparent;
 }
 
-.tabItem[data-selected="true"] {
+.tabs .tab[data-selected="true"],
+.tabs .tabCloseInline[data-selected="true"] {
   background: var(--color-bg);
   border-bottom-color: var(--color-accent);
 }

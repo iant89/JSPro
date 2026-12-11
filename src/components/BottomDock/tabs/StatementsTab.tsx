@@ -78,7 +78,6 @@ export function StatementsTab() {
               className={`${styles.statement} ${s.id === activeId ? styles.statementActive : ""}`}
               style={{ paddingLeft: `calc(var(--space-2) + ${Math.min(s.depth, 6)} * 12px)` }}
               aria-current={s.id === activeId ? "true" : undefined}
-              aria-label={`${kindLabel(s.kind)}, ${rangeText(s)}, ${s.classification}: ${s.preview}`}
               onClick={() => void commands.execute("statements.goTo", { statementId: s.id })}
             >
               <span className={styles.statementKind}>{kindLabel(s.kind)}</span>
