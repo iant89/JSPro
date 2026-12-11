@@ -3,6 +3,7 @@ import { FolderPlus, X } from "lucide-react";
 import { projectDialogActions } from "../../app/appStore";
 import { createProjectFromTemplate, suggestProjectName } from "../../app/projectCommands";
 import { useAppServices } from "../../app/StoreContext";
+import { useRovingFocus } from "../../hooks/useRovingFocus";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { PROJECT_TEMPLATES } from "../../services/templates/projectTemplates";
 import { useDialogChrome } from "./useDialogChrome";
@@ -14,6 +15,14 @@ export function NewProjectDialog() {
   const projects = useStoreSelector((s) => s.projects.list);
   const [name, setName] = useState(() => suggestProjectName(workspace.projects.list()));
   const [templateId, setTemplateId] = useState("starter");
+  const roving = useRovingFocus(
+    PROJECT_TEMPLATES.length,
+    PROJECT_TEMPLATES.findIndex((t) => t.id === templateId),
+    (i) => {
+      const next = PROJECT_TEMPLATES[i];
+      if (next !== undefined) setTemplateId(next.id);
+    },
+  );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -81,12 +90,15 @@ export function NewProjectDialog() {
         )}
         <div className={styles.scroll} data-scroll-container>
           <div role="radiogroup" aria-label="Template" className={styles.cards}>
-            {PROJECT_TEMPLATES.map((t) => (
+            {PROJECT_TEMPLATES.map((t, index) => (
               <button
                 key={t.id}
+                ref={roving.register(index)}
                 type="button"
                 role="radio"
                 aria-checked={templateId === t.id}
+                tabIndex={roving.tabIndex(index)}
+                onKeyDown={(e) => roving.onKeyDown(e, index)}
                 className={`${styles.card} ${templateId === t.id ? styles.cardSelected : ""}`}
                 onClick={() => setTemplateId(t.id)}
               >

@@ -1,6 +1,7 @@
 import { Plus, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAppServices } from "../../app/StoreContext";
+import { useRovingFocus } from "../../hooks/useRovingFocus";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import type { FileId } from "../../types/ids";
 import type { DocumentSource } from "./documents";
@@ -32,12 +33,18 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
   const close = (fileId: FileId) =>
     void commands.execute("editor.closeTab", { fileId });
 
+  // Arrow keys move between the open tabs (roving tabindex); Tab leaves the list.
+  const tabIds = openFileIds.filter((id) => source.get(id) !== undefined);
+  const roving = useRovingFocus(tabIds.length, activeFileId === null ? -1 : tabIds.indexOf(activeFileId), (i) => {
+    const id = tabIds[i];
+    if (id !== undefined) activate(id);
+  });
+
   return (
     <div className={styles.tabBar}>
       <div className={styles.tabs} role="tablist" aria-label="Open files">
-        {openFileIds.map((id) => {
-          const doc = source.get(id);
-          if (doc === undefined) return null;
+        {tabIds.map((id, index) => {
+          const doc = source.get(id)!;
           const selected = id === activeFileId;
           const dirty = dirtyFileIds.includes(id);
           return (
@@ -50,10 +57,13 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
               <button
                 type="button"
                 role="tab"
+                ref={roving.register(index)}
                 aria-selected={selected}
                 aria-label={dirty ? `${doc.name} (unsaved)` : doc.name}
+                tabIndex={roving.tabIndex(index)}
                 className={styles.tab}
                 onClick={() => activate(id)}
+                onKeyDown={(e) => roving.onKeyDown(e, index)}
               >
                 {doc.name}
                 {dirty ? (

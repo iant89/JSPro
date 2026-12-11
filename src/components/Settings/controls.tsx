@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
+import { useRovingFocus } from "../../hooks/useRovingFocus";
 import styles from "./controls.module.css";
 
 /**
@@ -204,21 +205,32 @@ export function ChoiceGroup<T extends string>({
 }) {
   const labelId = useId();
   const hintId = useId();
+  const roving = useRovingFocus(
+    options.length,
+    options.findIndex((o) => o.value === value),
+    (i) => {
+      const next = options[i];
+      if (next !== undefined) onChange(next.value);
+    },
+  );
   return (
     <div className={styles.field} role="radiogroup" aria-labelledby={labelId} aria-describedby={hint !== undefined ? hintId : undefined}>
       <span id={labelId} className={styles.label}>
         {label}
       </span>
       <div className={styles.confirmButtons}>
-        {options.map((option) => (
+        {options.map((option, index) => (
           <button
             key={option.value}
+            ref={roving.register(index)}
             type="button"
             role="radio"
             aria-checked={value === option.value}
+            tabIndex={roving.tabIndex(index)}
             disabled={disabled}
             className={styles.choice}
             onClick={() => onChange(option.value)}
+            onKeyDown={(e) => roving.onKeyDown(e, index)}
           >
             {option.label}
           </button>

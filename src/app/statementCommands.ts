@@ -1,4 +1,5 @@
 import type { CommandArgs, CommandContext, CommandRegistry } from "./commands";
+import { prepareReveal } from "./revealLocation";
 import { statementsActions, statementsOfFile, stepTarget, type StatementStep } from "./slices/statements";
 
 function statementIdArg(args: CommandArgs | undefined): string | null {
@@ -33,7 +34,7 @@ export function registerStatementCommands(registry: CommandRegistry): void {
       if (id === null) return;
       const statement = ctx.store.getState().statements.items.find((s) => s.id === id);
       if (statement === undefined) return;
-      if (ctx.workspace?.tabs.open(statement.fileId) !== true) return;
+      if (!prepareReveal(ctx, statement.fileId)) return;
       statementsActions.requestFocus(ctx.store, id);
     },
   });
@@ -51,7 +52,7 @@ export function registerStatementCommands(registry: CommandRegistry): void {
       run: (ctx) => {
         const next = target(ctx);
         if (next === null) return;
-        if (ctx.workspace?.tabs.open(next.fileId) !== true) return;
+        if (!prepareReveal(ctx, next.fileId)) return;
         statementsActions.requestFocus(ctx.store, next.id);
       },
     });

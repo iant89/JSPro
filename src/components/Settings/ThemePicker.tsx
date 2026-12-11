@@ -1,4 +1,5 @@
-import { useId, useRef, type KeyboardEvent } from "react";
+import { useId } from "react";
+import { useRovingFocus } from "../../hooks/useRovingFocus";
 import { THEMES } from "../../services/theme/themes";
 import type { ThemeId, ThemePreference } from "../../types/settings";
 import styles from "./ThemePicker.module.css";
@@ -29,20 +30,8 @@ const OPTIONS: readonly Option[] = [
  */
 export function ThemePicker({ value, onChange }: { value: ThemePreference; onChange: (next: ThemePreference) => void }) {
   const labelId = useId();
-  const refs = useRef<Array<HTMLButtonElement | null>>([]);
   const selectedIndex = Math.max(0, OPTIONS.findIndex((o) => o.value === value));
-
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let next = index;
-    if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % OPTIONS.length;
-    else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index - 1 + OPTIONS.length) % OPTIONS.length;
-    else if (event.key === "Home") next = 0;
-    else if (event.key === "End") next = OPTIONS.length - 1;
-    else return;
-    event.preventDefault();
-    onChange(OPTIONS[next]!.value);
-    refs.current[next]?.focus();
-  };
+  const roving = useRovingFocus(OPTIONS.length, selectedIndex, (i) => onChange(OPTIONS[i]!.value));
 
   return (
     <div className={styles.field}>
@@ -53,17 +42,15 @@ export function ThemePicker({ value, onChange }: { value: ThemePreference; onCha
         {OPTIONS.map((option, index) => (
           <button
             key={option.value}
-            ref={(el) => {
-              refs.current[index] = el;
-            }}
+            ref={roving.register(index)}
             type="button"
             role="radio"
             aria-checked={value === option.value}
-            tabIndex={index === selectedIndex ? 0 : -1}
+            tabIndex={roving.tabIndex(index)}
             className={styles.card}
             data-testid={`theme-${option.value}`}
             onClick={() => onChange(option.value)}
-            onKeyDown={(e) => onKeyDown(e, index)}
+            onKeyDown={(e) => roving.onKeyDown(e, index)}
           >
             <span className={styles.swatches} aria-hidden="true">
               {option.swatch.map((id) => (

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
-import { diagnosticsActions, statementsActions } from "../../app/appStore";
+import { diagnosticsActions, notificationActions, statementsActions } from "../../app/appStore";
+import type { AppStore } from "../../app/appStore";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { useAppServices } from "../../app/StoreContext";
 import { getCompilerClient } from "../../services/diagnostics/compilerRegistry";
@@ -10,6 +11,11 @@ import { setEditorSession } from "./editorSessionRegistry";
 import styles from "./Editor.module.css";
 import { EditorContextMenu } from "./EditorContextMenu";
 import { useContextMenu } from "../ContextMenu/useContextMenu";
+
+/** The place a panel row points to is no longer in the file (it was edited since). Say so instead of jumping elsewhere. */
+function notifyStale(store: AppStore): void {
+  notificationActions.push(store, "warning", "That location is no longer in the file: it changed after it was recorded.");
+}
 
 interface Props {
   documents: DocumentSource;
@@ -58,14 +64,14 @@ export function CodeMirrorEditor({ documents, fileId, options, openFileIds }: Pr
   useEffect(() => {
     const session = sessionRef.current;
     if (session === null || focus === null || focus.fileId !== fileId) return;
-    session.revealProblem(focus.fileId, focus);
+    if (!session.revealProblem(focus.fileId, focus)) notifyStale(store);
     diagnosticsActions.consumeFocus(store, focus.nonce);
   }, [documents, viewStates, focus, fileId, store]);
 
   useEffect(() => {
     const session = sessionRef.current;
     if (session === null || statementFocus === null || statementFocus.fileId !== fileId) return;
-    session.revealStatement(statementFocus.fileId, statementFocus);
+    if (!session.revealStatement(statementFocus.fileId, statementFocus)) notifyStale(store);
     statementsActions.consumeFocus(store, statementFocus.nonce);
   }, [documents, viewStates, statementFocus, fileId, store]);
 

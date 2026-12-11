@@ -1,5 +1,6 @@
 import type { CommandArgs, CommandRegistry } from "./commands";
 import { diagnosticsActions } from "./appStore";
+import { prepareReveal } from "./revealLocation";
 import { resolveEventTarget, eventDiagnostic } from "../services/timeline/resolveEventTarget";
 
 function eventIdArg(args: CommandArgs | undefined): string | null {
@@ -27,7 +28,8 @@ export function registerTimelineCommands(registry: CommandRegistry): void {
       const target = resolveEventTarget(event, s.diagnostics.items, (f) => workspace.files.pathOf(f) !== undefined);
       return target.kind !== "none" && target.kind !== "file-deleted";
     },
-    run: ({ store, workspace }, args) => {
+    run: (ctx, args) => {
+      const { store, workspace } = ctx;
       const id = eventIdArg(args);
       if (id === null || workspace === undefined) return;
       const s = store.getState();
@@ -36,7 +38,7 @@ export function registerTimelineCommands(registry: CommandRegistry): void {
       const target = resolveEventTarget(event, s.diagnostics.items, (f) => workspace.files.pathOf(f) !== undefined);
       if (target.kind === "none" || target.kind === "file-deleted") return;
       if (target.kind === "recorded") {
-        if (!workspace.tabs.open(target.fileId)) return;
+        if (!prepareReveal(ctx, target.fileId)) return;
         if (target.line !== undefined) {
           const d = eventDiagnostic(event);
           diagnosticsActions.requestFocusAt(store, {
@@ -49,7 +51,7 @@ export function registerTimelineCommands(registry: CommandRegistry): void {
         }
         return;
       }
-      if (!workspace.tabs.open(target.live.fileId)) return;
+      if (!prepareReveal(ctx, target.live.fileId)) return;
       diagnosticsActions.requestFocus(store, target.live.id);
     },
   });

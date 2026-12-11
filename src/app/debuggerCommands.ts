@@ -3,6 +3,7 @@ import { navigate, type TraceNavigation } from "../services/debugger/TracePlayer
 import type { FileId } from "../types/ids";
 import type { CommandArgs, CommandContext, CommandRegistry } from "./commands";
 import { debuggerActions, layoutActions, statementsActions } from "./appStore";
+import { prepareReveal } from "./revealLocation";
 
 const STEPS: ReadonlyArray<{ action: TraceNavigation; id: string; title: string; shortcut?: string }> = [
   { action: "first", id: "debug.first", title: "First Step" },
@@ -33,7 +34,7 @@ function numberArg(args: CommandArgs | undefined, key: string): number | null {
 
 /** Opens `fileId` and highlights the range in its editor without taking focus (no on-screen keyboard). */
 function reveal(ctx: CommandContext, fileId: FileId, range: { startLine: number; startColumn: number; endLine: number; endColumn: number }): void {
-  if (ctx.workspace?.tabs.open(fileId) !== true) return;
+  if (!prepareReveal(ctx, fileId)) return;
   statementsActions.requestRangeFocus(ctx.store, { fileId, ...range });
 }
 
