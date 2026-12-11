@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { openFile, openSettingsSection } from "./helpers";
+import { mockGitHubForPush, openFile, openSettingsSection } from "./helpers";
 
 /**
  * P7-06: axe on every surface, in every theme, on every profile. Serious and critical violations fail the test;
@@ -153,6 +153,57 @@ for (const [themeId, themeLabel] of THEMES) {
     });
   });
 }
+
+test.describe("axe: Phase 6C surfaces", () => {
+  test("credential vault", async ({ page }, testInfo) => {
+    test.setTimeout(150_000);
+    const mobile = isMobile(testInfo.project.name);
+    await page.goto("./");
+    await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
+    const settings = await openSettingsSection(page, mobile, "Security");
+    await settings.getByRole("button", { name: "Create a credential vault" }).click();
+    await expect(settings.getByLabel("New vault password")).toBeVisible();
+    await scan(page, "Vault: create form");
+    const password = "correct horse battery staple";
+    await settings.getByLabel("New vault password").fill(password);
+    await settings.getByLabel("Confirm password").fill(password);
+    await settings.getByRole("checkbox").check();
+    await settings.getByRole("button", { name: "Create vault" }).click();
+    await expect(settings.getByRole("button", { name: "Lock now" })).toBeVisible({ timeout: 30_000 });
+    await scan(page, "Vault: unlocked manage view");
+    await settings.getByRole("button", { name: "Lock now" }).click();
+    await expect(settings.getByText("The vault is locked.")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(settings).toHaveCount(0);
+    await page.getByRole("button", { name: "Credential vault locked. Unlock" }).click();
+    await expect(page.getByRole("dialog", { name: "Unlock credential vault" })).toBeVisible();
+    await scan(page, "Vault: Unlock dialog");
+  });
+
+  test("Commit & Push", async ({ page }, testInfo) => {
+    test.setTimeout(150_000);
+    const mobile = isMobile(testInfo.project.name);
+    await page.goto("./");
+    await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
+    await mockGitHubForPush(page);
+    await menuCommand(page, mobile, "File", /Import from GitHub/);
+    const imp = page.getByRole("dialog", { name: "Import from GitHub" });
+    await imp.getByRole("textbox", { name: /Repository/ }).fill("octo/hello");
+    await imp.getByRole("button", { name: "Load" }).click();
+    await expect(imp.getByTestId("github-repo-summary")).toBeVisible();
+    await imp.getByRole("button", { name: "Import" }).click();
+    await expect(imp).toBeHidden();
+    await menuCommand(page, mobile, "File", /Commit & Push/);
+    const dialog = page.getByRole("dialog", { name: "Commit & Push" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId("push-files")).toContainText("util.ts");
+    await scan(page, "Commit & Push");
+    await dialog.getByLabel("Paste token").fill("ghp_AUDITTOKEN1234567890");
+    await dialog.getByRole("button", { name: "Check GitHub" }).click();
+    await expect(dialog.getByText(/Commit to main/)).toBeVisible();
+    await scan(page, "Commit & Push (token checked)");
+  });
+});
 
 test.describe("keyboard and focus behavior", () => {
   test("dialogs trap Tab, close on Escape, and return focus to their opener", async ({ page }, testInfo) => {
