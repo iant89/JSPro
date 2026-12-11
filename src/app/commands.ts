@@ -27,7 +27,7 @@ import type { VaultClient } from "../services/vault/VaultClient";
 import type { BottomDockTab } from "../types/settings";
 import { getEditorSession } from "../components/Editor/editorSessionRegistry";
 import { isQuickSymbolToolbarVisible } from "../components/QuickSymbolToolbar/visibility";
-import { layoutActions, SETTINGS_SECTION_IDS, settingsActions, uiActions } from "./appStore";
+import { dialogActions, layoutActions, SETTINGS_SECTION_IDS, settingsActions, uiActions } from "./appStore";
 
 export type CommandCategory = "File" | "Edit" | "View" | "Debug" | "Help";
 
@@ -63,6 +63,8 @@ export interface Command {
    * command is disabled. Not for editing shortcuts (Undo, Select All), which must keep working in text fields.
    */
   claimShortcut?: boolean;
+  /** Opt-in: the shortcut does nothing while a modal dialog is open (e.g. debugger steps behind a prompt). */
+  blockedInDialogs?: boolean;
   /** True for commands that need arguments (invoked by UI controls, not listed in menus). */
   hidden?: boolean;
   /** Optional label that depends on current state (e.g. the next mode). Falls back to `title`. */
@@ -212,6 +214,14 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerTransferCommands(registry);
   registerUserscriptCommands(registry);
   registerUserscriptExportCommands(registry);
+  registry.register({
+    id: "help.keyboardShortcuts",
+    title: "Keyboard Shortcuts",
+    category: "Help",
+    shortcut: "F1",
+    claimShortcut: true,
+    run: ({ store }) => dialogActions.setShortcutsOpen(store, true),
+  });
   registry.register({
     id: "help.about",
     title: "About JSPro",

@@ -15,6 +15,7 @@ export function registerAnalyzeCommand(registry: CommandRegistry): void {
     id: "run.analyze",
     title: "Analyze Code",
     category: "Debug",
+    shortcut: "Mod+Alt+Shift+A",
     when: ({ diagnostics, store }) => diagnostics !== undefined && store.getState().diagnostics.status !== "analyzing",
     run: async ({ store, diagnostics }) => {
       if (diagnostics === undefined) return;

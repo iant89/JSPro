@@ -86,7 +86,7 @@ describe("CommandRegistry", () => {
   it("help.about opens the About dialog state", async () => {
     const { store, registry } = setup();
     registerCoreCommands(registry);
-    expect(registry.list("Help").map((c) => c.id)).toEqual(["help.about"]);
+    expect(registry.list("Help").map((c) => c.id)).toEqual(["help.keyboardShortcuts", "help.about"]);
     await registry.execute("help.about");
     expect(store.getState().ui.aboutOpen).toBe(true);
   });

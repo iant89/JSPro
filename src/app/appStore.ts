@@ -93,6 +93,12 @@ export interface UiSlice {
   mobileLayout: boolean;
 }
 
+/** Open state of the lightweight lookup dialogs (P7-01). Both are lazy chunks mounted by AppLayout. */
+export interface DialogsSlice {
+  openFile: boolean;
+  shortcuts: boolean;
+}
+
 export type NamePrompt =
   | { mode: "new-folder"; parentId: FileId | null }
   | { mode: "rename"; nodeId: FileId };
@@ -129,6 +135,7 @@ export interface AppState {
   vault: VaultSlice;
   git: GitSlice;
   ui: UiSlice;
+  dialogs: DialogsSlice;
 }
 
 export function createInitialState(): AppState {
@@ -152,6 +159,7 @@ export function createInitialState(): AppState {
     vault: createVaultSlice(),
     git: createGitSlice(),
     ui: { settingsOpen: false, settingsSection: null, mobileMenuOpen: false, aboutOpen: false, updateAvailable: null, mobileLayout: false },
+    dialogs: { openFile: false, shortcuts: false },
   };
 }
 
@@ -217,6 +225,13 @@ export const settingsActions = {
     store.setState((s) => ({ ...s, settings: { ...s.settings, ...patch } })),
   /** Restores every setting to `DEFAULT_SETTINGS`. */
   reset: (store: AppStore) => store.setState((s) => ({ ...s, settings: { ...DEFAULT_SETTINGS } })),
+};
+
+export const dialogActions = {
+  setOpenFileOpen: (store: AppStore, open: boolean) =>
+    store.setState((s) => (s.dialogs.openFile === open ? s : { ...s, dialogs: { ...s.dialogs, openFile: open } })),
+  setShortcutsOpen: (store: AppStore, open: boolean) =>
+    store.setState((s) => (s.dialogs.shortcuts === open ? s : { ...s, dialogs: { ...s.dialogs, shortcuts: open } })),
 };
 
 export const uiActions = {
