@@ -57,6 +57,9 @@ jobs:
       - name: Bundle size budget (entry chunk <= 600 kB)
         run: npm run check:bundle
 
+      - name: No TypeScript compiler on the main thread
+        run: npm run check:ts-guard
+
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5

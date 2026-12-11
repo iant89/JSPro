@@ -232,6 +232,33 @@ describe("DiagnosticService", () => {
     expect(empty.starts()).toBe(0);
   });
 
+  it("holds analysis behind the start gate and runs once when it opens", async () => {
+    let open!: () => void;
+    const startGate = new Promise<void>((r) => (open = r));
+    const analyze = vi.fn(async (version: number) => ({ version, diagnostics: [], durationMs: 1 }));
+    const syncFiles = vi.fn(async () => {});
+    const results: number[] = [];
+    const service = new DiagnosticService({
+      compiler: { syncFiles, analyze },
+      getFiles: () => [f("a.ts", "x")],
+      getDebounceMs: () => 0,
+      onStart: () => {},
+      onResult: (r) => results.push(r.version),
+      onError: () => {},
+      startGate,
+    });
+    const a = service.runNow();
+    const b = service.runNow();
+    await Promise.resolve();
+    expect(syncFiles).not.toHaveBeenCalled();
+    open();
+    await Promise.all([a, b]);
+    expect(analyze).toHaveBeenCalledTimes(1);
+    expect(results).toEqual([1]);
+    await service.runNow();
+    expect(results).toEqual([1, 2]);
+  });
+
   it("does nothing after dispose", async () => {
     const { service, timers } = setup({ syncFiles: async () => {}, analyze: vi.fn() });
     service.schedule();
