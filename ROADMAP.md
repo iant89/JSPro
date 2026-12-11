@@ -143,7 +143,10 @@ Runs before Phase 7. Plan: `plans/phase6e-plan.md`.
 - [x] **P7-01 — Command coverage audit** · Phases 2–6E · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
 - [ ] **P7-02 — Mobile audit suite** · Phases 2–6E · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
 - [ ] **P7-03 — Fix audit findings** · P7-02 · QF/haiku (reviewed by OR) · *all audit failures resolved* · *re-run failing audit cases*
-- [x] **P7-04 — Cross-panel navigation + a11y + perf pass** · Phases 2–6E · OR/opus + FE/sonnet · *diagnostic/statement/frame selection activates tab, scrolls, selects, highlights; keyboard operable; no main-thread TS* · *E2E flows*
+- [x] **P7-04 — Cross-panel navigation** · Phases 2–6E · FE/sonnet · *diagnostic/statement/timeline/frame selection activates tab, scrolls, selects, highlights; keyboard operable; toast on missing file or stale location* · *E2E flows*
+- [ ] **P7-06 — Accessibility pass** · Phases 2–6E, D-E · FE/sonnet · *axe on every surface (fail on serious/critical), accessible names, dialog focus trap and restore, Escape closes, live regions* · *E2E a11y suite*
+- [ ] **P7-07 — Perf + main-thread TS guard** · Phases 2–6E · TD/sonnet · *build check fails if an entry chunk contains TypeScript compiler code; first analysis starts after first paint* · *unit test for the check script*
+  Note: P7-04 was split into P7-04, P7-06 and P7-07 (`plans/phase7-plan.md`).
 
 ## Phase 8 — Final verification and deployment
 
