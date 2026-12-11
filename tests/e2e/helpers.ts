@@ -29,3 +29,139 @@ export async function openSettingsSection(page: Page, mobile: boolean, section: 
   await dialog.getByRole(mobile ? "button" : "tab", { name: section, exact: true }).click();
   return dialog;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Mobile audit helpers (P7-02). Used by tests/e2e/mobileAudit.spec.ts.
+// ---------------------------------------------------------------------------------------------
+
+export interface AuditAllow {
+  /** Surface label the entry applies to, or "*" for all. */
+  surface: string;
+  /** Case-insensitive regexp source matched against `role "name"`. */
+  match: string;
+  /** Why this element may be smaller than the floor. A written reason is mandatory. */
+  reason: string;
+}
+
+/** Allow-list for the 44px / 16px checks. Empty by default: every entry needs a written reason. */
+export const AUDIT_ALLOW: readonly AuditAllow[] = [];
+
+export interface AuditViolation {
+  surface: string;
+  kind: "font-size" | "touch-target" | "page-scroll" | "touch-action";
+  /** `role "name"` of the element. */
+  element: string;
+  detail: string;
+}
+
+/**
+ * Scans the current page for every visible form control (>= 16px) and every visible interactive element
+ * (>= 44x44) and for page-level scroll. Reports instead of asserting so callers can aggregate; when
+ * AUDIT_FINDINGS_OUT is set, violations are also appended to that file as JSON lines.
+ */
+export async function scanSurface(page: Page, surface: string, opts: { mobile: boolean }): Promise<AuditViolation[]> {
+  const raw = await page.evaluate(
+    ({ mobile }) => {
+      const out: { kind: string; element: string; detail: string }[] = [];
+      const roleOf = (el: Element): string => {
+        const explicit = el.getAttribute("role");
+        if (explicit) return explicit;
+        const tag = el.tagName.toLowerCase();
+        if (tag === "a") return "link";
+        if (tag === "select") return "combobox";
+        if (tag === "textarea") return "textbox";
+        if (tag === "input") {
+          const t = (el as HTMLInputElement).type;
+          return t === "checkbox" ? "checkbox" : t === "radio" ? "radio" : t === "range" ? "slider" : "textbox";
+        }
+        return tag;
+      };
+      const nameOf = (el: Element): string => {
+        const label = el.getAttribute("aria-label");
+        if (label) return label;
+        const labelledBy = el.getAttribute("aria-labelledby");
+        if (labelledBy) {
+          const t = labelledBy.split(/\s+/).map((id) => document.getElementById(id)?.textContent ?? "").join(" ").trim();
+          if (t) return t;
+        }
+        const lbl = (el as HTMLInputElement).labels?.[0]?.textContent?.trim();
+        if (lbl) return lbl;
+        const ph = el.getAttribute("placeholder");
+        if (ph) return ph;
+        return (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
+      };
+      const visible = (el: Element): boolean => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        return (el as HTMLElement).checkVisibility({ checkVisibilityCSS: true, checkOpacity: false });
+      };
+      const id = (el: Element) => `${roleOf(el)} "${nameOf(el)}"`;
+
+      if (mobile) {
+        const fields = document.querySelectorAll<HTMLElement>(
+          'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=hidden]), textarea, select, .cm-content',
+        );
+        for (const el of fields) {
+          if (!visible(el)) continue;
+          const size = parseFloat(getComputedStyle(el).fontSize);
+          if (size < 16) out.push({ kind: "font-size", element: id(el), detail: `${size}px (< 16px)` });
+        }
+        const interactive = document.querySelectorAll<HTMLElement>(
+          'button, a[href], input, select, textarea, summary, [role=button], [role=tab], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [role=option], [role=switch], [role=radio], [role=checkbox], [role=treeitem], [role=separator], [role=combobox], [role=link]',
+        );
+        for (const el of interactive) {
+          if (!visible(el)) continue;
+          if (el.closest("[inert], [aria-hidden=true]")) continue;
+          // Menu dividers carry role=separator but are not controls; only focusable separators (resize handles) are.
+          if (el.getAttribute("role") === "separator" && !el.hasAttribute("tabindex")) continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 43.5 || r.height < 43.5) {
+            out.push({ kind: "touch-target", element: id(el), detail: `${Math.round(r.width * 10) / 10}x${Math.round(r.height * 10) / 10}px (< 44x44)` });
+          }
+        }
+        // Scroll containers must allow panning on both axes.
+        for (const el of document.querySelectorAll<HTMLElement>("*")) {
+          const cs = getComputedStyle(el);
+          const scrolls = /(auto|scroll)/.test(cs.overflowX + cs.overflowY) && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+          if (!scrolls || !visible(el)) continue;
+          const ta = cs.touchAction;
+          const ok = ta === "pan-x pan-y" || ta === "pan-y pan-x" || ta === "auto" || ta === "pan-y" || ta === "pan-x";
+          if (!ok) out.push({ kind: "touch-action", element: `${el.tagName.toLowerCase()}.${(el.className?.toString() ?? "").split(" ")[0] ?? ""}`, detail: `touch-action: ${ta} on a scroll container` });
+        }
+      }
+      // The page itself must never scroll.
+      window.scrollTo(0, 400);
+      const de = document.documentElement;
+      if (window.scrollY !== 0 || de.scrollHeight > de.clientHeight || de.scrollWidth > de.clientWidth) {
+        out.push({ kind: "page-scroll", element: "document", detail: `scrollY=${window.scrollY}, overflow ${de.scrollWidth - de.clientWidth}x${de.scrollHeight - de.clientHeight}` });
+      }
+      return out;
+    },
+    { mobile: opts.mobile },
+  );
+  const violations: AuditViolation[] = [];
+  const seen = new Set<string>();
+  for (const v of raw) {
+    const key = `${v.kind}|${v.element}|${v.detail}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const hit = AUDIT_ALLOW.find((a) => (a.surface === "*" || a.surface === surface) && new RegExp(a.match, "i").test(v.element));
+    if (hit) continue;
+    violations.push({ surface, kind: v.kind as AuditViolation["kind"], element: v.element, detail: v.detail });
+  }
+  const out = process.env.AUDIT_FINDINGS_OUT;
+  if (out && violations.length > 0) {
+    const { appendFileSync } = await import("node:fs");
+    appendFileSync(out, violations.map((v) => JSON.stringify(v)).join("\n") + "\n");
+  }
+  return violations;
+}
+
+/** Scans and fails with a list of `role "name"` + size for each violation. */
+export async function auditSurface(page: Page, surface: string, opts: { mobile: boolean }): Promise<void> {
+  const violations = await scanSurface(page, surface, opts);
+  expect.soft(
+    violations.map((v) => `[${surface}] ${v.kind}: ${v.element} is ${v.detail}`),
+    `${violations.length} audit violation(s) on "${surface}"`,
+  ).toEqual([]);
+}
