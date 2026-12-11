@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -15,7 +17,7 @@ function visibleFocusables(root: HTMLElement): HTMLElement[] {
  * Keeps Tab / Shift+Tab inside the topmost modal dialog: focus wraps at the ends, and focus that has escaped the
  * dialog (or sits on the dialog container itself) is pulled back in. Returns true when it handled the event.
  */
-export function trapTabFocus(event: KeyboardEvent): boolean {
+function trapTabFocus(event: KeyboardEvent): boolean {
   if (event.key !== "Tab" || event.defaultPrevented) return false;
   const modal = topModal();
   if (modal === null) return false;
@@ -45,4 +47,12 @@ export function trapTabFocus(event: KeyboardEvent): boolean {
     return true;
   }
   return false;
+}
+
+/** One app-wide listener: every modal dialog (and the slide-over drawers) keeps Tab inside itself. */
+export function useDialogTabTrap(): void {
+  useEffect(() => {
+    document.addEventListener("keydown", trapTabFocus);
+    return () => document.removeEventListener("keydown", trapTabFocus);
+  }, []);
 }

@@ -14,8 +14,15 @@ const THEMES = [
 ] as const;
 
 async function scan(page: Page, surface: string): Promise<void> {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
-  const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"])
+    .analyze();
+  // Allow-listed with a reason: the CodeMirror scroller scrolls horizontally on phones, and axe does not count its
+  // contenteditable child (.cm-content, the real keyboard target; caret movement scrolls it) as focusable content.
+  for (const v of results.violations) {
+    if (v.id === "scrollable-region-focusable") v.nodes = v.nodes.filter((n) => !n.target.join(" ").includes(".cm-scroller"));
+  }
+  const blocking = results.violations.filter((v) => (v.impact === "serious" || v.impact === "critical") && v.nodes.length > 0);
   const summary = blocking.map((v) => `${v.id} (${v.impact}): ${v.help}\n` + v.nodes.slice(0, 5).map((n) => `    ${n.target.join(" ")}\n      ${n.failureSummary?.split("\n").slice(1).join(" ")}`).join("\n"));
   expect.soft(summary, `axe serious/critical violations on "${surface}"`).toEqual([]);
 }
@@ -34,58 +41,57 @@ async function menuCommand(page: Page, mobile: boolean, menu: string, item: RegE
   }
 }
 
+async function prepare(page: Page, mobile: boolean, themeId: string, themeLabel: string): Promise<void> {
+  await page.goto("./");
+  await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
+  const picker = await openSettingsSection(page, mobile, "Appearance");
+  await picker.getByRole("radio", { name: new RegExp(`^${themeLabel}`) }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", themeId);
+  await page.keyboard.press("Escape");
+  await expect(picker).toBeHidden();
+}
+
 for (const [themeId, themeLabel] of THEMES) {
-  test(`axe: every surface in ${themeLabel}`, async ({ page }, testInfo) => {
-    test.setTimeout(240_000);
-    const mobile = isMobile(testInfo.project.name);
-    await page.goto("./");
-    await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
-    const picker = await openSettingsSection(page, mobile, "Appearance");
-    await picker.getByRole("radio", { name: new RegExp(`^${themeLabel}`) }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-theme", themeId);
-    await page.keyboard.press("Escape");
-    if (await picker.isVisible()) await page.keyboard.press("Escape");
-    await expect(picker).toBeHidden();
-    await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
-    await scan(page, "empty workspace");
+  test.describe(`axe: ${themeLabel}`, () => {
+    test("workspace, dock, explorer and preview", async ({ page }, testInfo) => {
+      test.setTimeout(150_000);
+      const mobile = isMobile(testInfo.project.name);
+      await prepare(page, mobile, themeId, themeLabel);
+      await scan(page, "empty workspace");
+      await openFile(page, "main.ts");
+      await expect(page.locator(".cm-content")).toBeVisible();
+      await scan(page, "editor with a file open");
+      for (const tab of ["Console", "Problems", "Statements", "Debugger", "Timeline"]) {
+        await page.getByRole("tab", { name: tab, exact: true }).click();
+        await expect(page.getByRole("tabpanel")).toBeVisible();
+        await scan(page, `dock: ${tab}`);
+      }
+      if (mobile) {
+        await page.getByRole("button", { name: "Toggle Explorer" }).click();
+        await expect(page.getByRole("dialog", { name: "Explorer" })).toBeVisible();
+        await scan(page, "explorer");
+        await page.getByRole("dialog", { name: "Explorer" }).getByRole("button", { name: "Close Explorer" }).click();
+        await page.getByRole("button", { name: "Toggle Preview Panel" }).click();
+        await expect(page.getByRole("dialog", { name: "Preview" })).toBeVisible();
+        await scan(page, "preview");
+      } else {
+        await page.getByRole("button", { name: "Toggle Explorer" }).click();
+        await scan(page, "explorer toggled");
+        await page.getByRole("button", { name: "Toggle Preview Panel" }).click();
+        await scan(page, "preview toggled");
+      }
+    });
 
-    await openFile(page, "main.ts");
-    await expect(page.locator(".cm-content")).toBeVisible();
-    await scan(page, "editor with a file open");
-
-    // Dock tabs.
-    for (const tab of ["Console", "Problems", "Statements", "Debugger", "Timeline"]) {
-      await page.getByRole("tab", { name: tab, exact: true }).click();
-      await expect(page.getByRole("tabpanel")).toBeVisible();
-      await scan(page, `dock: ${tab}`);
-    }
-
-    // Explorer and Preview.
-    if (mobile) {
-      await page.getByRole("button", { name: "Toggle Explorer" }).click();
-      await expect(page.getByRole("dialog", { name: "Explorer" })).toBeVisible();
-      await scan(page, "explorer");
-      await page.getByRole("button", { name: "Toggle Explorer" }).click();
-      await page.getByRole("button", { name: "Toggle Preview Panel" }).click();
-      await expect(page.getByRole("dialog", { name: "Preview" })).toBeVisible();
-      await scan(page, "preview");
-      await page.getByRole("dialog", { name: "Preview" }).getByRole("button", { name: "Close Preview" }).click();
-    } else {
-      await page.getByRole("button", { name: "Toggle Explorer" }).click();
-      await scan(page, "explorer toggled");
-      await page.getByRole("button", { name: "Toggle Explorer" }).click();
-      await page.getByRole("button", { name: "Toggle Preview Panel" }).click();
-      await scan(page, "preview toggled");
-      await page.getByRole("button", { name: "Toggle Preview Panel" }).click();
-    }
-
-    // Menus.
-    if (mobile) {
-      await page.getByRole("button", { name: "More" }).click();
-      await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
-      await scan(page, "More drawer");
-      await page.getByRole("button", { name: "Close menu" }).click();
-    } else {
+    test("menus and the More drawer", async ({ page }, testInfo) => {
+      test.setTimeout(150_000);
+      const mobile = isMobile(testInfo.project.name);
+      await prepare(page, mobile, themeId, themeLabel);
+      if (mobile) {
+        await page.getByRole("button", { name: "More" }).click();
+        await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
+        await scan(page, "More drawer");
+        return;
+      }
       for (const menu of ["File", "Edit", "View", "Run", "Help"]) {
         const trigger = page.getByRole("menuitem", { name: menu, exact: true });
         if (!(await trigger.count())) continue;
@@ -94,51 +100,128 @@ for (const [themeId, themeLabel] of THEMES) {
         await scan(page, `menu: ${menu}`);
         await page.keyboard.press("Escape");
       }
-    }
+    });
 
-    // Dialogs.
-    await menuCommand(page, mobile, "File", /Open File/);
-    await expect(page.getByRole("dialog", { name: "Open File" })).toBeVisible();
-    await scan(page, "Open File dialog");
-    await page.keyboard.press("Escape");
-
-    await menuCommand(page, mobile, "Help", /Keyboard Shortcuts/);
-    await expect(page.getByRole("dialog", { name: "Keyboard Shortcuts" })).toBeVisible();
-    await scan(page, "Keyboard Shortcuts dialog");
-    await page.keyboard.press("Escape");
-
-    await menuCommand(page, mobile, "Help", /About JSPro/);
-    await expect(page.getByRole("dialog", { name: /About/ })).toBeVisible();
-    await scan(page, "About dialog");
-    await page.keyboard.press("Escape");
-
-    await page.getByRole("button", { name: /Switch project/ }).click();
-    await expect(page.getByRole("dialog", { name: "Projects" })).toBeVisible();
-    await scan(page, "Projects switcher");
-    await page.getByRole("dialog", { name: "Projects" }).getByRole("button", { name: "New Project…" }).click();
-    await expect(page.getByRole("dialog", { name: "New Project" })).toBeVisible();
-    await scan(page, "New Project dialog");
-    await page.keyboard.press("Escape");
-    if (await page.getByRole("dialog", { name: "Projects" }).isVisible()) await page.keyboard.press("Escape");
-
-    await menuCommand(page, mobile, "File", /Import from GitHub|GitHub/);
-    await expect(page.getByRole("dialog", { name: /GitHub/ })).toBeVisible();
-    await scan(page, "GitHub import dialog");
-    await page.keyboard.press("Escape");
-
-    // Settings: every section (new sidebar on wide screens, list + detail on phones).
-    for (const section of ["Appearance", "Editor", "Files", "Run & Debug", "Diagnostics", "Security", "General"]) {
-      const dialog = await openSettingsSection(page, mobile, section);
-      await scan(page, `Settings: ${section}`);
+    test("dialogs", async ({ page }, testInfo) => {
+      test.setTimeout(180_000);
+      const mobile = isMobile(testInfo.project.name);
+      await prepare(page, mobile, themeId, themeLabel);
+      for (const [menu, item, name] of [
+        ["File", /Open File/, "Open File"],
+        ["Help", /Keyboard Shortcuts/, "Keyboard Shortcuts"],
+        ["Help", /About JSPro/, /About/],
+      ] as const) {
+        await menuCommand(page, mobile, menu, item);
+        await expect(page.getByRole("dialog", { name })).toBeVisible();
+        await scan(page, `${String(name)} dialog`);
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("dialog", { name })).toBeHidden();
+      }
+      await menuCommand(page, mobile, "File", /GitHub/);
+      await expect(page.getByRole("dialog", { name: /GitHub/ })).toBeVisible();
+      await scan(page, "GitHub import dialog");
       await page.keyboard.press("Escape");
-      if (await dialog.isVisible()) await page.keyboard.press("Escape");
-      await expect(dialog).toBeHidden();
-    }
+      if (mobile) await page.getByRole("button", { name: "Toggle Explorer" }).click();
+      else if (!(await page.getByRole("button", { name: /Switch project/ }).isVisible())) await page.getByRole("button", { name: "Toggle Explorer" }).click();
+      await page.getByRole("button", { name: /Switch project/ }).click();
+      await expect(page.getByRole("dialog", { name: "Projects" })).toBeVisible();
+      await scan(page, "Projects switcher");
+      await page.getByRole("dialog", { name: "Projects" }).getByRole("button", { name: "New Project…" }).click();
+      await expect(page.getByRole("dialog", { name: "New Project" })).toBeVisible();
+      await scan(page, "New Project dialog");
+      await page.keyboard.press("Escape");
+      if (await page.getByRole("dialog", { name: "Projects" }).isVisible()) await page.keyboard.press("Escape");
+    });
 
-    if (!mobile) {
-      await page.getByRole("button", { name: "Userscript Editor" }).click();
-      await expect(page.getByRole("dialog", { name: /Userscript/ })).toBeVisible();
-      await scan(page, "Userscript Editor");
-    }
+    test("Settings sections and Userscript Editor", async ({ page }, testInfo) => {
+      test.setTimeout(180_000);
+      const mobile = isMobile(testInfo.project.name);
+      await prepare(page, mobile, themeId, themeLabel);
+      for (const section of ["Appearance", "Editor", "Files", "Run & Debug", "Diagnostics", "Security", "General"]) {
+        const dialog = await openSettingsSection(page, mobile, section);
+        await scan(page, `Settings: ${section}`);
+        await page.keyboard.press("Escape");
+        if (await dialog.isVisible()) await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+      }
+      if (!mobile) {
+        await openFile(page, "main.ts");
+        await page.getByRole("button", { name: "Userscript Editor" }).click();
+        await expect(page.getByRole("dialog", { name: /userscript/i })).toBeVisible();
+        await scan(page, "Userscript Editor");
+      }
+    });
   });
 }
+
+test.describe("keyboard and focus behavior", () => {
+  test("dialogs trap Tab, close on Escape, and return focus to their opener", async ({ page }, testInfo) => {
+    test.setTimeout(120_000);
+    const mobile = isMobile(testInfo.project.name);
+    await page.goto("./");
+    await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
+    for (const [menu, item, name] of [
+      ["Help", /Keyboard Shortcuts/, "Keyboard Shortcuts"],
+      ["Help", /About JSPro/, /About/],
+      ["File", /Open File/, "Open File"],
+    ] as const) {
+      await menuCommand(page, mobile, menu, item);
+      const dialog = page.getByRole("dialog", { name });
+      await expect(dialog).toBeVisible();
+      for (let i = 0; i < 12; i++) {
+        await page.keyboard.press("Tab");
+        const inside = await dialog.evaluate((el) => el.contains(document.activeElement));
+        expect(inside, `focus stayed inside "${String(name)}" after Tab ${i + 1}`).toBe(true);
+      }
+      for (let i = 0; i < 12; i++) {
+        await page.keyboard.press("Shift+Tab");
+        const inside = await dialog.evaluate((el) => el.contains(document.activeElement));
+        expect(inside, `focus stayed inside "${String(name)}" after Shift+Tab ${i + 1}`).toBe(true);
+      }
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+    }
+  });
+
+  test("a dialog opened with a shortcut returns focus to the control that had it", async ({ page }, testInfo) => {
+    test.skip(isMobile(testInfo.project.name), "keyboard shortcut path; phones open dialogs from the drawer");
+    await page.goto("./");
+    const toggle = page.getByRole("button", { name: "Toggle Explorer" });
+    await expect(toggle).toBeVisible();
+    await toggle.focus();
+    await page.keyboard.press("F1");
+    const dialog = page.getByRole("dialog", { name: "Keyboard Shortcuts" });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(toggle).toBeFocused();
+  });
+
+  test("every button has an accessible name and the focus ring is visible", async ({ page }) => {
+    await page.goto("./");
+    await openFile(page, "main.ts");
+    const unnamed = await page.evaluate(() =>
+      Array.from(document.querySelectorAll("button, [role=button], [role=tab], [role=menuitem]"))
+        .filter((el) => el.getClientRects().length > 0)
+        .filter((el) => !(el.getAttribute("aria-label") || el.getAttribute("aria-labelledby") || (el.textContent ?? "").trim() || el.getAttribute("title")))
+        .map((el) => el.outerHTML.slice(0, 120)),
+    );
+    expect(unnamed).toEqual([]);
+    await page.getByRole("button", { name: "Run", exact: true }).focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    const outline = await page.evaluate(() => {
+      const cs = getComputedStyle(document.activeElement!);
+      return { style: cs.outlineStyle, width: parseFloat(cs.outlineWidth), shadow: cs.boxShadow };
+    });
+    expect(outline.style !== "none" && outline.width > 0 || outline.shadow !== "none").toBe(true);
+  });
+
+  test("toasts and run status are announced through live regions", async ({ page }) => {
+    await page.goto("./");
+    await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
+    await expect(page.getByRole("status").first()).toBeAttached();
+    const live = await page.evaluate(() => document.querySelectorAll('[role="status"], [role="alert"], [aria-live]').length);
+    expect(live).toBeGreaterThan(0);
+  });
+});

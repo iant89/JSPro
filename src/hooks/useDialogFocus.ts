@@ -1,4 +1,3 @@
-import { trapTabFocus } from "./trapTabFocus";
 import { useEffect, useRef, type RefObject } from "react";
 
 /**
@@ -15,10 +14,6 @@ export function useDialogFocus(onClose: () => void): RefObject<HTMLDivElement | 
     const panel = panelRef.current;
     panel?.focus({ preventScroll: true });
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Tab") {
-        trapTabFocus(event);
-        return;
-      }
       if (event.key === "Escape") {
         event.preventDefault();
         onCloseRef.current();

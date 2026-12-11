@@ -17,7 +17,7 @@ test("a Statements row works from the keyboard, shows a focus ring, and the targ
   // The first analysis downloads the compiler (several MB), so allow it time.
   await expect(list.getByRole("button")).toHaveCount(40, { timeout: 90_000 });
 
-  const row = list.getByRole("button", { name: /^Variable, 30:1/ });
+  const row = list.getByRole("button", { name: /^Variable.*30:1/ });
   await row.focus();
   await page.keyboard.press("Tab");
   await page.keyboard.press("Shift+Tab");
