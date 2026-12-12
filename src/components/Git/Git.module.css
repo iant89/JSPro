@@ -86,6 +86,8 @@
   min-width: 0;
   min-height: var(--touch-target);
   padding: 0;
+  background: transparent;
+  border: 0;
   color: var(--color-text);
   text-align: left;
   overflow-wrap: anywhere;

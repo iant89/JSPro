@@ -137,7 +137,7 @@ function setup() {
 describe("StatementsTab", () => {
   it("lists only the active file's statements with classification text", () => {
     setup();
-    expect(screen.getAllByRole("button", { name: /^Variable,/ })).toHaveLength(3);
+    expect(screen.getAllByRole("button", { name: /^Variable/ })).toHaveLength(3);
     expect(screen.getByText("Contains Warning")).toBeInTheDocument();
     expect(screen.getByText(/does not show the code runs correctly/)).toBeInTheDocument();
   });

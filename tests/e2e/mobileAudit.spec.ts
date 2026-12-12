@@ -1,6 +1,5 @@
-import { createHash } from "node:crypto";
-import { expect, test, type Page, type Route } from "@playwright/test";
-import { auditSurface, openFile, openSettingsSection, scanSurface } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { auditSurface, mockGitHubForPush, openFile, openSettingsSection, scanSurface } from "./helpers";
 
 /**
  * P7-02 mobile audit suite. Opens every surface and checks, on phone profiles, that every visible
@@ -38,44 +37,6 @@ async function openExplorer(page: Page, mobile: boolean): Promise<void> {
   if (mobile) await page.getByRole("button", { name: "Toggle Explorer" }).click();
   else await menuCommand(page, false, "View", /Toggle Explorer/);
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
-}
-
-const PUSH_BASE = "b".repeat(40);
-const PUSH_FILES: Record<string, string> = { "main.ts": "console.log('from github');\n", "lib/util.ts": "export const x = 1;\n" };
-const blobSha = (s: string) => createHash("sha1").update(`blob ${Buffer.byteLength(s)}\0`).update(s).digest("hex");
-
-/** Routes api.github.com and raw.githubusercontent.com for a repo whose util.ts differs from its recorded sha (same shape as commitPush.spec.ts). */
-async function mockGitHubForPush(page: Page): Promise<void> {
-  const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*" };
-  const json = (route: Route, body: unknown, status = 200) => route.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
-  await page.route("https://raw.githubusercontent.com/**", (route) => {
-    const u = new URL(route.request().url());
-    const f = PUSH_FILES[decodeURIComponent(u.pathname.split("/").slice(4).join("/"))];
-    return route.fulfill({ status: f === undefined ? 404 : 200, headers: cors, body: f ?? "" });
-  });
-  await page.route("https://api.github.com/**", async (route) => {
-    const req = route.request();
-    if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
-    const p = decodeURIComponent(new URL(req.url()).pathname).replace("/repos/octo/hello", "");
-    if (p === "") return json(route, { default_branch: "main", private: false, size: 1 });
-    if (p === "/branches") return json(route, [{ name: "main" }]);
-    if (p.startsWith("/commits/")) return route.fulfill({ status: 200, headers: cors, body: PUSH_BASE });
-    if (p === "/git/ref/heads/main") return json(route, { object: { sha: PUSH_BASE } });
-    if (req.method() === "GET" && p.startsWith("/git/commits/")) return json(route, { tree: { sha: "treeBase" } });
-    if (req.method() === "GET" && p.startsWith("/git/trees/")) {
-      return json(route, {
-        truncated: false,
-        tree: Object.entries(PUSH_FILES).map(([path, content], i) => ({
-          path,
-          mode: "100644",
-          type: "blob",
-          sha: i === 0 ? blobSha(content) : "0".repeat(40),
-          size: content.length,
-        })),
-      });
-    }
-    return json(route, { message: "unhandled" }, 404);
-  });
 }
 
 test.describe("mobile audit: page-level contract", () => {

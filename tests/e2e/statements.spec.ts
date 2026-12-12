@@ -22,7 +22,7 @@ test("statements are listed from the AST, and tapping one selects and highlights
   const list = page.getByRole("list", { name: "Statements" });
   await expect(list.getByRole("button")).toHaveCount(4, { timeout: 90_000 });
 
-  const second = list.getByRole("button", { name: /^Variable, 1:21/ });
+  const second = list.getByRole("button", { name: /^Variable.*1:21/ });
   const box = await second.boundingBox();
   expect(box?.height).toBeGreaterThanOrEqual(44);
   await second.click();

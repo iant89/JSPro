@@ -181,20 +181,38 @@ export function FileExplorer() {
         ) : rows.length === 0 ? (
           <p className={styles.empty}>No files yet. Tap New File to create one.</p>
         ) : (
-          <ul className={styles.tree} role="tree" aria-label="Project files">
-            {rows.map(({ node, depth }) => (
-              <TreeRow
+          <div className={styles.tree}>
+            {/* The tree holds only treeitems (ARIA); each row's ⋯ button is a sibling placed beside it by CSS order. */}
+            <div className={styles.treeItems} role="tree" aria-label="Project files">
+              {rows.map(({ node, depth }, index) => (
+                <TreeRow
+                  key={node.id}
+                  node={node}
+                  depth={depth}
+                  order={index * 2}
+                  expanded={node.kind === "folder" && expanded.has(node.id)}
+                  selected={selectedId === node.id}
+                  current={activeFileId === node.id}
+                  onActivate={activate}
+                  onOpenMenu={openMenu}
+                />
+              ))}
+            </div>
+            {rows.map(({ node }, index) => (
+              <button
                 key={node.id}
-                node={node}
-                depth={depth}
-                expanded={node.kind === "folder" && expanded.has(node.id)}
-                selected={selectedId === node.id}
-                current={activeFileId === node.id}
-                onActivate={activate}
-                onOpenMenu={openMenu}
-              />
+                type="button"
+                className={styles.more}
+                data-selected={selectedId === node.id}
+                style={{ order: index * 2 + 1 }}
+                aria-label={`Actions for ${node.name}`}
+                aria-haspopup="menu"
+                onClick={(event) => openMenu(node, event.currentTarget)}
+              >
+                <MoreHorizontal size={18} aria-hidden="true" />
+              </button>
             ))}
-          </ul>
+          </div>
         )}
       </div>
       {menuNode !== undefined && (
@@ -207,6 +225,7 @@ export function FileExplorer() {
 interface TreeRowProps {
   node: NodeMeta;
   depth: number;
+  order: number;
   expanded: boolean;
   selected: boolean;
   current: boolean;
@@ -214,7 +233,7 @@ interface TreeRowProps {
   onOpenMenu: (node: NodeMeta, opener: HTMLElement | null) => void;
 }
 
-function TreeRow({ node, depth, expanded, selected, current, onActivate, onOpenMenu }: TreeRowProps) {
+function TreeRow({ node, depth, order, expanded, selected, current, onActivate, onOpenMenu }: TreeRowProps) {
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const longPressed = useRef(false);
   const mainRef = useRef<HTMLButtonElement>(null);
@@ -246,11 +265,6 @@ function TreeRow({ node, depth, expanded, selected, current, onActivate, onOpenM
   };
 
   return (
-    <li role="none" className={styles.item}>
-      <div
-        className={`${styles.row} ${selected ? styles.selected : ""} ${current ? styles.current : ""}`}
-        style={{ paddingLeft: `calc(var(--space-2) + ${depth} * var(--space-4))` }}
-      >
         <button
           ref={mainRef}
           type="button"
@@ -258,7 +272,9 @@ function TreeRow({ node, depth, expanded, selected, current, onActivate, onOpenM
           aria-level={depth + 1}
           aria-selected={selected}
           aria-expanded={node.kind === "folder" ? expanded : undefined}
-          className={styles.main}
+          className={`${styles.main} ${current ? styles.current : ""}`}
+          data-selected={selected}
+          style={{ order, paddingLeft: `calc(var(--space-2) + ${depth} * var(--space-4))` }}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={cancelPress}
@@ -287,17 +303,6 @@ function TreeRow({ node, depth, expanded, selected, current, onActivate, onOpenM
           {node.kind === "folder" ? <Folder size={16} aria-hidden="true" /> : <FileIcon size={16} aria-hidden="true" />}
           <span className={styles.name}>{node.name}</span>
         </button>
-        <button
-          type="button"
-          className={styles.more}
-          aria-label={`Actions for ${node.name}`}
-          aria-haspopup="menu"
-          onClick={(event) => onOpenMenu(node, event.currentTarget)}
-        >
-          <MoreHorizontal size={18} aria-hidden="true" />
-        </button>
-      </div>
-    </li>
   );
 }
 

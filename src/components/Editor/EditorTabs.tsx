@@ -42,19 +42,16 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
 
   return (
     <div className={styles.tabBar}>
-      <div className={styles.tabs} role="tablist" aria-label="Open files">
-        {tabIds.map((id, index) => {
-          const doc = source.get(id)!;
-          const selected = id === activeFileId;
-          const dirty = dirtyFileIds.includes(id);
-          return (
-            <div
-              key={id}
-              className={styles.tabItem}
-              data-selected={selected}
-              data-dirty={dirty}
-            >
+      {/* The tablist holds only tabs (ARIA); the close buttons are its visual siblings, interleaved by CSS order. */}
+      <div className={styles.tabs}>
+        <div className={styles.tabList} role="tablist" aria-label="Open files">
+          {tabIds.map((id, index) => {
+            const doc = source.get(id)!;
+            const selected = id === activeFileId;
+            const dirty = dirtyFileIds.includes(id);
+            return (
               <button
+                key={id}
                 type="button"
                 role="tab"
                 ref={roving.register(index)}
@@ -62,6 +59,9 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
                 aria-label={dirty ? `${doc.name} (unsaved)` : doc.name}
                 tabIndex={roving.tabIndex(index)}
                 className={styles.tab}
+                data-selected={selected}
+                data-dirty={dirty}
+                style={{ order: index * 2 }}
                 onClick={() => activate(id)}
                 onKeyDown={(e) => roving.onKeyDown(e, index)}
               >
@@ -72,15 +72,23 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
                   </span>
                 ) : null}
               </button>
-              <button
-                type="button"
-                className={styles.tabClose}
-                aria-label={`Close ${doc.name}`}
-                onClick={() => close(id)}
-              >
-                <X size={16} aria-hidden="true" />
-              </button>
-            </div>
+            );
+          })}
+        </div>
+        {tabIds.map((id, index) => {
+          const doc = source.get(id)!;
+          return (
+            <button
+              key={id}
+              type="button"
+              className={`${styles.tabClose} ${styles.tabCloseInline}`}
+              data-selected={id === activeFileId}
+              style={{ order: index * 2 + 1 }}
+              aria-label={`Close ${doc.name}`}
+              onClick={() => close(id)}
+            >
+              <X size={16} aria-hidden="true" />
+            </button>
           );
         })}
       </div>
