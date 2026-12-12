@@ -60,6 +60,22 @@ jobs:
       - name: No TypeScript compiler on the main thread
         run: npm run check:ts-guard
 
+      - name: Smoke test the production build (vite preview)
+        run: npm run test:smoke
+        env:
+          SMOKE_SKIP_BUILD: "1"
+          EXPECTED_VERSION: ${{ github.sha }}
+
+      - name: Upload smoke report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-report-verify
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
       - name: Upload Pages artifact
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
@@ -71,6 +87,8 @@ jobs:
     needs: verify
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    outputs:
+      page_url: ${{ steps.deployment.outputs.page_url }}
     permissions:
       pages: write
       id-token: write
@@ -84,3 +102,53 @@ jobs:
       - uses: actions/configure-pages@v6
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  smoke-live:
+    name: Smoke test the live site
+    needs: deploy
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium webkit
+
+      - name: Wait for the new build to be served (Pages CDN lag, up to 5 min)
+        env:
+          PAGE_URL: ${{ needs.deploy.outputs.page_url }}
+        run: |
+          base="${PAGE_URL%/}/"
+          for i in $(seq 1 30); do
+            live=$(curl -fsS -H 'Cache-Control: no-cache' "${base}version.json?cb=$(date +%s)" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{console.log(JSON.parse(d).version)}catch{console.log("")}})' || true)
+            echo "attempt $i: live version '${live}', expected '${GITHUB_SHA}'"
+            [ "$live" = "$GITHUB_SHA" ] && exit 0
+            sleep 10
+          done
+          echo "::error::The live site never served version ${GITHUB_SHA}"
+          exit 1
+
+      - name: Smoke tests against the live site (Desktop Chromium, iPhone WebKit, Pixel Chromium)
+        run: npm run test:smoke
+        env:
+          SMOKE_URL: ${{ needs.deploy.outputs.page_url }}
+          EXPECTED_VERSION: ${{ github.sha }}
+
+      - name: Upload smoke report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoke-report-live
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
