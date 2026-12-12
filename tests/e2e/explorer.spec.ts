@@ -22,6 +22,13 @@ async function openExplorer(page: Page, projectName: string) {
 
 const item = (page: Page, name: string) => page.getByRole("treeitem", { name, exact: true });
 
+/** The one ⋯ button acts on the selected row: select the row first if its ⋯ is not showing. */
+async function openRowMenu(page: Page, name: string): Promise<void> {
+  const more = page.getByRole("button", { name: `Actions for ${name}`, exact: true });
+  if (!(await more.isVisible())) await item(page, name).click();
+  await more.click();
+}
+
 test.describe("explorer file actions", () => {
   test.beforeEach(async ({ page }, testInfo) => {
     await page.goto("./");
@@ -36,7 +43,7 @@ test.describe("explorer file actions", () => {
     await page.getByRole("button", { name: "Create" }).click();
     await expect(item(page, "util.ts")).toBeVisible();
 
-    await page.getByRole("button", { name: "Actions for util.ts" }).click();
+    await openRowMenu(page, "util.ts");
     await page.getByRole("menuitem", { name: "Rename" }).click();
     const rename = page.getByRole("textbox", { name: "New name" });
     await expect(rename).toHaveValue("util.ts");
@@ -45,14 +52,14 @@ test.describe("explorer file actions", () => {
     await expect(item(page, "helpers.ts")).toBeVisible();
     await expect(item(page, "util.ts")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "Actions for helpers.ts" }).click();
+    await openRowMenu(page, "helpers.ts");
     await page.getByRole("menuitem", { name: "Delete" }).click();
     const confirm = page.getByRole("alertdialog");
     await expect(confirm).toContainText("Delete helpers.ts?");
     await confirm.getByRole("button", { name: "Cancel" }).click();
     await expect(item(page, "helpers.ts")).toBeVisible();
 
-    await page.getByRole("button", { name: "Actions for helpers.ts" }).click();
+    await openRowMenu(page, "helpers.ts");
     await page.getByRole("menuitem", { name: "Delete" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
     await expect(item(page, "helpers.ts")).toHaveCount(0);
@@ -64,14 +71,14 @@ test.describe("explorer file actions", () => {
     await page.getByRole("button", { name: "Create" }).click();
     await expect(item(page, "lib")).toBeVisible();
 
-    await page.getByRole("button", { name: "Actions for lib" }).click();
+    await openRowMenu(page, "lib");
     await page.getByRole("menuitem", { name: "New File" }).click();
     const input = page.getByRole("textbox", { name: "File name" });
     await input.fill("a.js");
     await input.press("Enter");
     await expect(item(page, "a.js")).toBeVisible();
 
-    await page.getByRole("button", { name: "Actions for lib" }).click();
+    await openRowMenu(page, "lib");
     await page.getByRole("menuitem", { name: "New File" }).click();
     await page.getByRole("textbox", { name: "File name" }).fill("A.JS");
     await page.getByRole("textbox", { name: "File name" }).press("Enter");
@@ -92,6 +99,7 @@ test.describe("explorer file actions", () => {
   });
 
   test("controls meet touch-size and input-size rules", async ({ page }) => {
+    await item(page, "main.ts").click();
     for (const name of ["New File", "New Folder", "Actions for main.ts"]) {
       const box = (await page.getByRole("button", { name, exact: true }).boundingBox())!;
       expect(box.width, name).toBeGreaterThanOrEqual(44);

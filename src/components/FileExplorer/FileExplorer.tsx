@@ -1,4 +1,13 @@
-import { ChevronDown, ChevronRight, File as FileIcon, FilePlus, Folder, FolderPlus, MoreHorizontal, PanelLeftClose } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  File as FileIcon,
+  FilePlus,
+  Folder,
+  FolderPlus,
+  MoreHorizontal,
+  PanelLeftClose,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { explorerActions, type NodeMeta } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
@@ -79,6 +88,7 @@ export function FileExplorer() {
   }, [store, nodes, selectedId]);
 
   const rows = useMemo(() => buildRows(nodes, expanded), [nodes, expanded]);
+  const selectedNode = rows.find((r) => r.node.id === selectedId)?.node;
   const menuNode = menuId === null ? undefined : nodes.find((n) => n.id === menuId);
 
   const toggle = useCallback((id: FileId) => {
@@ -182,14 +192,13 @@ export function FileExplorer() {
           <p className={styles.empty}>No files yet. Tap New File to create one.</p>
         ) : (
           <div className={styles.tree}>
-            {/* The tree holds only treeitems (ARIA); each row's ⋯ button is a sibling placed beside it by CSS order. */}
+            {/* The tree holds only treeitems (ARIA). One ⋯ button after it acts on the selected row (tap a row to select it). */}
             <div className={styles.treeItems} role="tree" aria-label="Project files">
-              {rows.map(({ node, depth }, index) => (
+              {rows.map(({ node, depth }) => (
                 <TreeRow
                   key={node.id}
                   node={node}
                   depth={depth}
-                  order={index * 2}
                   expanded={node.kind === "folder" && expanded.has(node.id)}
                   selected={selectedId === node.id}
                   current={activeFileId === node.id}
@@ -198,20 +207,18 @@ export function FileExplorer() {
                 />
               ))}
             </div>
-            {rows.map(({ node }, index) => (
+            {selectedNode !== undefined ? (
               <button
-                key={node.id}
                 type="button"
                 className={styles.more}
-                data-selected={selectedId === node.id}
-                style={{ order: index * 2 + 1 }}
-                aria-label={`Actions for ${node.name}`}
+                data-selected="true"
+                aria-label={`Actions for ${selectedNode.name}`}
                 aria-haspopup="menu"
-                onClick={(event) => openMenu(node, event.currentTarget)}
+                onClick={(event) => openMenu(selectedNode, event.currentTarget)}
               >
                 <MoreHorizontal size={18} aria-hidden="true" />
               </button>
-            ))}
+            ) : null}
           </div>
         )}
       </div>
@@ -225,7 +232,6 @@ export function FileExplorer() {
 interface TreeRowProps {
   node: NodeMeta;
   depth: number;
-  order: number;
   expanded: boolean;
   selected: boolean;
   current: boolean;
@@ -233,7 +239,7 @@ interface TreeRowProps {
   onOpenMenu: (node: NodeMeta, opener: HTMLElement | null) => void;
 }
 
-function TreeRow({ node, depth, order, expanded, selected, current, onActivate, onOpenMenu }: TreeRowProps) {
+function TreeRow({ node, depth, expanded, selected, current, onActivate, onOpenMenu }: TreeRowProps) {
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const longPressed = useRef(false);
   const mainRef = useRef<HTMLButtonElement>(null);
@@ -265,44 +271,50 @@ function TreeRow({ node, depth, order, expanded, selected, current, onActivate, 
   };
 
   return (
-        <button
-          ref={mainRef}
-          type="button"
-          role="treeitem"
-          aria-level={depth + 1}
-          aria-selected={selected}
-          aria-expanded={node.kind === "folder" ? expanded : undefined}
-          className={`${styles.main} ${current ? styles.current : ""}`}
-          data-selected={selected}
-          style={{ order, paddingLeft: `calc(var(--space-2) + ${depth} * var(--space-4))` }}
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={cancelPress}
-          onPointerCancel={cancelPress}
-          onPointerLeave={cancelPress}
-          onContextMenu={(event) => {
-            // Right-click, and the long-press gesture on Android.
-            event.preventDefault();
-            cancelPress();
-            longPressed.current = true;
-            onOpenMenu(node, mainRef.current);
-          }}
-          onClick={() => {
-            if (longPressed.current) {
-              longPressed.current = false;
-              return;
-            }
-            onActivate(node);
-          }}
-        >
-          {node.kind === "folder" ? (
-            expanded ? <ChevronDown size={16} aria-hidden="true" /> : <ChevronRight size={16} aria-hidden="true" />
-          ) : (
-            <span className={styles.chevronSpace} aria-hidden="true" />
-          )}
-          {node.kind === "folder" ? <Folder size={16} aria-hidden="true" /> : <FileIcon size={16} aria-hidden="true" />}
-          <span className={styles.name}>{node.name}</span>
-        </button>
+    <button
+      ref={mainRef}
+      type="button"
+      role="treeitem"
+      aria-level={depth + 1}
+      aria-selected={selected}
+      aria-expanded={node.kind === "folder" ? expanded : undefined}
+      className={`${styles.main} ${current ? styles.current : ""}`}
+      data-selected={selected}
+      style={{
+        paddingLeft: `calc(var(--space-2) + ${depth} * var(--space-4))`,
+      }}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={cancelPress}
+      onPointerCancel={cancelPress}
+      onPointerLeave={cancelPress}
+      onContextMenu={(event) => {
+        // Right-click, and the long-press gesture on Android.
+        event.preventDefault();
+        cancelPress();
+        longPressed.current = true;
+        onOpenMenu(node, mainRef.current);
+      }}
+      onClick={() => {
+        if (longPressed.current) {
+          longPressed.current = false;
+          return;
+        }
+        onActivate(node);
+      }}
+    >
+      {node.kind === "folder" ? (
+        expanded ? (
+          <ChevronDown size={16} aria-hidden="true" />
+        ) : (
+          <ChevronRight size={16} aria-hidden="true" />
+        )
+      ) : (
+        <span className={styles.chevronSpace} aria-hidden="true" />
+      )}
+      {node.kind === "folder" ? <Folder size={16} aria-hidden="true" /> : <FileIcon size={16} aria-hidden="true" />}
+      <span className={styles.name}>{node.name}</span>
+    </button>
   );
 }
 

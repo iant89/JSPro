@@ -28,13 +28,12 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
     return () => document.removeEventListener("keydown", onKey);
   }, [pickerOpen]);
 
-  const activate = (fileId: FileId) =>
-    void commands.execute("editor.activateTab", { fileId });
-  const close = (fileId: FileId) =>
-    void commands.execute("editor.closeTab", { fileId });
+  const activate = (fileId: FileId) => void commands.execute("editor.activateTab", { fileId });
+  const close = (fileId: FileId) => void commands.execute("editor.closeTab", { fileId });
 
   // Arrow keys move between the open tabs (roving tabindex); Tab leaves the list.
   const tabIds = openFileIds.filter((id) => source.get(id) !== undefined);
+  const activeDoc = activeFileId === null ? undefined : source.get(activeFileId);
   const roving = useRovingFocus(tabIds.length, activeFileId === null ? -1 : tabIds.indexOf(activeFileId), (i) => {
     const id = tabIds[i];
     if (id !== undefined) activate(id);
@@ -42,7 +41,7 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
 
   return (
     <div className={styles.tabBar}>
-      {/* The tablist holds only tabs (ARIA); the close buttons are its visual siblings, interleaved by CSS order. */}
+      {/* The tablist holds only tabs (ARIA). One close button after it closes the active tab, so Tab order stays simple. */}
       <div className={styles.tabs}>
         <div className={styles.tabList} role="tablist" aria-label="Open files">
           {tabIds.map((id, index) => {
@@ -61,7 +60,6 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
                 className={styles.tab}
                 data-selected={selected}
                 data-dirty={dirty}
-                style={{ order: index * 2 }}
                 onClick={() => activate(id)}
                 onKeyDown={(e) => roving.onKeyDown(e, index)}
               >
@@ -75,23 +73,18 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
             );
           })}
         </div>
-        {tabIds.map((id, index) => {
-          const doc = source.get(id)!;
-          return (
-            <button
-              key={id}
-              type="button"
-              className={`${styles.tabClose} ${styles.tabCloseInline}`}
-              data-selected={id === activeFileId}
-              style={{ order: index * 2 + 1 }}
-              aria-label={`Close ${doc.name}`}
-              onClick={() => close(id)}
-            >
-              <X size={16} aria-hidden="true" />
-            </button>
-          );
-        })}
       </div>
+      {activeDoc !== undefined ? (
+        <button
+          type="button"
+          className={`${styles.tabClose} ${styles.tabCloseInline}`}
+          data-selected="true"
+          aria-label={`Close ${activeDoc.name}`}
+          onClick={() => close(activeDoc.id)}
+        >
+          <X size={16} aria-hidden="true" />
+        </button>
+      ) : null}
       <button
         type="button"
         className={styles.tabClose}
@@ -103,15 +96,9 @@ export function EditorTabs({ source }: { source: DocumentSource }) {
       </button>
       {pickerOpen ? (
         <>
-          <div
-            className={styles.pickerScrim}
-            aria-hidden="true"
-            onClick={() => setPickerOpen(false)}
-          />
+          <div className={styles.pickerScrim} aria-hidden="true" onClick={() => setPickerOpen(false)} />
           <ul className={styles.picker} aria-label="Files to open">
-            {closedFiles.length === 0 ? (
-              <li className={styles.pickerEmpty}>All files are open.</li>
-            ) : null}
+            {closedFiles.length === 0 ? <li className={styles.pickerEmpty}>All files are open.</li> : null}
             {closedFiles.map((d) => (
               <li key={d.id}>
                 <button
