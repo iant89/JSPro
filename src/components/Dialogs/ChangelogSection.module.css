@@ -1,0 +1,104 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-3);
+}
+
+.heading {
+  margin: 0 0 var(--space-2);
+  font-size: 16px;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.noteText {
+  margin: 0 0 var(--space-2);
+}
+
+.retry {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  color: var(--color-text);
+}
+
+.scroll {
+  min-height: 0;
+  max-height: 40dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.entry {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.entry:last-child {
+  border-bottom: 0;
+}
+
+.entryTitle {
+  margin: 0;
+  font-size: 16px;
+}
+
+.meta {
+  margin: 2px 0 var(--space-2);
+  color: var(--color-text-muted);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.change {
+  margin-bottom: var(--space-1);
+}
+
+/* The label is text, so colour is only a reinforcement. */
+.badge {
+  display: inline-block;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.added {
+  color: var(--color-success);
+}
+
+.changed {
+  color: var(--color-info);
+}
+
+.removed {
+  color: var(--color-error);
+}

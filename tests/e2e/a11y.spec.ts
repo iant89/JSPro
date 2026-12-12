@@ -113,6 +113,8 @@ for (const [themeId, themeLabel] of THEMES) {
       ] as const) {
         await menuCommand(page, mobile, menu, item);
         await expect(page.getByRole("dialog", { name })).toBeVisible();
+        // About lazy-loads its changelog; scan the loaded state, not the loading note.
+        if (name instanceof RegExp) await expect(page.getByRole("region", { name: "Changelog" })).toBeVisible();
         await scan(page, `${String(name)} dialog`);
         await page.keyboard.press("Escape");
         await expect(page.getByRole("dialog", { name })).toBeHidden();
