@@ -16,7 +16,8 @@
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test --trace off"
+    "test:e2e": "playwright test --trace off",
+    "test:smoke": "playwright test --config playwright.smoke.config.ts --trace off"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.4",
