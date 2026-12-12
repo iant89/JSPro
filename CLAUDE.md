@@ -100,3 +100,4 @@ ROADMAP status markers: `[ ]` todo · `[~]` in progress · `[x]` done · `[!]` b
 - Clean up Workers, listeners, timers and Blob URLs (every `createObjectURL` has an owner that revokes it).
 - Confirm destructive operations; surface IndexedDB failures to the user.
 - Keep diffs scoped to the task's allowed files.
+- **Changelog.** Every PR that changes user-visible behaviour adds one entry at the top of `src/data/changelog.json`: `date` (the UTC merge day), `pr`, a short `title`, and one `changes` line per feature added, changed or removed (1 to 2 lines, user-facing wording). `commit` is the short hash of the merge on main, so the docs thread fills in `pr` and `commit` right after merge in its batched docs PR (authors may leave `commit` as the PR head hash until then; `tests/unit/changelog.test.ts` checks the format). Docs-only, test-only and CI-only PRs may be skipped or folded into a neighbouring entry.

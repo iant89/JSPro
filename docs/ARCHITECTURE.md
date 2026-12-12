@@ -193,6 +193,7 @@ Documented limits: async callbacks and generators are recorded in the order they
 
 ## 10. Build and deploy
 
+- Changelog: the About dialog's changelog is `src/data/changelog.json`, loaded by a dynamic import (a lazy chunk) in `src/services/changelog/changelog.ts`, which validates every entry. The boot splash in `index.html` shows the logo (`public/logo-512.webp`) above the progress bar and fades it out over 250 ms, skipped under `prefers-reduced-motion`.
 - Accessibility (P7-06): `@axe-core/playwright` runs in `tests/e2e/a11y.spec.ts` on every surface in all three themes, and fails on serious or critical findings. One allow-list entry covers `.cm-scroller` (scrollable-region-focusable). The app-wide dialog focus trap is `useDialogTabTrap` in `src/hooks/trapTabFocus.ts`, installed in `App.tsx`. It relies on `aria-modal`, so every new modal dialog must set `aria-modal="true"`.
 - Vite `base: "/JSPro/"` (repo name, case-sensitive) for `vite build` and `vite preview`; the dev server uses `/`. Playwright runs against the built site under `/JSPro/`.
 - Workers via `new Worker(new URL("./x.worker.ts", import.meta.url), { type: "module" })` so Vite bundles them with hashed paths under the base.

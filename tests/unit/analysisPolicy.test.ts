@@ -180,6 +180,35 @@ describe("AnalysisSession through the policy (real ES2022 + DOM libs)", () => {
     expect(d.filter((x) => x.code === "TS2307")[0]?.category).toBe("error");
   }, 60_000);
 
+  const NEVER_SRC = [
+    "const state = { items: [] };",
+    "state.items.push({ name: 'a' });", // TS2345 against 'never'
+    "const first = state.items[0];",
+    "console.log(first.name);", // TS2339 on 'never'
+    "function add(list = []) { list.push({ n: 1 }); }", // TS2345 against 'never'
+    "const ok = ['a'];",
+    "ok.push(5);", // TS2345 against 'string': a real mistake
+    "console.log(add, ok);",
+  ].join("\n");
+
+  it("JS: arguments/properties against an inferred 'never' are not reported; 'string' mismatches still are", async () => {
+    const d = await run([f("a.js", NEVER_SRC)]);
+    const msgs = d.filter((x) => x.source === "semantic").map((x) => x.message);
+    expect(msgs.filter((m) => m.includes("'never'"))).toEqual([]);
+    expect(msgs.some((m) => m.includes("parameter of type 'string'"))).toBe(true);
+  }, 60_000);
+
+  it("the 'never' artifacts come back under @ts-check, JS + type checking and TS", async () => {
+    for (const [path, content, mode] of [
+      ["a.js", `// @ts-check\n${NEVER_SRC}`, "javascript"],
+      ["a.js", NEVER_SRC, "javascript-checked"],
+      ["a.ts", NEVER_SRC, "javascript"],
+    ] as const) {
+      const d = await run([f(path, content)], mode);
+      expect(d.some((x) => x.code === "TS2345" && x.message.includes("'never'")), `${path} ${mode}`).toBe(true);
+    }
+  }, 60_000);
+
   it("JS: DOM null lookups and unknown properties are warnings; errors under @ts-check and in TS", async () => {
     const src = "document.getElementById('x').value = 3;\nconst o = {};\nconsole.log(o.b);\n";
     const js = await run([f("a.js", src)]);
