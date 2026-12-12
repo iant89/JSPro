@@ -128,10 +128,16 @@ jobs:
           PAGE_URL: ${{ needs.deploy.outputs.page_url }}
         run: |
           base="${PAGE_URL%/}/"
+          version_of() {
+            curl -fsS -H 'Cache-Control: no-cache' "$1" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{console.log(JSON.parse(d).version)}catch{console.log("")}})' || true
+          }
           for i in $(seq 1 30); do
-            live=$(curl -fsS -H 'Cache-Control: no-cache' "${base}version.json?cb=$(date +%s)" | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{try{console.log(JSON.parse(d).version)}catch{console.log("")}})' || true)
-            echo "attempt $i: live version '${live}', expected '${GITHUB_SHA}'"
-            [ "$live" = "$GITHUB_SHA" ] && exit 0
+            # The cache-busted URL shows what the origin serves; the plain URL is what the smoke tests (and users)
+            # will hit, so it must match too. Otherwise a CDN-cached index.html can point at chunks that are gone.
+            fresh=$(version_of "${base}version.json?cb=$(date +%s)")
+            plain=$(version_of "${base}version.json")
+            echo "attempt $i: origin '${fresh}', edge '${plain}', expected '${GITHUB_SHA}'"
+            [ "$fresh" = "$GITHUB_SHA" ] && [ "$plain" = "$GITHUB_SHA" ] && exit 0
             sleep 10
           done
           echo "::error::The live site never served version ${GITHUB_SHA}"
