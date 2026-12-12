@@ -1,5 +1,5 @@
 import { asProjectId, type FileId, type ProjectId } from "../../types/ids";
-import type { ProjectAnalysisDefault } from "../../types/diagnostics";
+import type { HiddenWarnings, ProjectAnalysisDefault } from "../../types/diagnostics";
 import type { Project, ProjectSource } from "../../types/project";
 import type { ConfirmHandler } from "./confirm";
 import type { FileService, NewFileEntry } from "./FileService";
@@ -155,6 +155,17 @@ export class ProjectService {
     if ((project.analysisMode ?? "javascript") === mode) return;
     const { analysisMode: _previous, ...rest } = project;
     const updated: Project = mode === "javascript" ? { ...rest, updatedAt: this.now() } : { ...rest, analysisMode: mode, updatedAt: this.now() };
+    await this.db.putProject(updated);
+    this.projects.set(id, updated);
+    this.emit({ type: "projects" });
+  }
+
+  /** Stores the warnings hidden in a project. Empty rules are stored as an absent field. */
+  async setHiddenWarnings(id: ProjectId, hidden: HiddenWarnings): Promise<void> {
+    const project = this.require(id);
+    const { hiddenWarnings: _previous, ...rest } = project;
+    const empty = hidden.codes.length === 0 && hidden.fingerprints.length === 0;
+    const updated: Project = empty ? { ...rest, updatedAt: this.now() } : { ...rest, hiddenWarnings: hidden, updatedAt: this.now() };
     await this.db.putProject(updated);
     this.projects.set(id, updated);
     this.emit({ type: "projects" });

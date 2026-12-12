@@ -101,8 +101,15 @@ describe("applyPolicy", () => {
       expect(applyPolicy(typed, sem(code))).toBe("error");
     }
   });
+  it("downgrades the comparison/nullish-operand family to warnings only in JavaScript mode", () => {
+    for (const code of [2367, 2678, 2871, 2869]) {
+      expect(applyPolicy(js, sem(code)), String(code)).toBe("warning");
+      expect(applyPolicy(checked, sem(code)), String(code)).toBe("error");
+      expect(applyPolicy(typed, sem(code)), String(code)).toBe("error");
+    }
+  });
   it("keeps the real mistakes in every mode", () => {
-    for (const code of [2304, 2367, 2678, 2871, 2869, 2322]) {
+    for (const code of [2304, 2322]) {
       for (const p of [js, checked, typed]) expect(applyPolicy(p, sem(code))).toBe("error");
     }
   });

@@ -67,6 +67,10 @@ const JAVASCRIPT_WARN: ReadonlySet<number> = new Set([
   2533, // Object is possibly 'null' or 'undefined'
   2722, // Cannot invoke an object which is possibly 'undefined'
   2339, // Property does not exist on type
+  2367, // This comparison appears to be unintentional (types have no overlap)
+  2678, // Type 'X' is not comparable to type 'Y' (switch case)
+  2871, // This expression is always nullish
+  2869, // Right operand of ?? is unreachable because the left operand is never nullish
 ]);
 
 /**

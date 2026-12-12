@@ -53,5 +53,21 @@ export interface StatementInfo {
   diagnosticIds: string[];
 }
 
+/**
+ * Warnings the user chose to hide in one project. Only warnings are ever hidden: an error with a hidden
+ * code (e.g. under @ts-check) still shows. `fingerprints` hold {@link hiddenKeyOf} values.
+ */
+export interface HiddenWarnings {
+  /** Diagnostic codes as displayed, e.g. "TS2367". */
+  codes: string[];
+  /** One occurrence each. */
+  fingerprints: string[];
+}
+
+/** Identity of one occurrence for hiding: the loose fingerprint, so it survives edits that move it. */
+export function hiddenKeyOf(d: Pick<Diagnostic, "fingerprint" | "looseFingerprint">): string {
+  return d.looseFingerprint ?? d.fingerprint;
+}
+
 /** What a project can select as the default analysis mode for its JavaScript files (P6D, D-I). */
 export type ProjectAnalysisDefault = "javascript" | "javascript-checked";

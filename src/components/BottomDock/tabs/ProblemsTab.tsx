@@ -1,9 +1,11 @@
-import { CircleAlert, Info, TriangleAlert } from "lucide-react";
+import { CircleAlert, Eye, EyeOff, Info, TriangleAlert } from "lucide-react";
 import { useMemo } from "react";
 import { diagnosticsActions } from "../../../app/appStore";
 import { useAppServices } from "../../../app/StoreContext";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
-import type { DiagnosticCategory } from "../../../types/diagnostics";
+import type { Diagnostic, DiagnosticCategory } from "../../../types/diagnostics";
+import { ContextMenu, type ContextMenuEntry } from "../../ContextMenu/ContextMenu";
+import { useContextMenu } from "../../ContextMenu/useContextMenu";
 import styles from "../BottomDock.module.css";
 import { groupProblems, locationText, SEVERITIES } from "./problemsModel";
 
@@ -16,13 +18,21 @@ function countOf(counts: { error: number; warning: number; info: number }, categ
 
 /** Problems from the Compiler worker, filtered by severity and grouped by file. Tapping one opens and highlights it. */
 export function ProblemsTab() {
-  const { store, commands, workspace } = useAppServices();
+  const { store, workspace } = useAppServices();
   const diagnostics = useStoreSelector((s) => s.diagnostics);
-  const { items, filter, counts, status, error } = diagnostics;
+  const { items, hiddenItems, showHidden, filter, counts, status, error } = diagnostics;
+  const hiddenIds = useMemo(() => new Set(hiddenItems.map((d) => d.id)), [hiddenItems]);
+  const listed = useMemo(
+    () =>
+      showHidden && hiddenItems.length > 0
+        ? [...items, ...hiddenItems].sort((a, b) => (a.startOffset ?? 0) - (b.startOffset ?? 0))
+        : items,
+    [items, hiddenItems, showHidden],
+  );
   // Paths are read at render time: a rename re-runs analysis, which replaces `items`.
   const groups = useMemo(
-    () => groupProblems(items, filter, (id) => workspace.files.pathOf(id)),
-    [items, filter, workspace],
+    () => groupProblems(listed, filter, (id) => workspace.files.pathOf(id)),
+    [listed, filter, workspace],
   );
   const shown = groups.reduce((n, g) => n + g.items.length, 0);
 
@@ -56,6 +66,17 @@ export function ProblemsTab() {
             </button>
           );
         })}
+        {(hiddenItems.length > 0 || showHidden) && (
+          <button
+            type="button"
+            aria-pressed={showHidden}
+            className={`${styles.filter} ${styles.hiddenToggle} ${showHidden ? styles.filterOn : ""}`}
+            onClick={() => diagnosticsActions.toggleShowHidden(store)}
+          >
+            {showHidden ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
+            Show hidden ({hiddenItems.length})
+          </button>
+        )}
       </div>
       {statusText !== null && (
         <p className={styles.status} role="status">
@@ -69,30 +90,66 @@ export function ProblemsTab() {
             {group.path} <span className={styles.groupCount}>({group.items.length})</span>
           </h3>
           <ul className={styles.problemList}>
-            {group.items.map((d) => {
-              const Icon = ICONS[d.category];
-              const where = locationText(d);
-              return (
-                <li key={d.id}>
-                  <button
-                    type="button"
-                    className={styles.problem}
-                    aria-label={`${d.category}: ${d.message}${where !== "" ? `, line ${d.startLine}, column ${d.startColumn}` : ""}`}
-                    onClick={() => void commands.execute("problems.goTo", { diagnosticId: d.id })}
-                  >
-                    <Icon size={18} aria-hidden="true" className={styles[ICON_CLASS[d.category]]} />
-                    <span className={styles.problemMessage}>{d.message}</span>
-                    <span className={styles.problemMeta}>
-                      {d.code !== undefined ? `${d.code} ` : ""}
-                      {where}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
+            {group.items.map((d) => (
+              <ProblemRow key={d.id} d={d} hidden={hiddenIds.has(d.id)} />
+            ))}
           </ul>
         </section>
       ))}
     </div>
+  );
+}
+
+/**
+ * One problem. Warnings have a context menu (right-click, long-press, Menu key / Shift+F10) to hide them;
+ * a hidden warning, listed under "Show hidden", offers to show it again. Errors cannot be hidden.
+ */
+function ProblemRow({ d, hidden }: { d: Diagnostic; hidden: boolean }) {
+  const { commands } = useAppServices();
+  const menu = useContextMenu();
+  const Icon = ICONS[d.category];
+  const where = locationText(d);
+  const hideable = d.category === "warning";
+  const args = { diagnosticId: d.id };
+  const entries: ContextMenuEntry[] = hidden
+    ? [
+        { kind: "item", id: "unhide", label: "Show this warning again", onSelect: () => void commands.execute("problems.unhideWarning", args) },
+        { kind: "item", id: "unhideAll", label: "Show all hidden warnings", onSelect: () => void commands.execute("problems.unhideAll") },
+      ]
+    : [
+        { kind: "item", id: "hide", label: "Hide this warning", onSelect: () => void commands.execute("problems.hideWarning", args) },
+        ...(d.code !== undefined
+          ? [
+              {
+                kind: "item" as const,
+                id: "hideCode",
+                label: `Hide all ${d.code} warnings`,
+                onSelect: () => void commands.execute("problems.hideWarningCode", args),
+              },
+            ]
+          : []),
+      ];
+  return (
+    <li>
+      <button
+        type="button"
+        className={`${styles.problem} ${hidden ? styles.problemHidden : ""}`}
+        aria-label={`${hidden ? "hidden " : ""}${d.category}: ${d.message}${where !== "" ? `, line ${d.startLine}, column ${d.startColumn}` : ""}`}
+        aria-haspopup={hideable ? "menu" : undefined}
+        // A long-press ends in a click on some browsers; the menu opening must not also navigate.
+        onClick={() => {
+          if (menu.position === null) void commands.execute("problems.goTo", { diagnosticId: d.id });
+        }}
+        {...(hideable ? menu.triggerProps : {})}
+      >
+        <Icon size={18} aria-hidden="true" className={styles[ICON_CLASS[d.category]]} />
+        <span className={styles.problemMessage}>{d.message}</span>
+        <span className={styles.problemMeta}>
+          {d.code !== undefined ? `${d.code} ` : ""}
+          {where}
+        </span>
+      </button>
+      {hideable && <ContextMenu position={menu.position} entries={entries} label="Warning actions" onClose={menu.close} />}
+    </li>
   );
 }
