@@ -138,15 +138,17 @@ Runs before Phase 7. Plan: `plans/phase6e-plan.md`.
 - [x] **P6E-03 — Light and high-contrast themes** · P6E-01, P6E-02, D-J · FE/sonnet · *themes per D-J, Match system, Appearance theme picker with live switch* · *contrast unit, RTL, E2E switch + reload + prefers-color-scheme*
 - [x] **P6E-04 — Expose wired settings** · P6E-02 · QF/haiku · *font family, tab size, line wrapping, diagnostics delay, preview auto-refresh, keep console* · *RTL per control*
 
-## Phase 7 — Integration and mobile polish
+## Phase 7 — Integration and mobile polish (complete, except the real-iPhone VoiceOver check)
 
 - [x] **P7-01 — Command coverage audit** · Phases 2–6E · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
-- [ ] **P7-02 — Mobile audit suite** · Phases 2–6E · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
-- [ ] **P7-03 — Fix audit findings** · P7-02 · QF/haiku (reviewed by OR) · *all audit failures resolved* · *re-run failing audit cases*
+- [x] **P7-02 — Mobile audit suite** · Phases 2–6E · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
+- [x] **P7-03 — Fix audit findings** · P7-02 · QF/haiku (reviewed by OR) · *all audit failures resolved* · *re-run failing audit cases*
 - [x] **P7-04 — Cross-panel navigation** · Phases 2–6E · FE/sonnet · *diagnostic/statement/timeline/frame selection activates tab, scrolls, selects, highlights; keyboard operable; toast on missing file or stale location* · *E2E flows*
-- [ ] **P7-06 — Accessibility pass** · Phases 2–6E, D-E · FE/sonnet · *axe on every surface (fail on serious/critical), accessible names, dialog focus trap and restore, Escape closes, live regions* · *E2E a11y suite*
-- [ ] **P7-07 — Perf + main-thread TS guard** · Phases 2–6E · TD/sonnet · *build check fails if an entry chunk contains TypeScript compiler code; first analysis starts after first paint* · *unit test for the check script*
+- [x] **P7-06 — Accessibility pass** · Phases 2–6E, D-E · FE/sonnet · *axe on every surface (fail on serious/critical), accessible names, dialog focus trap and restore, Escape closes, live regions* · *E2E a11y suite*
+- [x] **P7-07 — Perf + main-thread TS guard** · Phases 2–6E · TD/sonnet · *build check fails if an entry chunk contains TypeScript compiler code; first analysis starts after first paint* · *unit test for the check script*
   Note: P7-04 was split into P7-04, P7-06 and P7-07 (`plans/phase7-plan.md`).
+  Follow-up (PR 105, done): the tab close button is one control after the tab strip and closes the active tab; the Explorer ⋯ is one control after the tree and acts on the selected row. Long press and right-click still open the menu on any row.
+  Before Phase 8: a real-iPhone VoiceOver check, to be done by Ian. The axe suite runs in Chromium only.
 
 ## Phase 8 — Final verification and deployment
 
