@@ -120,7 +120,7 @@ Runs before Phase 7. Plan: `plans/phase6c-plan.md`.
 - [x] **P6C-06 — Import uses saved token** · P6C-03 · FE/sonnet · *GitHub import offers a saved vault token next to the session-only field* · *RTL + E2E saved-token path*
 - [x] **P6C-07 — Commit and push dialog** · P6C-03, P6C-05 · FE/sonnet · *Commit & Push: changed files, message, branch, optional PR, progress and Cancel, plain-word errors* · *RTL + E2E with mocked GitHub routes on desktop and Pixel*
 
-## Phase 6D — Language-aware diagnostics (P6D-03 open)
+## Phase 6D — Language-aware diagnostics (P6D-03 deferred)
 
 Added 2026-12-10 at Ian's request. Runs alongside Phase 6C, before Phase 7. Plan: `plans/phase6d-plan.md`.
 
@@ -128,6 +128,7 @@ Added 2026-12-10 at Ian's request. Runs alongside Phase 6C, before Phase 7. Plan
 - [x] **P6D-02 — Per-project analysis mode UI** · P6D-01 · FE/sonnet · *`Project.analysisMode` (JavaScript / JavaScript + type checking), Settings > Diagnostics selector, StatusBar effective-mode indicator (.ts/.tsx fixed "TypeScript (strict)"), re-analysis on change* · *RTL + E2E desktop and Pixel*
   Note: the selector sits in the Diagnostics group of today's Settings drawer (PR 92); P6E-02 moves it, unchanged, into the sidebar's Diagnostics section.
 - [ ] **P6D-03 — Spike: separate JS/TS LanguageServices** · P6D-02 · OR/opus · *go/no-go note with measurements* · —
+  Deferred past 1.0 by Ian (D-N, 2026-12-12); listed as a remaining item in the final report.
 
 ## Phase 6E — Themes and Settings sidebar (complete)
 
@@ -138,7 +139,7 @@ Runs before Phase 7. Plan: `plans/phase6e-plan.md`.
 - [x] **P6E-03 — Light and high-contrast themes** · P6E-01, P6E-02, D-J · FE/sonnet · *themes per D-J, Match system, Appearance theme picker with live switch* · *contrast unit, RTL, E2E switch + reload + prefers-color-scheme*
 - [x] **P6E-04 — Expose wired settings** · P6E-02 · QF/haiku · *font family, tab size, line wrapping, diagnostics delay, preview auto-refresh, keep console* · *RTL per control*
 
-## Phase 7 — Integration and mobile polish (complete, except the real-iPhone VoiceOver check)
+## Phase 7 — Integration and mobile polish (complete)
 
 - [x] **P7-01 — Command coverage audit** · Phases 2–6E · OR/opus · *every PROMPT §5 menu item is a working command with shortcut where sensible* · *RTL table test over registry*
 - [x] **P7-02 — Mobile audit suite** · Phases 2–6E · TD/sonnet · *16px inputs, 44px targets, touch-action, gesture lock, dvh, drawers, dock persistence on all mobile profiles* · *E2E audit green*
@@ -148,13 +149,18 @@ Runs before Phase 7. Plan: `plans/phase6e-plan.md`.
 - [x] **P7-07 — Perf + main-thread TS guard** · Phases 2–6E · TD/sonnet · *build check fails if an entry chunk contains TypeScript compiler code; first analysis starts after first paint* · *unit test for the check script*
   Note: P7-04 was split into P7-04, P7-06 and P7-07 (`plans/phase7-plan.md`).
   Follow-up (PR 105, done): the tab close button is one control after the tab strip and closes the active tab; the Explorer ⋯ is one control after the tree and acts on the selected row. Long press and right-click still open the menu on any row.
-  Before Phase 8: a real-iPhone VoiceOver check, to be done by Ian. The axe suite also runs on iPhone/WebKit in CI, but it checks the DOM, not what VoiceOver reads.
+  The real-iPhone VoiceOver check moved to P8-04 (Ian's real-device checklist).
 
 ## Phase 8 — Final verification and deployment
 
-- [ ] **P8-01 — Full verification run** · Phase 7 · TD/sonnet · *typecheck, Vitest, Playwright (3 profiles), build — all actually executed* · *full suite*
-- [ ] **P8-02 — Pages deploy verification** · P8-01 · TD/sonnet · *live site: assets, workers, hard refresh, mobile load* · *E2E against deployed URL*
-- [ ] **P8-03 — README limitations + final report** · P8-02 · OR/opus · *README matches reality; report per PROMPT §23* · —
+Plan: plans/phase8-plan.md. Decisions (Ian, 2026-12-12): D-M live checks run as a post-deploy CI smoke job, and the cloud environment may reach the live site; D-N defer P6D-03; D-O release 1.0.0.
+
+- [x] **P8-01 — Full verification run** · Phase 7 · TD/sonnet · *typecheck, Vitest, Playwright desktop and Pixel with retries 0 and repeat-each 3, build, bundle and TS guard, npm audit; findings file only* · *full suite* — 1241 unit, 813 e2e passed, 0 failed; one CI-only WebKit flake fixed in PR 108
+- [~] **P8-02 — Live site smoke test** · D-M · TD/sonnet · *`tests/smoke/live.spec.ts`; runs in PR CI against `vite preview` and after each deploy against the live URL (`smoke-live`), waiting for `version.json` to match the commit* · *smoke on 3 profiles* — PR 107; stays in progress until the `smoke-live` job of the main deploy is green
+- [x] **P8-03 — README fact sheet** · P8-01, P8-02 · OR/opus, applied by QF/haiku · *README matches main* · — (this PR)
+- [ ] **P8-04 — Real-device checklist** · P8-02 · Ian · *iPhone Safari (and Android Chrome) checklist in the plan appendix, including VoiceOver* · *manual*
+- [ ] **P8-05 — Final report** · P8-03, P8-04 · OR/opus · *report per PROMPT §23 in `plans/final-report.md`; nothing unverified reported as passing* · —
+- [ ] **P8-06 — Release 1.0.0** · P8-05, D-O · QF/haiku · *`package.json`, `package-lock.json` and `APP_VERSION` at 1.0.0; Ian tags `v1.0.0` after a green deploy* · *appInfo unit test*
 
 ---
 
