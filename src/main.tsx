@@ -35,9 +35,33 @@ function bootStage(value: number, label: string) {
   if (text !== null) text.textContent = label;
 }
 
-/** Removes the splash once React has committed the first frame. */
+/**
+ * Fades the splash out once React has committed the first frame, then removes it. The CSS transition is
+ * disabled under prefers-reduced-motion, so there the splash is removed straight away. The splash never
+ * blocks input while it fades (pointer-events: none), and a timer covers a transition that never fires.
+ */
 function dismissSplash() {
-  requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById("boot-splash")?.remove()));
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      const splash = document.getElementById("boot-splash");
+      if (splash === null) return;
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+      if (reduced) {
+        splash.remove();
+        return;
+      }
+      splash.classList.add("boot-leaving");
+      const timer = window.setTimeout(() => splash.remove(), 400);
+      splash.addEventListener(
+        "transitionend",
+        () => {
+          window.clearTimeout(timer);
+          splash.remove();
+        },
+        { once: true },
+      );
+    }),
+  );
 }
 
 async function start() {

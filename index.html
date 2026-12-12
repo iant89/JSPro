@@ -29,18 +29,20 @@
       :root[data-theme="light"] { --boot-bg: #ffffff; --boot-text: #1b1f24; --boot-track: #cfd3da; --boot-accent: #1d4ed8; --boot-muted: #4b5360; }
       :root[data-theme="high-contrast"] { --boot-bg: #000000; --boot-text: #ffffff; --boot-track: #8c8c8c; --boot-accent: #6cb6ff; --boot-muted: #d4d4d4; }
       #boot-splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); background: var(--boot-bg); color: var(--boot-text); font: 16px/1.4 system-ui, -apple-system, sans-serif; }
-      #boot-splash .boot-title { font-size: 28px; font-weight: 700; letter-spacing: 0.02em; }
+      #boot-splash { transition: opacity 0.25s ease-out; }
+      #boot-splash.boot-leaving { opacity: 0; pointer-events: none; }
+      #boot-splash .boot-logo { display: block; width: min(192px, 50vw); height: auto; aspect-ratio: 1; }
       #boot-splash progress { appearance: none; -webkit-appearance: none; width: min(280px, 80vw); height: 8px; border: 0; border-radius: 4px; background: var(--boot-track); overflow: hidden; }
       #boot-splash progress::-webkit-progress-bar { background: var(--boot-track); }
       #boot-splash progress::-webkit-progress-value { background: var(--boot-accent); transition: width 0.2s ease-out; }
       #boot-splash progress::-moz-progress-bar { background: var(--boot-accent); }
       #boot-splash .boot-label { margin: 0; color: var(--boot-muted); }
-      @media (prefers-reduced-motion: reduce) { #boot-splash progress::-webkit-progress-value { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { #boot-splash { transition: none; } #boot-splash progress::-webkit-progress-value { transition: none; } }
     </style>
   </head>
   <body>
     <div id="boot-splash" role="status" aria-live="polite">
-      <div class="boot-title">JSPro</div>
+      <img class="boot-logo" src="/logo-512.webp" width="192" height="192" alt="JSPro" decoding="async" fetchpriority="high" />
       <progress id="boot-progress" max="4" value="1" aria-label="Loading JSPro"></progress>
       <p id="boot-label" class="boot-label">Downloading app…</p>
     </div>
