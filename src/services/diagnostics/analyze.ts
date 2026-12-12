@@ -248,14 +248,16 @@ export class AnalysisSession {
     const fromTs = (source: DiagnosticSource, d: ts.Diagnostic, forced?: DiagnosticCategory) => {
       const start = d.start ?? 0;
       const end = start + (d.length ?? 0);
+      const text = ts.flattenDiagnosticMessageText(d.messageText, "\n");
       const category = applyPolicy(policy, {
+        message: text,
         code: d.code,
         source,
         category: forced ?? mapCategory(d.category),
         relativeSpecifier: isRelativeSpecifierAt(sourceFile, start),
       });
       if (category === null) return;
-      push(source, category, `TS${d.code}`, ts.flattenDiagnosticMessageText(d.messageText, "\n"), start, end);
+      push(source, category, `TS${d.code}`, text, start, end);
     };
 
     for (const d of service.getSyntacticDiagnostics(key)) fromTs("parser", d);
