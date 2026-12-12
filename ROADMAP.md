@@ -156,7 +156,7 @@ Runs before Phase 7. Plan: `plans/phase6e-plan.md`.
 Plan: plans/phase8-plan.md. Decisions (Ian, 2026-12-12): D-M live checks run as a post-deploy CI smoke job, and the cloud environment may reach the live site; D-N defer P6D-03; D-O release 1.0.0.
 
 - [x] **P8-01 — Full verification run** · Phase 7 · TD/sonnet · *typecheck, Vitest, Playwright desktop and Pixel with retries 0 and repeat-each 3, build, bundle and TS guard, npm audit; findings file only* · *full suite* — 1241 unit, 813 e2e passed, 0 failed; one CI-only WebKit flake fixed in PR 108
-- [~] **P8-02 — Live site smoke test** · D-M · TD/sonnet · *`tests/smoke/live.spec.ts`; runs in PR CI against `vite preview` and after each deploy against the live URL (`smoke-live`), waiting for `version.json` to match the commit* · *smoke on 3 profiles* — PR 107; stays in progress until the `smoke-live` job of the main deploy is green
+- [x] **P8-02 — Live site smoke test** · D-M · TD/sonnet · *`tests/smoke/live.spec.ts`; runs in PR CI against `vite preview` and after each deploy against the live URL (`smoke-live`), waiting for `version.json` to match the commit* · *smoke on 3 profiles* — PR 107; first green `smoke-live` on main run 49028268015 (commit bf78674): 24 of 24 tests on desktop Chromium, iPhone WebKit and Pixel Chromium
 - [x] **P8-03 — README fact sheet** · P8-01, P8-02 · OR/opus, applied by QF/haiku · *README matches main* · — (this PR)
 - [ ] **P8-04 — Real-device checklist** · P8-02 · Ian · *iPhone Safari (and Android Chrome) checklist in the plan appendix, including VoiceOver* · *manual*
 - [ ] **P8-05 — Final report** · P8-03, P8-04 · OR/opus · *report per PROMPT §23 in `plans/final-report.md`; nothing unverified reported as passing* · —
