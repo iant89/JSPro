@@ -193,12 +193,13 @@ Documented limits: async callbacks and generators are recorded in the order they
 
 ## 10. Build and deploy
 
+- Accessibility (P7-06): `@axe-core/playwright` runs in `tests/e2e/a11y.spec.ts` on every surface in all three themes, and fails on serious or critical findings. One allow-list entry covers `.cm-scroller` (scrollable-region-focusable). The app-wide dialog focus trap is `useDialogTabTrap` in `src/hooks/trapTabFocus.ts`, installed in `App.tsx`. It relies on `aria-modal`, so every new modal dialog must set `aria-modal="true"`.
 - Vite `base: "/JSPro/"` (repo name, case-sensitive) for `vite build` and `vite preview`; the dev server uses `/`. Playwright runs against the built site under `/JSPro/`.
 - Workers via `new Worker(new URL("./x.worker.ts", import.meta.url), { type: "module" })` so Vite bundles them with hashed paths under the base.
 - Single-page app, no client routing, so refreshes never 404.
 - `deploy.yml`: checkout → setup Node (LTS) → `npm ci` → `tsc --noEmit` → Vitest → Playwright (Chromium + WebKit, desktop + mobile profiles) → `vite build` → `actions/upload-pages-artifact` → `actions/deploy-pages`. Deploy only on `main` and only if every step passes. Repository Settings → Pages must be set to "GitHub Actions" (one-time manual step).
 
-**Bundle rule (P4-11)**: main-bundle code must not import CodeMirror at runtime, only types. Commands and the toolbar reach CodeMirror only through `EditorSession` methods. CodeMirror is a lazy chunk of about 523 kB, and `npm run check:bundle` in CI fails if the entry chunk goes over 600 kB. PR #55 raised the budget from 450 kB at Ian's request; the entry chunk is now about 418 kB. The Debugger and Timeline tabs are lazy chunks. `index.html` shows a boot splash with a stage-based progress bar, which is removed after the first render.
+**Bundle rule (P4-11)**: main-bundle code must not import CodeMirror at runtime, only types. Commands and the toolbar reach CodeMirror only through `EditorSession` methods. CodeMirror is a lazy chunk of about 523 kB, and `npm run check:bundle` in CI fails if the entry chunk goes over 600 kB. PR #55 raised the budget from 450 kB at Ian's request. The Debugger and Timeline tabs are lazy chunks. `npm run check:ts-guard` (`scripts/check-main-thread-ts.mjs`, a CI step after `check:bundle`) fails if any chunk statically reachable from `index.html` contains TypeScript compiler markers. The first diagnostics run waits for first paint and idle (`src/services/diagnostics/idleGate.ts`, through `DiagnosticService`'s start gate), so the Compiler worker, with its `typescript` and `lib.dom` payloads, is never requested during boot. The entry chunk is about 508 kB. `index.html` shows a boot splash with a stage-based progress bar, which is removed after the first render.
 
 ## 11. Decisions made in this proposal
 

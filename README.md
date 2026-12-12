@@ -53,6 +53,8 @@ npm run typecheck    # tsc --noEmit
 npm test             # Vitest unit + integration
 npm run test:e2e     # Playwright against the production build at /JSPro/
 npm run build        # dist/
+npm run check:bundle # fails if the entry chunk is over 600 kB
+npm run check:ts-guard # fails if the entry chunks contain TypeScript compiler code
 npm run preview      # serve dist/ at http://localhost:4173/JSPro/
 ```
 
