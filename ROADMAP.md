@@ -148,7 +148,7 @@ Runs before Phase 7. Plan: `plans/phase6e-plan.md`.
 - [x] **P7-07 — Perf + main-thread TS guard** · Phases 2–6E · TD/sonnet · *build check fails if an entry chunk contains TypeScript compiler code; first analysis starts after first paint* · *unit test for the check script*
   Note: P7-04 was split into P7-04, P7-06 and P7-07 (`plans/phase7-plan.md`).
   Follow-up (PR 105, done): the tab close button is one control after the tab strip and closes the active tab; the Explorer ⋯ is one control after the tree and acts on the selected row. Long press and right-click still open the menu on any row.
-  Before Phase 8: a real-iPhone VoiceOver check, to be done by Ian. The axe suite runs in Chromium only.
+  Before Phase 8: a real-iPhone VoiceOver check, to be done by Ian. The axe suite also runs on iPhone/WebKit in CI, but it checks the DOM, not what VoiceOver reads.
 
 ## Phase 8 — Final verification and deployment
 
