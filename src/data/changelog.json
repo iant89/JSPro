@@ -3,6 +3,18 @@
   "entries": [
     {
       "date": "2026-12-12",
+      "pr": 114,
+      "commit": "07dd86b",
+      "title": "Dock hides with the keyboard",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "On phones the bottom dock now hides completely while the on-screen keyboard is open, and comes back as it was when the keyboard closes."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
       "pr": 111,
       "commit": "78e4124",
       "title": "Logo on the loading screen",
