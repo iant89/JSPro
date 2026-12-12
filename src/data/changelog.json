@@ -169,7 +169,7 @@
       "changes": [
         {
           "type": "changed",
-          "text": "Colours moved to theme tokens and a theme service, with a contrast check in the build."
+          "text": "Colours moved to theme tokens and a theme service, with a contrast check in the tests."
         }
       ]
     },
