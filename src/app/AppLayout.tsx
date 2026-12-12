@@ -38,7 +38,7 @@ export function AppLayout() {
   const { store, commands } = useAppServices();
   const mobile = useIsMobileLayout();
   const viewport = useVisualViewport();
-  const hideDock = useHideDockOnKeyboard(mobile, viewport.keyboardInset);
+  const hideDock = useHideDockOnKeyboard(store, mobile, viewport.keyboardInset);
   const explorerOpen = useStoreSelector((s) => s.layout.explorerOpen);
   const explorerWidth = useStoreSelector((s) => s.layout.explorerWidth);
   const previewOpen = useStoreSelector((s) => s.layout.previewOpen);

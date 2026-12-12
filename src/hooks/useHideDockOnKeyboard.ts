@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { AppStore } from "../app/appStore";
 
 /**
  * Smaller insets are browser chrome (URL bar) resizing, not an on-screen keyboard.
@@ -29,8 +30,14 @@ export function isInsideDock(el: Element | null): boolean {
  * editable element focused outside the dock. Focus inside the dock (the console
  * input) keeps it visible. Nothing is written to the store, so the dock's
  * open/closed state, tab and height are exactly as before when the keyboard closes.
+ *
+ * While hidden, a change to the dock's open state or tab, or a run starting, is a
+ * request to see the dock (Run, Analyze, Record & Trace, menu entries). The focused
+ * editable element is blurred then, which dismisses the keyboard and brings the dock
+ * back. This cannot loop because this hook never writes those values. (iOS Safari
+ * buttons do not take focus, so a tap on Run alone would not release the editor.)
  */
-export function useHideDockOnKeyboard(mobile: boolean, keyboardInset: number): boolean {
+export function useHideDockOnKeyboard(store: AppStore, mobile: boolean, keyboardInset: number): boolean {
   const [editableFocus, setEditableFocus] = useState<"none" | "editor" | "dock">(() => classify(document.activeElement));
 
   useEffect(() => {
@@ -51,7 +58,24 @@ export function useHideDockOnKeyboard(mobile: boolean, keyboardInset: number): b
     };
   }, []);
 
-  return mobile && keyboardInset >= KEYBOARD_INSET_THRESHOLD && editableFocus === "editor";
+  const hidden = mobile && keyboardInset >= KEYBOARD_INSET_THRESHOLD && editableFocus === "editor";
+
+  useEffect(() => {
+    if (!hidden) return;
+    const snapshot = () => {
+      const { layout, execution } = store.getState();
+      return { open: layout.dockOpen, tab: layout.dockTab, starting: execution.status === "Starting" };
+    };
+    let last = snapshot();
+    return store.subscribe(() => {
+      const next = snapshot();
+      const requested = next.open !== last.open || next.tab !== last.tab || (next.starting && !last.starting);
+      last = next;
+      if (requested && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    });
+  }, [store, hidden]);
+
+  return hidden;
 }
 
 function classify(el: Element | null): "none" | "editor" | "dock" {

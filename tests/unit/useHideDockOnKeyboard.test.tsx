@@ -1,5 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { layoutActions, executionActions } from "../../src/app/appStore";
+import { createServices } from "./testUtils";
 import { DOCK_ROOT_ATTRIBUTE, useHideDockOnKeyboard } from "../../src/hooks/useHideDockOnKeyboard";
 
 afterEach(() => {
@@ -18,9 +20,10 @@ function field(inDock: boolean, tag: "input" | "textarea" = "textarea"): HTMLEle
 const tick = () => act(async () => { await new Promise((r) => setTimeout(r, 5)); });
 
 async function setup(mobile = true, inset = 0) {
-  const hook = renderHook(({ m, i }) => useHideDockOnKeyboard(m, i), { initialProps: { m: mobile, i: inset } });
+  const { store } = createServices();
+  const hook = renderHook(({ m, i }) => useHideDockOnKeyboard(store, m, i), { initialProps: { m: mobile, i: inset } });
   await tick();
-  return hook;
+  return { ...hook, store };
 }
 
 describe("useHideDockOnKeyboard", () => {
@@ -80,5 +83,39 @@ describe("useHideDockOnKeyboard", () => {
     ed.blur();
     await tick();
     expect(result.current).toBe(false);
+  });
+
+  it("blurs the editor so the dock returns when a dock tab is requested while hidden", async () => {
+    const { result, store } = await setup(true, 300);
+    const ed = field(false);
+    ed.focus();
+    await tick();
+    expect(result.current).toBe(true);
+    act(() => layoutActions.showDockTab(store, "problems"));
+    await tick();
+    expect(document.activeElement).not.toBe(ed);
+    expect(result.current).toBe(false);
+  });
+
+  it("blurs the editor when a run starts while hidden", async () => {
+    const { result, store } = await setup(true, 300);
+    const ed = field(false);
+    ed.focus();
+    await tick();
+    act(() => executionActions.setStatus(store, "Starting"));
+    await tick();
+    expect(document.activeElement).not.toBe(ed);
+    expect(result.current).toBe(false);
+  });
+
+  it("leaves focus alone for unrelated store changes while hidden", async () => {
+    const { result, store } = await setup(true, 300);
+    const ed = field(false);
+    ed.focus();
+    await tick();
+    act(() => layoutActions.patch(store, { dockHeight: 200 }));
+    await tick();
+    expect(document.activeElement).toBe(ed);
+    expect(result.current).toBe(true);
   });
 });

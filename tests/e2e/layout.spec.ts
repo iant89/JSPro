@@ -200,4 +200,25 @@ test.describe("bottom dock and the on-screen keyboard", () => {
       await setKeyboard(0);
     }
   });
+
+  test("Run brings the dock back even when the tap keeps editor focus (iOS Safari buttons)", async ({ page }, testInfo) => {
+    test.skip(!isMobile(testInfo.project.name), "phone layout only");
+    await page.goto("./");
+    await expect(page.getByRole("heading", { name: "JSPro" })).toBeVisible();
+    await openFile(page, "main.ts");
+    const dock = page.getByRole("region", { name: "Bottom dock" });
+    const editor = page.getByRole("main", { name: "Editor" }).locator(".cm-content");
+    await editor.focus();
+    await page.evaluate(() => {
+      // iOS Safari: tapping a button does not move focus. Emulate by cancelling mousedown's default.
+      document.addEventListener("mousedown", (e) => e.preventDefault(), true);
+      const vv = window.visualViewport;
+      if (vv === null) throw new Error("no visualViewport");
+      Object.defineProperty(vv, "height", { configurable: true, get: () => window.innerHeight - 300 });
+      vv.dispatchEvent(new Event("resize"));
+    });
+    await expect(dock).toBeHidden();
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(dock).toBeVisible();
+  });
 });
