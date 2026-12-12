@@ -241,6 +241,14 @@ test.describe("mobile audit: surfaces", () => {
     await auditSurface(page, "Keyboard Shortcuts", { mobile });
   });
 
+  test("About dialog with changelog", async ({ page }, testInfo) => {
+    const mobile = isMobile(testInfo.project.name);
+    await menuCommand(page, mobile, "Help", /About JSPro/);
+    await expect(page.getByRole("dialog", { name: /About/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Changelog" })).toBeVisible();
+    await auditSurface(page, "About + Changelog", { mobile });
+  });
+
   test("confirm dialog and Explorer actions menu", async ({ page }, testInfo) => {
     const mobile = isMobile(testInfo.project.name);
     await openExplorer(page, mobile);

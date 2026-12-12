@@ -5,6 +5,7 @@ import { uiActions } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import styles from "./AboutDialog.module.css";
+import { ChangelogSection } from "./ChangelogSection";
 
 export function AboutDialog() {
   const open = useStoreSelector((s) => s.ui.aboutOpen);
@@ -52,6 +53,7 @@ function AboutDialogContent() {
         <div className={styles.body}>
           <p className={styles.description}>{APP_DESCRIPTION}</p>
           <p className={styles.version}>Version {APP_VERSION}</p>
+          <ChangelogSection />
         </div>
       </div>
     </div>
