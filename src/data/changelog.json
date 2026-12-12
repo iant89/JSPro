@@ -21,7 +21,7 @@
       "changes": [
         {
           "type": "added",
-          "text": "The About dialog now lists what changed in each release."
+          "text": "The About dialog now has a changelog of what changed, newest first."
         }
       ]
     },
