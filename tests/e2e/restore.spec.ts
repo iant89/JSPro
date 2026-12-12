@@ -55,10 +55,15 @@ test("with autosave off, edits are not saved by the timer", async ({ page }) => 
   );
   await page.reload();
   // The tab is restored when the session was written before the reload; otherwise open it.
-  // Either can be showing (or both while the session restores), so wait on the first match.
-  await expect(page.getByRole("button", { name: "Open file", exact: true }).or(page.getByRole("list", { name: "Files", exact: true })).first()).toBeVisible();
-  if ((await page.getByRole("tab", { name: "main.ts", exact: true }).count()) === 0) await openFile(page, "main.ts");
-  await expect(page.getByRole("tab", { name: "main.ts", exact: true })).toBeVisible();
+  // Restore can land a moment after the first paint, so wait for the tab itself (auto-waiting) before
+  // deciding to open the file. A non-waiting count() check here raced the restore on WebKit.
+  const mainTab = page.getByRole("tab", { name: "main.ts", exact: true });
+  const restored = await mainTab.waitFor({ state: "visible", timeout: 3_000 }).then(
+    () => true,
+    () => false,
+  );
+  if (!restored) await openFile(page, "main.ts");
+  await expect(mainTab).toBeVisible();
   await page.locator(".cm-content").click();
   await page.keyboard.type("x");
   await page.waitForTimeout(2000);
