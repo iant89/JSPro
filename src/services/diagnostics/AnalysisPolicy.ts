@@ -31,6 +31,8 @@ export interface PolicyInput {
   category: DiagnosticCategory;
   /** For TS2307/TS7016: whether the unresolved specifier is relative. */
   relativeSpecifier?: boolean;
+  /** Flattened message text; only consulted for the `never` rule in JavaScript mode. */
+  message?: string;
 }
 
 /** Artifacts of the virtual project, not mistakes in it. Apply in every mode. */
@@ -66,6 +68,24 @@ const JAVASCRIPT_WARN: ReadonlySet<number> = new Set([
   2722, // Cannot invoke an object which is possibly 'undefined'
   2339, // Property does not exist on type
 ]);
+
+/**
+ * JavaScript mode: an empty array literal inside an object, default parameter or `[].concat(...)` is typed
+ * `never[]` under `strict`, and JS has no way to annotate it. Everything done with it then fails against
+ * `never`. Those are artifacts of inference, not mistakes, so they are dropped; the same code against a
+ * real type (`'string'`) still shows.
+ */
+const NEVER_ARTIFACT: ReadonlySet<number> = new Set([
+  2345, // Argument of type 'X' is not assignable to parameter of type 'never'
+  2769, // No overload matches this call (every overload failed on 'never')
+  2322, // Type 'X' is not assignable to type 'never'
+  2339, // Property 'x' does not exist on type 'never'
+  2488, // Type 'never' must have a '[Symbol.iterator]()'
+]);
+
+function mentionsNever(message: string | undefined): boolean {
+  return message !== undefined && /\bof type 'never'|\bto type 'never'|\bon type 'never'|\btype 'never'/.test(message);
+}
 
 export function scriptLanguageOf(path: string): ScriptLanguage | null {
   const language = languageForFileName(path);
@@ -123,6 +143,7 @@ export function applyPolicy(policy: AnalysisPolicy, d: PolicyInput): DiagnosticC
   if (UNRESOLVED_MODULE.has(d.code) && d.relativeSpecifier === false) return "information";
   if (policy.mode === "javascript") {
     if (JAVASCRIPT_DROP.has(d.code)) return null;
+    if (NEVER_ARTIFACT.has(d.code) && mentionsNever(d.message)) return null;
     if (JAVASCRIPT_WARN.has(d.code) && d.category === "error") return "warning";
   }
   return d.category;
