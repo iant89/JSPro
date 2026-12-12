@@ -1,5 +1,5 @@
 import type { FileId } from "../../types/ids";
-import type { Diagnostic, DiagnosticCategory } from "../../types/diagnostics";
+import { hiddenKeyOf, type Diagnostic, type DiagnosticCategory, type HiddenWarnings } from "../../types/diagnostics";
 import type { Store } from "../createStore";
 
 export type DiagnosticsStatus = "idle" | "analyzing" | "ready" | "error";
@@ -24,8 +24,16 @@ export interface ProblemFocus {
 /** Diagnostics for the active project. Filled by DiagnosticService (P4-07); the Problems tab reads it (P4-08). */
 export interface DiagnosticsSlice {
   counts: { error: number; warning: number; info: number };
-  /** All diagnostics of the last completed analysis, sorted by file then position. */
+  /** Visible diagnostics of the last completed analysis, sorted by file then position. Hidden warnings are not in here. */
   items: Diagnostic[];
+  /** Warnings the user hid (project rules applied to the last analysis). Never counted, never marked in the editor. */
+  hiddenItems: Diagnostic[];
+  /** Every diagnostic of the last analysis, so changing the hide rules needs no re-analysis. */
+  all: Diagnostic[];
+  /** The active project's hide rules. */
+  hiddenRules: HiddenWarnings;
+  /** Problems tab: list the hidden warnings too (dimmed, with a way to unhide). */
+  showHidden: boolean;
   status: DiagnosticsStatus;
   /** Version of the analysis that produced `items`; 0 before the first one. */
   version: number;
@@ -42,6 +50,10 @@ export function createDiagnosticsSlice(): DiagnosticsSlice {
   return {
     counts: { error: 0, warning: 0, info: 0 },
     items: [],
+    hiddenItems: [],
+    all: [],
+    hiddenRules: { codes: [], fingerprints: [] },
+    showHidden: false,
     status: "idle",
     version: 0,
     durationMs: null,
@@ -61,6 +73,28 @@ export function countDiagnostics(items: readonly Diagnostic[]): DiagnosticsSlice
   return counts;
 }
 
+/** Splits diagnostics by the hide rules. Only warnings can be hidden. */
+export function partitionHidden(
+  all: readonly Diagnostic[],
+  rules: HiddenWarnings,
+): { items: Diagnostic[]; hiddenItems: Diagnostic[] } {
+  if (rules.codes.length === 0 && rules.fingerprints.length === 0) return { items: [...all], hiddenItems: [] };
+  const codes = new Set(rules.codes);
+  const keys = new Set(rules.fingerprints);
+  const items: Diagnostic[] = [];
+  const hiddenItems: Diagnostic[] = [];
+  for (const d of all) {
+    const hide = d.category === "warning" && ((d.code !== undefined && codes.has(d.code)) || keys.has(hiddenKeyOf(d)));
+    (hide ? hiddenItems : items).push(d);
+  }
+  return { items, hiddenItems };
+}
+
+function withRules(d: DiagnosticsSlice, all: Diagnostic[], rules: HiddenWarnings): DiagnosticsSlice {
+  const { items, hiddenItems } = partitionHidden(all, rules);
+  return { ...d, all, hiddenRules: rules, items, hiddenItems, counts: countDiagnostics(items) };
+}
+
 type HasDiagnostics = { diagnostics: DiagnosticsSlice };
 
 let focusNonce = 0;
@@ -77,9 +111,7 @@ export const diagnosticsActions = {
     store.setState((s) => ({
       ...s,
       diagnostics: {
-        ...s.diagnostics,
-        counts: countDiagnostics(result.diagnostics),
-        items: result.diagnostics,
+        ...withRules(s.diagnostics, result.diagnostics, s.diagnostics.hiddenRules),
         status: "ready",
         version: result.version,
         durationMs: result.durationMs,
@@ -95,8 +127,26 @@ export const diagnosticsActions = {
         ...createDiagnosticsSlice(),
         version: s.diagnostics.version,
         filter: s.diagnostics.filter,
+        hiddenRules: s.diagnostics.hiddenRules,
+        showHidden: s.diagnostics.showHidden,
       },
     })),
+  /** Applies a project's hide rules to the last analysis. A no-op when the rules are unchanged. */
+  setHiddenRules: <S extends HasDiagnostics>(store: Store<S>, rules: HiddenWarnings) =>
+    store.setState((s) => {
+      const prev = s.diagnostics.hiddenRules;
+      if (
+        prev.codes.length === rules.codes.length &&
+        prev.fingerprints.length === rules.fingerprints.length &&
+        prev.codes.every((c, i) => c === rules.codes[i]) &&
+        prev.fingerprints.every((f, i) => f === rules.fingerprints[i])
+      ) {
+        return s;
+      }
+      return { ...s, diagnostics: withRules(s.diagnostics, s.diagnostics.all, rules) };
+    }),
+  toggleShowHidden: <S extends HasDiagnostics>(store: Store<S>) =>
+    store.setState((s) => ({ ...s, diagnostics: { ...s.diagnostics, showHidden: !s.diagnostics.showHidden } })),
   toggleSeverity: <S extends HasDiagnostics>(store: Store<S>, category: DiagnosticCategory) =>
     store.setState((s) => ({
       ...s,
@@ -104,7 +154,8 @@ export const diagnosticsActions = {
     })),
   /** Asks the editor to reveal a problem. Returns false for an unknown id. */
   requestFocus: <S extends HasDiagnostics>(store: Store<S>, diagnosticId: string): ProblemFocus | null => {
-    const d = store.getState().diagnostics.items.find((item) => item.id === diagnosticId);
+    const { items, hiddenItems } = store.getState().diagnostics;
+    const d = items.find((item) => item.id === diagnosticId) ?? hiddenItems.find((item) => item.id === diagnosticId);
     if (d === undefined) return null;
     const focus: ProblemFocus = {
       diagnosticId,

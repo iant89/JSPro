@@ -54,7 +54,15 @@ export function startDiagnostics(
   });
   // Changing the project's analysis mode re-analyzes right away (no edit is involved, so no debounce is needed).
   let lastMode = getAnalysisMode();
+  // The active project's hide rules decide which warnings the slice exposes; no re-analysis is needed.
+  const syncHidden = (): void => {
+    const s = store.getState();
+    const rules = s.projects.list.find((p) => p.id === s.workspace.activeProjectId)?.hiddenWarnings;
+    diagnosticsActions.setHiddenRules(store, rules ?? { codes: [], fingerprints: [] });
+  };
+  syncHidden();
   const unsubscribeMode = store.subscribe(() => {
+    syncHidden();
     const mode = getAnalysisMode();
     if (mode === lastMode) return;
     lastMode = mode;

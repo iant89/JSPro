@@ -1,4 +1,4 @@
-import type { ProjectAnalysisDefault } from "./diagnostics";
+import type { HiddenWarnings, ProjectAnalysisDefault } from "./diagnostics";
 import type { FileId, ProjectId } from "./ids";
 
 export type FileLanguage =
@@ -77,6 +77,8 @@ export interface Project {
   source?: ProjectSource;
   /** How JavaScript files are analyzed (P6D-02). Absent means `"javascript"`; TypeScript files are always strict. */
   analysisMode?: ProjectAnalysisDefault;
+  /** Warnings hidden from the Problems tab, editor and counts. Absent means none are hidden. */
+  hiddenWarnings?: HiddenWarnings;
 }
 
 /** Persisted per-file editor view state (undo history is session-only). */

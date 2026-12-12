@@ -7,7 +7,7 @@ import { registerFileCommands } from "./fileCommands";
 import { registerGitHubImportCommands } from "./githubImportCommands";
 import { registerProjectCommands } from "./projectCommands";
 import { registerPreviewCommands } from "./previewCommands";
-import { registerAnalyzeCommand, registerProblemCommands } from "./problemCommands";
+import { registerAnalyzeCommand, registerHiddenWarningCommands, registerProblemCommands } from "./problemCommands";
 import { registerStatementCommands } from "./statementCommands";
 import { registerRunCommands } from "./runCommands";
 import type { PreviewService } from "../services/preview/PreviewService";
@@ -204,6 +204,7 @@ export function registerCoreCommands(registry: CommandRegistry): void {
   registerGitCommands(registry);
   registerPreviewCommands(registry);
   registerProblemCommands(registry);
+  registerHiddenWarningCommands(registry);
   registerTimelineCommands(registry);
   registerAnalyzeCommand(registry);
   registerRunCommands(registry);

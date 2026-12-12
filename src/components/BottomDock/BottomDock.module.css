@@ -212,6 +212,21 @@
   text-align: left;
 }
 
+.problem {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.problemHidden {
+  opacity: 0.6;
+  font-style: italic;
+}
+
+.hiddenToggle {
+  margin-left: auto;
+}
+
 .problem:hover {
   background: var(--color-surface-raised);
 }

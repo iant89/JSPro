@@ -3,6 +3,22 @@
   "entries": [
     {
       "date": "2026-12-12",
+      "pr": 116,
+      "commit": "702932f",
+      "title": "Hide warnings",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "In JavaScript files, comparisons that can never match, always-nullish expressions and unreachable ?? operands now show as warnings instead of errors. They stay errors under @ts-check, JS + type checking and in TypeScript."
+        },
+        {
+          "type": "added",
+          "text": "Right-click, long-press or press Shift+F10 on a warning in Problems to hide it or all warnings with its code. Hidden ones leave the list, underlines and counts; Show hidden brings them back. Saved per project."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
       "commit": "27f0b7a",
       "title": "Fewer false errors in JavaScript files",
       "changes": [
