@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { AboutDialog } from "../../src/components/Dialogs/AboutDialog";
@@ -32,6 +32,17 @@ describe("AboutDialog", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(store.getState().ui.aboutOpen).toBe(false);
     expect(opener).toHaveFocus();
+  });
+
+  it("lists the changelog, newest first, in a labelled focusable region", async () => {
+    const { store } = renderWithServices(<AboutDialog />);
+    act(() => uiActions.setAboutOpen(store, true));
+    const region = await screen.findByRole("region", { name: "Changelog" });
+    expect(region).toHaveAttribute("tabindex", "0");
+    const entries = within(region).getAllByRole("listitem").filter((li) => li.querySelector("h4"));
+    expect(entries.length).toBeGreaterThan(50);
+    expect(within(entries[0]!).getAllByText(/^(Added|Changed|Removed)$/).length).toBeGreaterThan(0);
+    expect(within(region).getByRole("heading", { name: "Project foundation" })).toBeInTheDocument();
   });
 
   it("closes with the Close button", async () => {

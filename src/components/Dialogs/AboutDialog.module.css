@@ -16,7 +16,10 @@
 
 .dialog {
   position: relative;
-  width: min(100%, 380px);
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 520px);
+  max-height: 100%;
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius);
@@ -51,6 +54,9 @@
 }
 
 .body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   padding: var(--space-4);
 }
 

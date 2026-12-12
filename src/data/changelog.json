@@ -1,0 +1,1112 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "date": "2026-12-12",
+      "pr": 108,
+      "commit": "773bdb4",
+      "title": "Autosave test fix",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Fixed a flaky autosave-off test on iPhone/WebKit."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "pr": 107,
+      "commit": "1f7d95e",
+      "title": "Live site smoke test",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Smoke test of the built site, run against the live deployment after each deploy."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "pr": 105,
+      "commit": "6246f8c",
+      "title": "Tab order",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "One Close button after the tab strip and one ⋯ button after the Explorer tree, acting on the active tab or selected row, so Tab order follows the page."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "pr": 104,
+      "commit": "bf98be0",
+      "title": "Accessibility pass",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Accessibility fixes found by an axe audit of every surface in all three themes."
+        },
+        {
+          "type": "added",
+          "text": "Tab and Shift+Tab stay inside the open dialog."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "pr": 103,
+      "commit": "80c81fc",
+      "title": "44px checkboxes",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Checkboxes and radios in the vault form and Commit & Push now have 44px touch targets."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "pr": 102,
+      "commit": "7181cd7",
+      "title": "Main-thread TypeScript guard",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "First analysis waits until after first paint and idle time."
+        },
+        {
+          "type": "added",
+          "text": "Build check that TypeScript never enters the main-thread bundle."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "pr": 101,
+      "commit": "284986a",
+      "title": "Mobile audit",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Automated mobile audit of 16px inputs, 44px targets, scrolling and viewport rules across the app."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "pr": 99,
+      "commit": "5f53461",
+      "title": "Keyboard and focus navigation",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Jumping to a problem, statement, timeline event or debugger step makes room on phones and warns if the file or line is gone."
+        },
+        {
+          "type": "added",
+          "text": "Arrow-key navigation in choice groups, template cards, editor tabs and the theme picker."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-11",
+      "pr": 98,
+      "commit": "eb58c01",
+      "title": "Command coverage",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Open File quick-open (Mod+P) and Help > Keyboard Shortcuts (F1)."
+        },
+        {
+          "type": "added",
+          "text": "Shortcuts for step over (F10), into (F11), out (Shift+F11), back (Shift+F10), Analyze and Record & Trace."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 97,
+      "commit": "3dc1c67",
+      "title": "More settings exposed",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Controls for font family, tab size, line wrapping, diagnostics delay and preview auto-refresh."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 96,
+      "commit": "fc9e874",
+      "title": "Light and High Contrast themes",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Light and High Contrast themes and a Match system option, chosen from a theme picker."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 95,
+      "commit": "c7109de",
+      "title": "Settings dialog",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Settings drawer replaced by a dialog with sections: Appearance, Editor, Files, Run & Debug, Diagnostics, Security and General."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 94,
+      "commit": "9cfca3b",
+      "title": "Theme system",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Colours moved to theme tokens and a theme service, with a contrast check in the build."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 92,
+      "commit": "617237a",
+      "title": "Analysis mode",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Per-project analysis mode setting (JavaScript, or JavaScript with type checking)."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 90,
+      "commit": "15d2b7a",
+      "title": "JS and TS diagnostics policy",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "JavaScript files report fewer strict type errors; null and unknown-property problems become warnings, and // @ts-check restores strictness."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 89,
+      "commit": "88a43cc",
+      "title": "Credential vault UI",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Credential vault in Settings > Security: create with a password, unlock, save tokens, change password and wipe."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 87,
+      "commit": "2035373",
+      "title": "Import uses the vault",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "GitHub import can use a token saved in the credential vault."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 86,
+      "commit": "fe68245",
+      "title": "Commit & Push",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Commit & Push dialog for GitHub-imported projects with file selection, branch choice and an optional pull request."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 85,
+      "commit": "d0a7417",
+      "title": "Vault worker",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Vault worker that holds the keys off the main thread, with a failed-attempt limit and auto-lock."
+        },
+        {
+          "type": "changed",
+          "text": "Storage upgraded to IndexedDB schema v2."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 83,
+      "commit": "77eabcc",
+      "title": "Typecheck fix",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Fixed the main-branch typecheck failure by restoring a JSX diagnostic suppression."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 82,
+      "commit": "b9b4612",
+      "title": "Vault encryption",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Encryption core for the credential vault using Argon2id key derivation and authenticated encryption."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 81,
+      "commit": "39c2cba",
+      "title": "GitHub push service",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Service that commits changed files to GitHub, with a new-branch fallback when the branch has moved."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-10",
+      "pr": 80,
+      "commit": "673127f",
+      "title": "Vault contracts",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Internal types and messages for the credential vault and Git push."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 77,
+      "commit": "1fe9fe7",
+      "title": "Autocomplete",
+      "changes": [
+        {
+          "type": "added",
+          "text": "TypeScript-powered autocomplete for JS, TS, JSX and TSX with touch-sized suggestions kept clear of the keyboard."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 76,
+      "commit": "345e921",
+      "title": "Icons",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Icons on menus and buttons across the app."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 75,
+      "commit": "5e3908f",
+      "title": "Debugger progress",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Progress for loading, compiling and recording in the Debugger tab."
+        },
+        {
+          "type": "changed",
+          "text": "Record & Trace is icon-only and the toolbar stays on one row."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 74,
+      "commit": "1cacb19",
+      "title": "Gutter tap fix",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Tapping the breakpoint gutter no longer opens the editor context menu."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 73,
+      "commit": "d1c5375",
+      "title": "Compact Problems counts",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Problems severity counts are now a compact sticky bar."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 72,
+      "commit": "7ef5f0c",
+      "title": "Statements navigation",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Statements navigation buttons stay pinned at the top of the panel."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 71,
+      "commit": "49509cd",
+      "title": "Console actions button",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The Console actions button floats over the output instead of taking a row."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 69,
+      "commit": "a351d61",
+      "title": "GitHub import dialog",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Import from GitHub dialog with branch and tag selection, a summary of what will be imported and an optional access token."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 68,
+      "commit": "0a3249d",
+      "title": "New Project and switcher",
+      "changes": [
+        {
+          "type": "added",
+          "text": "New Project wizard with templates, and a project switcher with rename and delete."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 67,
+      "commit": "391fdbc",
+      "title": "New File chooser",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "New File now opens a template chooser with Blank selected, filtered by the typed extension."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 65,
+      "commit": "735b2fd",
+      "title": "TypeScript userscript export",
+      "changes": [
+        {
+          "type": "added",
+          "text": "TypeScript and JSX userscripts compile on export; syntax errors stop the export and name the first one."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 64,
+      "commit": "4b6e317",
+      "title": "GitHub import service",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Service to read public GitHub repositories, with caps on file count and size and reports of skipped files."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 63,
+      "commit": "26730c5",
+      "title": "Template catalog",
+      "changes": [
+        {
+          "type": "added",
+          "text": "File and project templates: modules, classes, React, HTML, CSS, JSON and userscripts."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 62,
+      "commit": "32aa072",
+      "title": "Userscript Editor",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Userscript Editor for name, namespace, version, match, include, grant and require directives, full screen on phones."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 61,
+      "commit": "c137b16",
+      "title": "Project dialogs scaffolding",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Internal scaffolding for the project and template dialogs."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 59,
+      "commit": "a3c9577",
+      "title": "Userscript exports",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Export userscripts as .js, .user.js or without metadata, open them in a new tab, or copy the source."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 58,
+      "commit": "5718059",
+      "title": "Userscript metadata",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Parser and serializer for userscript metadata blocks that leaves untouched lines byte-for-byte unchanged."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 57,
+      "commit": "6a9a85d",
+      "title": "Userscript scaffolding",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Internal scaffolding for userscript commands and the File > Userscript submenu."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 55,
+      "commit": "c285fc1",
+      "title": "Faster first load",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Debugger and Timeline tabs load on demand."
+        },
+        {
+          "type": "added",
+          "text": "Splash screen with a progress bar before the app loads."
+        },
+        {
+          "type": "changed",
+          "text": "Entry bundle budget raised from 450 kB to 600 kB."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "pr": 53,
+      "commit": "61c759e",
+      "title": "New-version notice",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Checks for a new deployment about once a minute and offers a Refresh dialog."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-07",
+      "commit": "dd81c9e",
+      "title": "JS and TS diagnostics split",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "JavaScript files no longer get strict TypeScript errors for missing type annotations; TypeScript files keep full checking."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 52,
+      "commit": "c981c6a",
+      "title": "Debugger tab",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Debugger tab that replays a recorded trace: step forward, back, into, over and out, breakpoint hits, call stack and captured locals."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 51,
+      "commit": "6a0f0dc",
+      "title": "Dock collapses for keyboard",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "On phones the bottom dock collapses when the on-screen keyboard opens."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 50,
+      "commit": "a91d106",
+      "title": "Timeline tab",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Timeline tab with filters by type, severity, file and time; tap an event to open its location, even if it has moved."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 49,
+      "commit": "36c4119",
+      "title": "Breakpoints",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Breakpoints from the editor gutter (click, or tap to expand on touch), saved per file and moving with the text."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 48,
+      "commit": "15e5621",
+      "title": "Trace recording",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Record a run as a trace with a configurable step limit; the run halts cleanly at the cap."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 47,
+      "commit": "15cacaf",
+      "title": "Diagnostics timeline recording",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Records when problems appear, change or get fixed by comparing analyses, keeping up to 2,000 events per project."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 45,
+      "commit": "ad346c7",
+      "title": "Debugger instrumentation",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Code instrumentation for recorded debugging, with a spike report on its limits."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 44,
+      "commit": "d618ab9",
+      "title": "Toolbar mode and Analyze Code",
+      "changes": [
+        {
+          "type": "added",
+          "text": "View command to switch the Quick-Symbol toolbar between symbols and navigation keys."
+        },
+        {
+          "type": "added",
+          "text": "Analyze Code command in the Run menu that analyzes now and opens Problems."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 43,
+      "commit": "453e224",
+      "title": "Debugger and timeline state",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Internal state for breakpoints, traces and timeline events, ahead of the Debugger and Timeline tabs."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 42,
+      "commit": "fc1807c",
+      "title": "Organized menus",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Menus regrouped into submenus (Export, Folding, Bottom Panel, Preview) on desktop and phone; Debug menu renamed Run."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 41,
+      "commit": "2823bf7",
+      "title": "Visible caret",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The editor caret is now a 2px accent line."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 40,
+      "commit": "d15f66e",
+      "title": "Navigation keys toolbar mode",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Quick-Symbol toolbar mode with arrow, Home, End, Page Up/Down and Delete keys."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 39,
+      "commit": "44c498e",
+      "title": "Context menus",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Editor context menu (right-click or long-press) with cut, copy, paste, undo, find, format and fold."
+        },
+        {
+          "type": "changed",
+          "text": "Console Clear and Keep between runs moved into an actions menu."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 38,
+      "commit": "effc9f2",
+      "title": "Dock tab strip scrolling",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The bottom dock tab strip now scrolls horizontally only."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 36,
+      "commit": "a051ccb",
+      "title": "Statements",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Statements tab that lists the file's statements with their classification and diagnostics, with First, Previous, Next and Last navigation."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-06",
+      "pr": 35,
+      "commit": "a5b2f79",
+      "title": "Live preview",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Live HTML preview in a sandboxed iframe, with linked CSS inlined, module imports working and console output forwarded."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 34,
+      "commit": "a7a1277",
+      "title": "Console",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Console tab capturing log, warn, error, table, group, time and other calls, with expandable values and error entries."
+        },
+        {
+          "type": "added",
+          "text": "Clear and Keep between runs commands."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 32,
+      "commit": "12f8fdd",
+      "title": "Find and Replace shortcut",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Restored Cmd+Option+F for Find and Replace on Apple platforms."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 31,
+      "commit": "8b41c6a",
+      "title": "Problems tab",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Problems tab with severity filters, grouping by file and tap-to-open navigation."
+        },
+        {
+          "type": "added",
+          "text": "Underlines and tap-to-open tooltips for problems in the editor."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 30,
+      "commit": "bddf8d0",
+      "title": "Run and Stop",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Run (F5) and Stop (Shift+F5) with a fresh worker per run, Run and Stop buttons in the top bar, and an entry-file setting."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 29,
+      "commit": "d76fd91",
+      "title": "Format Document",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Format Document for JS, TS, JSX and TSX (Alt+Shift+F), keeping the file's line endings."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 27,
+      "commit": "b9beab4",
+      "title": "Diagnostics",
+      "changes": [
+        {
+          "type": "added",
+          "text": "TypeScript diagnostics for JS and TS files in the compiler worker: syntax and type errors, unused code and unreachable code."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 26,
+      "commit": "d5120e5",
+      "title": "Execution worker",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Disposable execution worker that runs transpiled modules from Blob URLs, with cycle and unresolved-import reporting."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 25,
+      "commit": "33b42c4",
+      "title": "Bottom Dock scaffold",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Bottom dock with Console, Problems, Statements, Debugger and Timeline tabs."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 22,
+      "commit": "dad8997",
+      "title": "Compiler worker",
+      "changes": [
+        {
+          "type": "added",
+          "text": "TypeScript compiler worker that transpiles files and follows relative imports, keeping TypeScript off the main thread."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 21,
+      "commit": "3a8f2ab",
+      "title": "Lazy editor and bundle budget",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "CodeMirror now loads on demand, with a bundle-size budget checked in CI."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 20,
+      "commit": "2390149",
+      "title": "Preview spike",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Proof of concept for the sandboxed live preview: opaque-origin iframe with an import map."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 19,
+      "commit": "484bc9e",
+      "title": "Autosave settings",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Autosave on/off switch and delay choices (0.5 s to 5 s) in Settings."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 17,
+      "commit": "018dc7a",
+      "title": "Session restore fixes",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "A tab closed just before a reload no longer reappears, and the Explorer no longer flashes open on phones."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 16,
+      "commit": "96598ac",
+      "title": "In-memory fallback",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Labelled in-memory mode when IndexedDB is unavailable (such as private browsing), with a banner offering ZIP export."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 15,
+      "commit": "231f1e9",
+      "title": "Autosave and restore",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Debounced autosave, and restore of open tabs, active file and cursor positions after a reload."
+        },
+        {
+          "type": "changed",
+          "text": "Settings and layout moved from localStorage to IndexedDB, with a one-time migration."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 14,
+      "commit": "f62b2cf",
+      "title": "Toasts above the toolbar",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Toasts now sit above the Quick-Symbol toolbar on phones."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-05",
+      "pr": 10,
+      "commit": "831c64f",
+      "title": "Import and export",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Import files, export the current file, and export the whole project as a ZIP, preserving source bytes exactly."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "pr": 12,
+      "commit": "274cb3b",
+      "title": "File Explorer actions",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Create, rename and delete files and folders from the Explorer, with a touch-friendly action menu and long-press support."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "pr": 11,
+      "commit": "80aea46",
+      "title": "Editor tabs",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Editor tabs with an unsaved marker and a Save / Don't save / Cancel guard when closing."
+        },
+        {
+          "type": "added",
+          "text": "Open File picker for closed files."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "pr": 8,
+      "commit": "e28e204",
+      "title": "Projects and files",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Multiple projects with create, rename and delete, and file and folder operations with unique names."
+        },
+        {
+          "type": "added",
+          "text": "Confirmation before every destructive operation, and storage error toasts."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "pr": 7,
+      "commit": "a17adec",
+      "title": "Edit commands",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Undo, Redo, Find, Replace and Select All, available from menus, the mobile drawer and keyboard shortcuts."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "pr": 5,
+      "commit": "6a5b735",
+      "title": "Quick-Symbol toolbar",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Toolbar above the keyboard with code symbols and Tab, plus a setting to show it automatically on touch devices, always or never."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "pr": 4,
+      "commit": "d68183f",
+      "title": "CodeMirror editor",
+      "changes": [
+        {
+          "type": "added",
+          "text": "CodeMirror 6 editor for JS, TS, JSX, TSX, JSON, HTML and CSS with folding, bracket matching and search."
+        },
+        {
+          "type": "added",
+          "text": "Per-file editor state: cursor, scroll and undo history survive tab switches."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "pr": 3,
+      "commit": "1eb4cc6",
+      "title": "IndexedDB storage",
+      "changes": [
+        {
+          "type": "added",
+          "text": "IndexedDB persistence layer with typed, user-readable storage errors."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "pr": 2,
+      "commit": "3390180",
+      "title": "Mobile-first shell and settings",
+      "changes": [
+        {
+          "type": "added",
+          "text": "App shell sized from the visual viewport, with no page scroll, a top bar, slide-over Explorer, preview panel and bottom dock."
+        },
+        {
+          "type": "added",
+          "text": "Mobile anti-zoom rules: 16px inputs, 44px touch targets and a pinch-zoom lock setting."
+        },
+        {
+          "type": "added",
+          "text": "Settings panel with persisted preferences."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-04",
+      "pr": 1,
+      "commit": "f83ffb5",
+      "title": "Project foundation",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Vite, React and strict TypeScript project scaffold with Vitest, Playwright and a GitHub Pages deploy workflow."
+        },
+        {
+          "type": "added",
+          "text": "Planning docs: product requirements, architecture and roadmap."
+        }
+      ]
+    }
+  ]
+}
