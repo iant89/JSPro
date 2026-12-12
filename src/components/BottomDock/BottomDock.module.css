@@ -706,3 +706,8 @@
   align-items: center;
   gap: var(--space-2);
 }
+
+/* Mobile keyboard open: the editor gets the space. Kept mounted, only not displayed. */
+.dockHidden {
+  display: none;
+}
