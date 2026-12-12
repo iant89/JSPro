@@ -92,6 +92,8 @@ export interface BottomDockProps {
   badges?: Partial<Record<BottomDockTab, DockBadge>>;
   /** Height the dock may use, in px (the app height). Max dock height is 70% of this. */
   availableHeight: number;
+  /** Hide the whole dock (mobile keyboard open). It stays mounted so tab state and scroll survive. */
+  hidden?: boolean;
 }
 
 function badgeText(tab: string, badge: DockBadge): string {
@@ -99,7 +101,7 @@ function badgeText(tab: string, badge: DockBadge): string {
   return `${tab}: ${badge.count} ${noun}${badge.count === 1 ? "" : "s"}`;
 }
 
-export function BottomDock({ badges: badgeOverrides, availableHeight }: BottomDockProps) {
+export function BottomDock({ badges: badgeOverrides, availableHeight, hidden = false }: BottomDockProps) {
   const { store, commands } = useAppServices();
   const counts = useStoreSelector((s) => s.diagnostics.counts);
   // Problems badge: errors if any, else warnings. Info alone is not badged (it would be noise).
@@ -146,8 +148,10 @@ export function BottomDock({ badges: badgeOverrides, availableHeight }: BottomDo
 
   return (
     <section
-      className={styles.dock}
+      className={`${styles.dock} ${hidden ? styles.dockHidden : ""}`}
       aria-label="Bottom dock"
+      data-bottom-dock=""
+      data-keyboard-hidden={hidden ? "true" : undefined}
       style={{ height: open ? height : DOCK_BAR_HEIGHT + 1 }}
     >
       {open && (

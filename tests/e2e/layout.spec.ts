@@ -164,3 +164,40 @@ test.describe("layout shell", () => {
     }
   });
 });
+
+test.describe("bottom dock and the on-screen keyboard", () => {
+  test("is hidden while the keyboard is up on phones and restored unchanged afterwards", async ({ page }, testInfo) => {
+    await page.goto("./");
+    await expect(page.getByRole("heading", { name: "JSPro" })).toBeVisible();
+    await openFile(page, "main.ts");
+    const dock = page.getByRole("region", { name: "Bottom dock" });
+    const editor = page.getByRole("main", { name: "Editor" }).locator(".cm-content");
+    await expect(dock).toBeVisible();
+    await editor.focus();
+    const heightBefore = (await dock.boundingBox())?.height ?? 0;
+    const editorBefore = (await page.getByRole("main", { name: "Editor" }).boundingBox())?.height ?? 0;
+
+    // Simulate the keyboard: the visual viewport shrinks well below the layout viewport.
+    const setKeyboard = (px: number) =>
+      page.evaluate((inset) => {
+        const vv = window.visualViewport;
+        if (vv === null) throw new Error("no visualViewport");
+        Object.defineProperty(vv, "height", { configurable: true, get: () => window.innerHeight - inset });
+        vv.dispatchEvent(new Event("resize"));
+      }, px);
+
+    await setKeyboard(300);
+    if (isMobile(testInfo.project.name)) {
+      await expect(dock).toBeHidden();
+      // The app height shrank by 300px; the editor reclaims the dock's height on top of that.
+      await expect.poll(async () => (await page.getByRole("main", { name: "Editor" }).boundingBox())?.height ?? 0).toBeGreaterThan(editorBefore - 300 + heightBefore - 2);
+      await expect(editor).toBeFocused();
+      await setKeyboard(0);
+      await expect(dock).toBeVisible();
+      expect((await dock.boundingBox())?.height).toBeCloseTo(heightBefore, 0);
+    } else {
+      await expect(dock).toBeVisible(); // desktop is never affected
+      await setKeyboard(0);
+    }
+  });
+});

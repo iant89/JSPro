@@ -22,7 +22,7 @@ import { UpdateDialog } from "../components/Dialogs/UpdateDialog";
 import { ToastHost } from "../components/Toasts/ToastHost";
 import { MobileMenuDrawer } from "../components/TopBar/MobileMenuDrawer";
 import { TopBar } from "../components/TopBar/TopBar";
-import { useCollapseDockOnKeyboard } from "../hooks/useCollapseDockOnKeyboard";
+import { useHideDockOnKeyboard } from "../hooks/useHideDockOnKeyboard";
 import { useIsMobileLayout } from "../hooks/useMediaQuery";
 import { useStoreSelector } from "../hooks/useStoreSelector";
 import { useVisualViewport } from "../hooks/useVisualViewport";
@@ -38,7 +38,7 @@ export function AppLayout() {
   const { store, commands } = useAppServices();
   const mobile = useIsMobileLayout();
   const viewport = useVisualViewport();
-  useCollapseDockOnKeyboard(store, mobile, viewport.keyboardInset);
+  const hideDock = useHideDockOnKeyboard(mobile, viewport.keyboardInset);
   const explorerOpen = useStoreSelector((s) => s.layout.explorerOpen);
   const explorerWidth = useStoreSelector((s) => s.layout.explorerWidth);
   const previewOpen = useStoreSelector((s) => s.layout.previewOpen);
@@ -99,7 +99,7 @@ export function AppLayout() {
           )}
           {!mobile && !previewOpen && <PreviewHandle />}
         </div>
-        <BottomDock availableHeight={viewport.height} />
+        <BottomDock availableHeight={viewport.height} hidden={hideDock} />
       </div>
       <StatusBar />
       <QuickSymbolToolbar />
