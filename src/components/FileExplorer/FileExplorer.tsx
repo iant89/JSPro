@@ -8,7 +8,7 @@ import {
   MoreHorizontal,
   PanelLeftClose,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { explorerActions, type NodeMeta } from "../../app/appStore";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
@@ -90,6 +90,14 @@ export function FileExplorer() {
   const rows = useMemo(() => buildRows(nodes, expanded), [nodes, expanded]);
   const selectedNode = rows.find((r) => r.node.id === selectedId)?.node;
   const menuNode = menuId === null ? undefined : nodes.find((n) => n.id === menuId);
+
+  // The ⋯ button follows the tree in the DOM (Tab order), but sits beside the selected row on screen.
+  const treeRef = useRef<HTMLDivElement>(null);
+  const [moreTop, setMoreTop] = useState(0);
+  useLayoutEffect(() => {
+    const row = treeRef.current?.querySelector<HTMLElement>('[role="treeitem"][aria-selected="true"]');
+    if (row) setMoreTop(row.offsetTop);
+  }, [selectedId, rows]);
 
   const toggle = useCallback((id: FileId) => {
     setExpanded((prev) => {
@@ -191,7 +199,7 @@ export function FileExplorer() {
         ) : rows.length === 0 ? (
           <p className={styles.empty}>No files yet. Tap New File to create one.</p>
         ) : (
-          <div className={styles.tree}>
+          <div className={styles.tree} ref={treeRef}>
             {/* The tree holds only treeitems (ARIA). One ⋯ button after it acts on the selected row (tap a row to select it). */}
             <div className={styles.treeItems} role="tree" aria-label="Project files">
               {rows.map(({ node, depth }) => (
@@ -212,6 +220,7 @@ export function FileExplorer() {
                 type="button"
                 className={styles.more}
                 data-selected="true"
+                style={{ top: moreTop }}
                 aria-label={`Actions for ${selectedNode.name}`}
                 aria-haspopup="menu"
                 onClick={(event) => openMenu(selectedNode, event.currentTarget)}

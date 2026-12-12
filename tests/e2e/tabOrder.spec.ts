@@ -51,4 +51,28 @@ test.describe("Tab order follows the DOM", () => {
     await page.keyboard.press("Tab");
     await expect(more).toBeFocused();
   });
+
+  test("the ⋯ button sits beside the selected row on screen, not beside the last row", async ({ page }, testInfo) => {
+    const mobile = testInfo.project.name.startsWith("mobile-");
+    await page.goto("./");
+    await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
+    await openExplorer(page, mobile);
+    const tree = page.getByRole("tree", { name: "Project files" });
+    await expect(tree).toBeVisible();
+    expect(await tree.getByRole("treeitem").count()).toBeGreaterThan(1);
+
+    const first = tree.getByRole("treeitem").first();
+    const name = (await first.textContent())?.trim() ?? "";
+    await first.click();
+    // On phones, opening a file closes the drawer; reopen it to see the selection.
+    if (!(await tree.isVisible())) await openExplorer(page, mobile);
+    const more = page.getByRole("button", { name: `Actions for ${name}`, exact: true });
+    await expect(more).toBeVisible();
+
+    const row = (await first.boundingBox())!;
+    const box = (await more.boundingBox())!;
+    expect(Math.abs(box.y + box.height / 2 - (row.y + row.height / 2))).toBeLessThan(2);
+    expect(box.x).toBeGreaterThan(row.x);
+    expect(box.x + box.width).toBeLessThanOrEqual(row.x + row.width + 1);
+  });
 });

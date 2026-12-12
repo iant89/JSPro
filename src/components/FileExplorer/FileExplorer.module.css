@@ -73,16 +73,15 @@
 }
 
 .tree {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: stretch;
+  position: relative;
   margin: 0;
   padding: 0;
 }
 
-/* Layout-transparent: treeitems and their ⋯ buttons interleave as flex items of .tree. */
+/* One column of treeitems. The single ⋯ button comes after the tree in the DOM and is placed beside the selected row. */
 .treeItems {
-  display: contents;
+  display: flex;
+  flex-direction: column;
 }
 
 .main[data-selected="true"],
@@ -95,13 +94,13 @@
 }
 
 .main {
-  flex: 1 1 calc(100% - var(--touch-target) - var(--space-1));
+  width: 100%;
   min-width: 0;
   display: flex;
   align-items: center;
   gap: var(--space-2);
   min-height: var(--touch-target);
-  padding: 0 var(--space-2);
+  padding: 0 calc(var(--touch-target) + var(--space-2)) 0 var(--space-2);
   text-align: left;
   background: transparent;
   border: 0;
@@ -126,9 +125,10 @@
 }
 
 .more {
+  position: absolute;
+  right: var(--space-1);
   min-width: var(--touch-target);
   min-height: var(--touch-target);
-  margin-right: var(--space-1);
   padding: 0;
   display: inline-flex;
   align-items: center;
