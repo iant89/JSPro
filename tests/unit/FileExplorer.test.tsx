@@ -31,6 +31,12 @@ async function setup(withHosts = true) {
 
 const treeNames = () => screen.queryAllByRole("treeitem").map((e) => e.textContent);
 
+/** Selects a row (the one ⋯ button acts on the selected row) and opens its menu. */
+async function openRowMenu(user: ReturnType<typeof userEvent.setup>, name: string): Promise<void> {
+  await user.click(screen.getByRole("treeitem", { name }));
+  await user.click(screen.getByRole("button", { name: `Actions for ${name}` }));
+}
+
 describe("FileExplorer", () => {
   it("lists the starter project's files", async () => {
     await setup();
@@ -71,7 +77,7 @@ describe("FileExplorer", () => {
     await user.type(screen.getByRole("textbox", { name: "Folder name" }), "src{Enter}");
     await waitFor(() => expect(treeNames()).toContain("src"));
 
-    await user.click(screen.getByRole("button", { name: "Actions for src" }));
+    await openRowMenu(user, "src");
     await user.click(screen.getByRole("menuitem", { name: "New File" }));
     await user.type(screen.getByRole("textbox", { name: "File name" }), "a.js{Enter}");
     await waitFor(() => expect(treeNames()).toContain("a.js"));
@@ -81,7 +87,7 @@ describe("FileExplorer", () => {
   it("renames a file from its ⋯ menu", async () => {
     const user = userEvent.setup();
     await setup();
-    await user.click(screen.getByRole("button", { name: "Actions for styles.css" }));
+    await openRowMenu(user, "styles.css");
     await user.click(screen.getByRole("menuitem", { name: "Rename" }));
     const input = screen.getByRole("textbox", { name: "New name" });
     expect(input).toHaveValue("styles.css");
@@ -94,14 +100,14 @@ describe("FileExplorer", () => {
   it("deletes only after the confirmation dialog is accepted", async () => {
     const user = userEvent.setup();
     const { workspace } = await setup();
-    await user.click(screen.getByRole("button", { name: "Actions for styles.css" }));
+    await openRowMenu(user, "styles.css");
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("Delete styles.css?");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(treeNames()).toContain("styles.css");
 
-    await user.click(screen.getByRole("button", { name: "Actions for styles.css" }));
+    await openRowMenu(user, "styles.css");
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));
     await waitFor(() => expect(treeNames()).not.toContain("styles.css"));
@@ -111,7 +117,7 @@ describe("FileExplorer", () => {
   it("declines deletes when no confirmation handler is mounted", async () => {
     const user = userEvent.setup();
     const { workspace } = await setup(false);
-    await user.click(screen.getByRole("button", { name: "Actions for styles.css" }));
+    await openRowMenu(user, "styles.css");
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     await act(async () => {});
     expect(treeNames()).toContain("styles.css");
@@ -128,7 +134,7 @@ describe("FileExplorer", () => {
         { path: "lib/b.js", content: "" },
       ]);
     });
-    await user.click(screen.getByRole("button", { name: "Actions for lib" }));
+    await openRowMenu(user, "lib");
     await user.click(screen.getByRole("menuitem", { name: "Delete" }));
     expect(await screen.findByRole("alertdialog")).toHaveTextContent("2 items");
   });
@@ -176,6 +182,7 @@ describe("FileExplorer", () => {
   it("closes the menu on Escape and returns focus to the ⋯ button", async () => {
     const user = userEvent.setup();
     await setup();
+    await user.click(screen.getByRole("treeitem", { name: "main.ts" }));
     const more = screen.getByRole("button", { name: "Actions for main.ts" });
     await user.click(more);
     expect(screen.getByRole("menu")).toBeInTheDocument();
