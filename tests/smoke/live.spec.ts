@@ -44,8 +44,8 @@ test.describe("deployed site smoke", () => {
       const w = watch(page);
       await page.goto(entry);
       await expect(page.getByRole("button", { name: "Run", exact: true })).toBeEnabled({ timeout: 60_000 });
-      // The app shell is up: the project's files are listed.
-      await expect(page.getByRole("list", { name: "Files", exact: true }).or(page.getByRole("tab").first())).toBeVisible();
+      // The app shell is up: a fresh profile has no open tabs, so the project's files are listed.
+      await expect(page.getByRole("list", { name: "Files", exact: true })).toBeVisible();
       await page.waitForLoadState("networkidle");
 
       expect(w.failures, "failed or non-OK requests").toEqual([]);
