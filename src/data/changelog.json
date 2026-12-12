@@ -4,12 +4,24 @@
     {
       "date": "2026-12-12",
       "pr": 111,
-      "commit": "78e4124",
+      "commit": "593499d",
       "title": "Logo on the loading screen",
       "changes": [
         {
           "type": "added",
           "text": "The JSPro logo now shows on the loading screen and fades out when the app is ready (no fade with reduced motion)."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-12",
+      "pr": 110,
+      "commit": "7ba78c1",
+      "title": "Changelog in the About dialog",
+      "changes": [
+        {
+          "type": "added",
+          "text": "The About dialog now lists what changed in each release."
         }
       ]
     },
