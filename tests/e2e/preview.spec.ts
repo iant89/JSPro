@@ -26,6 +26,7 @@ async function deleteIndexHtml(page: Page, mobile: boolean) {
     await page.getByRole("menuitem", { name: /Toggle Explorer/ }).click();
   }
   await expect(page.getByRole("tree", { name: "Project files" })).toBeVisible();
+  await page.getByRole("treeitem", { name: "index.html" }).click();
   await page.getByRole("button", { name: "Actions for index.html" }).click();
   await page.getByRole("menuitem", { name: "Delete" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
@@ -40,7 +41,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("P4-06 live preview", () => {
-  test("no index.html offers one-tap create, then renders it and runs main.ts with console output", async ({ page }, testInfo) => {
+  test("no index.html offers one-tap create, then renders it and runs main.ts with console output", async ({
+    page,
+  }, testInfo) => {
     const mobile = isMobile(testInfo.project.name);
     await replaceMainTs(
       page,
@@ -54,7 +57,10 @@ test.describe("P4-06 live preview", () => {
 
     const frame = page.frameLocator('iframe[title="Live preview"]');
     await expect(frame.locator("#app")).toHaveText("rendered by main.ts", { timeout: 60_000 });
-    await expect(page.locator('iframe[title="Live preview"]')).toHaveAttribute("sandbox", "allow-scripts allow-modals allow-forms");
+    await expect(page.locator('iframe[title="Live preview"]')).toHaveAttribute(
+      "sandbox",
+      "allow-scripts allow-modals allow-forms",
+    );
 
     // On a phone the drawer covers the Console but it stays in the page; closing it would discard the frame.
     await expect(log(page)).toContainText("from preview", { timeout: 30_000 });

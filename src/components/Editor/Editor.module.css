@@ -52,9 +52,10 @@
   touch-action: pan-x;
 }
 
-/* The tablist is layout-transparent so tabs and their close buttons interleave in one flex row. */
 .tabList {
-  display: contents;
+  display: flex;
+  align-items: stretch;
+  flex: none;
 }
 
 .tabs .tab,

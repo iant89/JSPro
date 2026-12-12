@@ -147,7 +147,9 @@ test.describe("mobile audit: surfaces", () => {
       await expect(page.getByRole("dialog", { name: "Menu" })).toBeVisible();
       await auditSurface(page, "More drawer", { mobile });
       // Submenu triggers are part of the drawer too.
-      const triggers = page.getByRole("dialog", { name: "Menu" }).locator('button[aria-expanded="false"]:not([disabled])');
+      const triggers = page
+        .getByRole("dialog", { name: "Menu" })
+        .locator('button[aria-expanded="false"]:not([disabled])');
       const count = await triggers.count();
       for (let i = 0; i < count; i++) await triggers.nth(0).click();
       await auditSurface(page, "More drawer (submenus expanded)", { mobile });
@@ -183,7 +185,15 @@ test.describe("mobile audit: surfaces", () => {
     // The editor is enabled only for a userscript file, so import one first.
     const chooser = page.waitForEvent("filechooser");
     await menuCommand(page, mobile, "File", /Import Files/);
-    const source = ["// ==UserScript==", "// @name         Demo", "// @match        https://example.com/*", "// @grant        none", "// ==/UserScript==", "console.log('hi');", ""].join("\n");
+    const source = [
+      "// ==UserScript==",
+      "// @name         Demo",
+      "// @match        https://example.com/*",
+      "// @grant        none",
+      "// ==/UserScript==",
+      "console.log('hi');",
+      "",
+    ].join("\n");
     await (await chooser).setFiles({ name: "demo.user.js", mimeType: "text/javascript", buffer: Buffer.from(source) });
     await expect(page.getByRole("tab", { name: "demo.user.js", exact: true })).toBeVisible();
     if (mobile) {
@@ -234,6 +244,7 @@ test.describe("mobile audit: surfaces", () => {
   test("confirm dialog and Explorer actions menu", async ({ page }, testInfo) => {
     const mobile = isMobile(testInfo.project.name);
     await openExplorer(page, mobile);
+    await page.getByRole("treeitem", { name: "main.ts", exact: true }).click();
     await page.getByRole("button", { name: "Actions for main.ts" }).click();
     await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible();
     await auditSurface(page, "Context menu: Explorer actions", { mobile });
@@ -247,7 +258,12 @@ test.describe("mobile audit: surfaces", () => {
     await openFile(page, "main.ts");
     const content = page.locator(".cm-content");
     const box = (await content.boundingBox())!;
-    await content.dispatchEvent("contextmenu", { clientX: box.x + 40, clientY: box.y + 20, bubbles: true, cancelable: true });
+    await content.dispatchEvent("contextmenu", {
+      clientX: box.x + 40,
+      clientY: box.y + 20,
+      bubbles: true,
+      cancelable: true,
+    });
     await expect(page.getByRole("menu").first()).toBeVisible();
     await auditSurface(page, "Context menu: Editor", { mobile });
   });
