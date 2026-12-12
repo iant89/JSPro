@@ -4,7 +4,7 @@
     {
       "date": "2026-12-12",
       "pr": 116,
-      "commit": "702932f",
+      "commit": "c4c528c",
       "title": "Hide warnings",
       "changes": [
         {
@@ -20,7 +20,7 @@
     {
       "date": "2026-12-12",
       "pr": 114,
-      "commit": "07dd86b",
+      "commit": "57a59a2",
       "title": "Dock hides with the keyboard",
       "changes": [
         {
@@ -31,7 +31,8 @@
     },
     {
       "date": "2026-12-12",
-      "commit": "27f0b7a",
+      "pr": 115,
+      "commit": "702932f",
       "title": "Fewer false errors in JavaScript files",
       "changes": [
         {
