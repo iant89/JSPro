@@ -30,12 +30,14 @@ test("loads the suite from the Help menu, runs it, and every assertion passes in
   await loadSuite(page, mobile);
 
   await page.getByRole("button", { name: "Run", exact: true }).click();
-  await expect(page.getByRole("status").first()).toContainText(/Completed · jspro-test-suite\.js/, { timeout: 150_000 });
+  await expect(page.getByRole("status").first()).toContainText(/(Completed|Failed) · jspro-test-suite\.js/, { timeout: 150_000 });
 
   await showDock(page, /^Console/);
   const log = page.getByRole("log", { name: "Console output" });
-  await expect(log).toContainText(/RESULT: ALL \d+ TESTS PASSED/);
+  // Checked first so a failing assertion is named in the report, not just "Failed".
   await expect(log).not.toContainText("[JSPro FAIL]");
+  await expect(page.getByRole("status").first()).toContainText("Completed · jspro-test-suite.js");
+  await expect(log).toContainText(/RESULT: ALL \d+ TESTS PASSED/);
   await expect(log).not.toContainText("RESULT:  FAILED");
   await expect(log).toContainText("Outer group");
 });
