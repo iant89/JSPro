@@ -101,7 +101,7 @@ export function ProblemsTab() {
 }
 
 /**
- * One problem. Warnings have a context menu (right-click, long-press, Menu key / Shift+F10) to hide them;
+ * One problem. Every problem has a context menu (right-click, long-press, Menu key / Shift+F10) to copy it; warnings can also be hidden;
  * a hidden warning, listed under "Show hidden", offers to show it again. Errors cannot be hidden.
  */
 function ProblemRow({ d, hidden }: { d: Diagnostic; hidden: boolean }) {
@@ -111,12 +111,17 @@ function ProblemRow({ d, hidden }: { d: Diagnostic; hidden: boolean }) {
   const where = locationText(d);
   const hideable = d.category === "warning";
   const args = { diagnosticId: d.id };
+  const copy: ContextMenuEntry = { kind: "item", id: "copy", label: "Copy", icon: "problems.copy", onSelect: () => void commands.execute("problems.copy", args) };
   const entries: ContextMenuEntry[] = hidden
     ? [
+        copy,
         { kind: "item", id: "unhide", label: "Show this warning again", onSelect: () => void commands.execute("problems.unhideWarning", args) },
         { kind: "item", id: "unhideAll", label: "Show all hidden warnings", onSelect: () => void commands.execute("problems.unhideAll") },
       ]
-    : [
+    : !hideable
+      ? [copy]
+      : [
+        copy,
         { kind: "item", id: "hide", label: "Hide this warning", onSelect: () => void commands.execute("problems.hideWarning", args) },
         ...(d.code !== undefined
           ? [
@@ -135,12 +140,12 @@ function ProblemRow({ d, hidden }: { d: Diagnostic; hidden: boolean }) {
         type="button"
         className={`${styles.problem} ${hidden ? styles.problemHidden : ""}`}
         aria-label={`${hidden ? "hidden " : ""}${d.category}: ${d.message}${where !== "" ? `, line ${d.startLine}, column ${d.startColumn}` : ""}`}
-        aria-haspopup={hideable ? "menu" : undefined}
+        aria-haspopup="menu"
         // A long-press ends in a click on some browsers; the menu opening must not also navigate.
         onClick={() => {
           if (menu.position === null) void commands.execute("problems.goTo", { diagnosticId: d.id });
         }}
-        {...(hideable ? menu.triggerProps : {})}
+        {...menu.triggerProps}
       >
         <Icon size={18} aria-hidden="true" className={styles[ICON_CLASS[d.category]]} />
         <span className={styles.problemMessage}>{d.message}</span>
@@ -149,7 +154,7 @@ function ProblemRow({ d, hidden }: { d: Diagnostic; hidden: boolean }) {
           {where}
         </span>
       </button>
-      {hideable && <ContextMenu position={menu.position} entries={entries} label="Warning actions" onClose={menu.close} />}
+      <ContextMenu position={menu.position} entries={entries} label={hideable ? "Warning actions" : "Problem actions"} onClose={menu.close} />
     </li>
   );
 }

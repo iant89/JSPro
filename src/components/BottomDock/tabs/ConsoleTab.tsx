@@ -1,5 +1,5 @@
 import { MoreVertical } from "lucide-react";
-import { Fragment, useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from "react";
 import { useAppServices } from "../../../app/StoreContext";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
 import type { ConsoleEntry } from "../../../types/execution";
@@ -83,6 +83,24 @@ export function ConsoleTab() {
   const listRef = useRef<HTMLDivElement>(null);
   const menu = useContextMenu();
   const stick = useRef(true);
+  // The entry under the pointer when the menu was opened; it is what "Copy" copies.
+  const menuEntryId = useRef<string | null>(null);
+  const noteTarget = (event: { target: EventTarget }) => {
+    const row = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-entry-id]") : null;
+    menuEntryId.current = row?.dataset["entryId"] ?? null;
+  };
+  const trigger = menu.triggerProps;
+  const triggerProps = {
+    ...trigger,
+    onContextMenu: (event: MouseEvent) => {
+      noteTarget(event);
+      trigger.onContextMenu(event);
+    },
+    onPointerDown: (event: PointerEvent) => {
+      noteTarget(event);
+      trigger.onPointerDown(event);
+    },
+  };
 
   // The dock panel scrolls; follow new output only while the reader is already at the bottom.
   useLayoutEffect(() => {
@@ -99,7 +117,20 @@ export function ConsoleTab() {
     if (scroller && stick.current) scroller.scrollTop = scroller.scrollHeight;
   }, [entries]);
 
+  const copyId = menuEntryId.current;
   const menuEntries: ContextMenuEntry[] = [
+    ...(copyId !== null
+      ? ([
+          {
+            kind: "item",
+            id: "console.copyEntry",
+            label: "Copy",
+            icon: "console.copyEntry",
+            onSelect: () => void commands.execute("console.copyEntry", { entryId: copyId }),
+          },
+          { kind: "separator", id: "copy-sep" },
+        ] satisfies ContextMenuEntry[])
+      : []),
     {
       kind: "item",
       id: "console.clear",
@@ -129,6 +160,7 @@ export function ConsoleTab() {
           aria-haspopup="menu"
           aria-expanded={menu.position !== null}
           onClick={(event) => {
+            menuEntryId.current = null;
             const rect = event.currentTarget.getBoundingClientRect();
             menu.open({ x: rect.left, y: rect.bottom, via: event.detail === 0 ? "keyboard" : "pointer" });
           }}
@@ -137,7 +169,7 @@ export function ConsoleTab() {
         </button>
       </div>
       <ContextMenu position={menu.position} entries={menuEntries} label="Console" onClose={menu.close} />
-      <div ref={listRef} role="log" aria-label="Console output" className={styles.consoleLog} {...menu.triggerProps}>
+      <div ref={listRef} role="log" aria-label="Console output" className={styles.consoleLog} {...triggerProps}>
         {dropped > 0 && <p className={styles.status}>{`${dropped} older ${dropped === 1 ? "entry was" : "entries were"} dropped to keep the Console fast.`}</p>}
         {visible.length === 0 && dropped === 0 && (
           <p className={styles.empty}>No console output yet. Run the project to see console output here.</p>
@@ -152,6 +184,7 @@ export function ConsoleTab() {
                 className={`${styles.entry} ${styles[`level_${entry.level}`] ?? ""} ${entry.level === "group" ? styles.entryGroup : ""}`}
                 style={{ paddingLeft: `calc(var(--space-2) + ${entry.depth * 16}px)` }}
                 data-level={entry.level}
+                data-entry-id={entry.id}
               >
                 <span className={styles.srOnly}>{LEVEL_LABEL[entry.level] ?? ""}</span>
                 <EntryBody entry={entry} />

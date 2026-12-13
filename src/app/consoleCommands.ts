@@ -1,5 +1,7 @@
-import type { CommandRegistry } from "./commands";
-import { consoleActions, settingsActions } from "./appStore";
+import type { CommandArgs, CommandRegistry } from "./commands";
+import type { ConsoleEntry } from "../types/execution";
+import { consoleActions, notificationActions, settingsActions } from "./appStore";
+import { entryText } from "../components/BottomDock/tabs/consoleModel";
 
 /** Console tab commands. Both are tap-reachable from the tab's toolbar. */
 export function registerConsoleCommands(registry: CommandRegistry): void {
@@ -20,4 +22,25 @@ export function registerConsoleCommands(registry: CommandRegistry): void {
     run: ({ store }) =>
       settingsActions.patch(store, { preserveConsoleBetweenRuns: !store.getState().settings.preserveConsoleBetweenRuns }),
   });
+  registry.register({
+    id: "console.copyEntry",
+    title: "Copy Console Line",
+    category: "Edit",
+    hidden: true,
+    when: ({ store }, args) => findEntry(store.getState().console.entries, args) !== undefined,
+    run: async ({ store }, args) => {
+      const entry = findEntry(store.getState().console.entries, args);
+      if (entry === undefined) return;
+      try {
+        await navigator.clipboard.writeText(entryText(entry));
+      } catch {
+        notificationActions.push(store, "warning", "The browser blocked clipboard access, so nothing was copied.");
+      }
+    },
+  });
+}
+
+function findEntry(entries: readonly ConsoleEntry[], args: CommandArgs | undefined): ConsoleEntry | undefined {
+  const id = args?.["entryId"];
+  return typeof id === "string" ? entries.find((e) => String(e.id) === id) : undefined;
 }

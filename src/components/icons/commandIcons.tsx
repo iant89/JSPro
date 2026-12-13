@@ -123,6 +123,8 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = {
   "preview.toggleAutoRefresh": Zap,
   "preview.createIndex": FileCode,
   "console.clear": Eraser,
+  "console.copyEntry": Copy,
+  "problems.copy": Copy,
   "console.togglePreserve": Layers,
   "run.run": Play,
   "run.stop": Square,

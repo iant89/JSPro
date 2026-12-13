@@ -4,6 +4,7 @@ import type { DiagnosticsSlice } from "./slices/diagnostics";
 import type { Diagnostic } from "../types/diagnostics";
 import { hiddenKeyOf } from "../types/diagnostics";
 import { prepareReveal } from "./revealLocation";
+import { locationText } from "../components/BottomDock/tabs/problemsModel";
 
 function diagnosticIdArg(args: CommandArgs | undefined): string | null {
   const id = args?.["diagnosticId"];
@@ -50,6 +51,29 @@ export function registerProblemCommands(registry: CommandRegistry): void {
       if (diagnostic === undefined) return;
       if (!prepareReveal(ctx, diagnostic.fileId)) return;
       diagnosticsActions.requestFocus(ctx.store, id);
+    },
+  });
+  registry.register({
+    id: "problems.copy",
+    title: "Copy Problem",
+    category: "Edit",
+    hidden: true,
+    when: (ctx, args) => {
+      const id = diagnosticIdArg(args);
+      return id !== null && findDiagnostic(ctx.store.getState().diagnostics, id) !== undefined;
+    },
+    run: async (ctx, args) => {
+      const id = diagnosticIdArg(args);
+      const d = id === null ? undefined : findDiagnostic(ctx.store.getState().diagnostics, id);
+      if (d === undefined) return;
+      const path = ctx.workspace?.files.pathOf(d.fileId);
+      const where = locationText(d);
+      const text = `${d.category}: ${d.message}${d.code !== undefined ? ` (${d.code})` : ""}${path !== undefined ? ` at ${path}${where !== "" ? `:${where}` : ""}` : ""}`;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        notificationActions.push(ctx.store, "warning", "The browser blocked clipboard access, so nothing was copied.");
+      }
     },
   });
 }

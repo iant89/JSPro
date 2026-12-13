@@ -140,6 +140,11 @@
 
 .filter {
   position: relative;
+  /* The global button min-height (44px) would push the icon and the underline below the 28px bar, where the
+     list paints over them. The ::after below keeps the 44px hit area. */
+  min-height: 0;
+  height: 100%;
+  overflow: visible;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
@@ -284,8 +289,8 @@
 
 .consoleBar .iconButton {
   pointer-events: auto;
-  background: var(--color-surface-raised);
-  box-shadow: var(--shadow-raised);
+  background: transparent;
+  box-shadow: none;
 }
 
 .iconButton {
