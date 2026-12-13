@@ -1,0 +1,53 @@
+/**
+ * Problems panel demo. This file is NOT meant to be clean.
+ *
+ * Open it and look at the Problems panel: it should list warnings
+ * (unused code, an empty block, unreachable code) and, with
+ * "JavaScript (checked)" or a // @ts-check line, type errors.
+ * Use it to try filters, "Go to problem", Copy and Hide warnings.
+ *
+ * It is safe to run: the lines that would throw are never called.
+ */
+
+// Unused variable and unused function (warnings).
+const neverUsed = 42;
+
+function unusedHelper(a, b) {
+  return a + b;
+}
+
+// Empty block (warning).
+if (neverUsed > 100) {
+}
+
+// Unreachable code (warning).
+function early() {
+  return 1;
+  console.log("this line can never run");
+}
+
+// An undefined name (error in every mode).
+function callsMissingThing() {
+  return thisNameDoesNotExist + 1;
+}
+
+// A syntax-clean but suspicious comparison.
+function suspicious(flag) {
+  if (flag === "yes" && flag === "no") {
+    return true;
+  }
+  return false;
+}
+
+// Wrong argument count and type problems (reported when checked).
+function typed(/** @type {number} */ n) {
+  return n.toFixed(1);
+}
+function callsTypedWrongly() {
+  return typed("not a number");
+}
+
+// Only called functions run, so this file prints and finishes cleanly.
+console.log("problems-demo ran:", early(), suspicious("yes"), typeof callsTypedWrongly, typeof callsMissingThing);
+
+export {};

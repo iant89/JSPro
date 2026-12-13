@@ -1,5 +1,6 @@
 import {
   FileCheck,
+  FlaskConical,
   KeyRound,
   Lock,
   LockOpen,
@@ -149,6 +150,7 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = {
   "userscript.copySource": Copy,
   "file.openFile": FileSearch,
   "help.keyboardShortcuts": Keyboard,
+  "help.loadTestSuite": FlaskConical,
   "help.about": Info,
   "submenu:export": Download,
   "submenu:userscript": Braces,

@@ -1,0 +1,88 @@
+/**
+ * Record & Trace demo (small on purpose).
+ *
+ * Open this file and choose Run / Debug > Record & Trace. It takes a
+ * few hundred steps, well under the default 10,000 step limit, so the
+ * whole run is recorded and you can step back and forward through it.
+ *
+ * Things to try:
+ *   - Click the gutter next to a line to set a breakpoint, record
+ *     again, then use Previous / Next Breakpoint.
+ *   - Step Into factorial() and watch the call stack grow, then Step
+ *     Out.
+ *   - Watch `total`, `grid` and `inventory` change in Variables.
+ */
+
+function factorial(n) {
+  if (n <= 1) {
+    return 1;
+  }
+  const previous = factorial(n - 1);
+  return n * previous;
+}
+
+function fibonacci(count) {
+  const sequence = [0, 1];
+  for (let i = 2; i < count; i++) {
+    sequence.push(sequence[i - 1] + sequence[i - 2]);
+  }
+  return sequence;
+}
+
+function makeCounter(step) {
+  let value = 0;
+  return function next() {
+    value += step;
+    return value;
+  };
+}
+
+function sumUntil(limit) {
+  let total = 0;
+  for (let i = 1; i <= limit; i++) {
+    if (i % 2 === 0) {
+      continue;
+    }
+    total += i;
+  }
+  return total;
+}
+
+const fact = factorial(5);
+console.log("factorial(5) =", fact);
+
+const fib = fibonacci(8);
+console.log("fibonacci(8) =", fib);
+
+const counter = makeCounter(3);
+counter();
+counter();
+console.log("counter after 3 calls =", counter());
+
+const total = sumUntil(9);
+console.log("sum of odd numbers up to 9 =", total);
+
+const grid = [];
+for (let row = 0; row < 3; row++) {
+  grid[row] = [];
+  for (let col = 0; col < 3; col++) {
+    grid[row][col] = row * 3 + col;
+  }
+}
+console.log("grid =", grid);
+
+const inventory = { apples: 3, pears: 0 };
+inventory.apples += 2;
+inventory.pears = inventory.apples * 2;
+inventory.kiwis = 1;
+console.log("inventory =", inventory);
+
+try {
+  JSON.parse("{not json");
+} catch (error) {
+  console.log("caught:", error.name);
+}
+
+console.log("trace demo finished");
+
+export {};

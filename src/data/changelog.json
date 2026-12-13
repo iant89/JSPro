@@ -3,6 +3,21 @@
   "entries": [
     {
       "date": "2026-12-13",
+      "commit": "fb112a4",
+      "title": "Built-in test suite",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Help > Load Test Suite opens a ready-made project with a self-checking script that ends in one pass or fail verdict in the Console, plus a TypeScript version."
+        },
+        {
+          "type": "added",
+          "text": "The suite also has a small Record & Trace demo, a Problems panel demo and a runtime error demo."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
       "commit": "8ce7b7b",
       "title": "Menu, pane and keyboard fixes",
       "changes": [

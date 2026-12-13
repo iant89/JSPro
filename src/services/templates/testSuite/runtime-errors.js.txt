@@ -1,0 +1,36 @@
+/**
+ * Runtime error demo. Running this file ends in a FAILED run on
+ * purpose: it shows how JSPro reports each kind of runtime error in
+ * the Console (with stack and a go-to-line link).
+ *
+ * Order: an error object logged, a caught error, an unhandled
+ * promise rejection, then an uncaught exception that ends the run.
+ */
+
+console.log("1. Error logged as a value:", new RangeError("logged, not thrown"));
+
+try {
+  JSON.parse("null").property;
+} catch (error) {
+  console.warn("2. Caught and reported as a warning:", error.message);
+}
+
+function level3() {
+  throw new TypeError("thrown three calls deep");
+}
+function level2() {
+  level3();
+}
+function level1() {
+  level2();
+}
+
+Promise.reject(new Error("3. Unhandled promise rejection (expected)"));
+
+await new Promise((resolve) => setTimeout(resolve, 20));
+
+console.log("4. About to throw an uncaught exception...");
+level1();
+console.log("never printed");
+
+export {};
