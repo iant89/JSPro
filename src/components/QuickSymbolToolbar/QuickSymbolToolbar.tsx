@@ -9,6 +9,7 @@ import {
   Braces,
   ChevronsDown,
   ChevronsUp,
+  ArrowLeftRight,
   Keyboard,
 } from "lucide-react";
 import { settingsActions } from "../../app/appStore";
@@ -20,6 +21,7 @@ import { NAV_KEYS } from "./navKeyDefs";
 import type { NavKeyId } from "./navKeys";
 import { QUICK_SYMBOLS } from "./symbols";
 import { useEditorFocus } from "./useEditorFocus";
+import { hideSoftKeyboard, isSoftKeyboardSuppressed, resetSoftKeyboard, showSoftKeyboard, subscribeSoftKeyboard } from "./softKeyboard";
 import { isQuickSymbolToolbarVisible } from "./visibility";
 import styles from "./QuickSymbolToolbar.module.css";
 
@@ -54,6 +56,14 @@ export function QuickSymbolToolbar() {
   const session = useSyncExternalStore(subscribeEditorSession, getEditorSession, () => null);
 
   const focused = useEditorFocus(session?.view ?? null);
+  const keyboardHidden = useSyncExternalStore(subscribeSoftKeyboard, isSoftKeyboardSuppressed, () => false);
+  const view = session?.view ?? null;
+
+  // Leaving the editor (or switching to another view) ends the hidden-keyboard state.
+  useEffect(() => {
+    if (!focused) resetSoftKeyboard(view);
+  }, [focused, view]);
+  useEffect(() => () => resetSoftKeyboard(view), [view]);
 
   const visible = isQuickSymbolToolbarVisible(visibility, touch, focused);
   if (!visible) return null;
@@ -72,11 +82,30 @@ export function QuickSymbolToolbar() {
         onClick={() => {
           settingsActions.patch(store, { quickToolbarMode: navigation ? "symbols" : "navigation" });
           const active = getEditorSession();
-          if (active !== null && !active.view.hasFocus) active.view.focus();
+          if (active === null) return;
+          // Navigation keys replace the keyboard: hide it, keep the toolbar. Back to symbols brings it back.
+          if (navigation) showSoftKeyboard(active.view);
+          else if (touch) hideSoftKeyboard(active.view);
+          else if (!active.view.hasFocus) active.view.focus();
         }}
       >
-        {navigation ? <Braces size={20} aria-hidden /> : <Keyboard size={20} aria-hidden />}
+        {navigation ? <Braces size={20} aria-hidden /> : <ArrowLeftRight size={20} aria-hidden />}
       </button>
+      {navigation && keyboardHidden && (
+        <button
+          type="button"
+          className={`${styles.key} ${styles.modeKey}`}
+          style={{ left: "calc(var(--touch-target) + var(--space-1))" }}
+          aria-label="Show keyboard"
+          onMouseDown={keepFocus}
+          onClick={() => {
+            const active = getEditorSession();
+            if (active !== null) showSoftKeyboard(active.view);
+          }}
+        >
+          <Keyboard size={20} aria-hidden />
+        </button>
+      )}
       {navigation
         ? NAV_KEYS.map((key) => (
             <NavKeyButton key={key.id} id={key.id} name={key.name} disabled={session === null} onMouseDown={keepFocus}>

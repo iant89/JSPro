@@ -642,10 +642,14 @@ await test("07.04 Timers: setTimeout, clearTimeout and setInterval", async () =>
 });
 
 await test("07.05 async/await sequencing and parallelism", async () => {
-  const started = Date.now();
+  // Measure one wait, then three at once: parallel is about 1x a single wait, serial would be 3x.
+  const t0 = Date.now();
+  await sleep(30);
+  const single = Date.now() - t0;
+  const t1 = Date.now();
   await Promise.all([sleep(30), sleep(30), sleep(30)]);
-  const parallel = Date.now() - started;
-  assert(parallel < 250, `Parallel waits took ${parallel}ms`);
+  const parallel = Date.now() - t1;
+  assert(parallel < single * 2.5, `Parallel waits took ${parallel}ms, one wait took ${single}ms`);
   const steps = [];
   for (const n of [1, 2, 3]) {
     await sleep(1);

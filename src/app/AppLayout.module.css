@@ -3,6 +3,8 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  /* hidden, not clip: a tall submenu must still be able to scroll into view vertically. Sideways drift is
+     undone by the scroll guard in useVisualViewport. */
   overflow: hidden;
   background: var(--color-bg);
   /* Keeps the top bar on screen if the browser scrolls the layout viewport for the keyboard. */
