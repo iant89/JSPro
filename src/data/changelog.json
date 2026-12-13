@@ -2,6 +2,25 @@
   "schema": 1,
   "entries": [
     {
+      "date": "2026-12-13",
+      "commit": "1a15455",
+      "title": "Copy from Console and Problems",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Right-click or long-press a Console line, or any problem in Problems, to Copy its text."
+        },
+        {
+          "type": "changed",
+          "text": "The Console ⋯ button no longer has a filled background."
+        },
+        {
+          "type": "changed",
+          "text": "The error, warning and info icons in the Problems filter bar are no longer half hidden."
+        }
+      ]
+    },
+    {
       "date": "2026-12-12",
       "pr": 116,
       "commit": "c4c528c",

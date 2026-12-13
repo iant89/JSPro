@@ -43,6 +43,17 @@ async function setup() {
 }
 
 describe("hiding warnings in the Problems tab", () => {
+  it("Copy puts the problem text on the clipboard", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { handle } = await setup();
+    fireEvent.contextMenu(screen.getByRole("button", { name: /Property 'x'/ }));
+    await user.click(await screen.findByRole("menuitem", { name: "Copy" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("warning: Property 'x' does not exist. (TS2339) at a.js:3:1"));
+    handle.dispose();
+  });
+
   it("hides one occurrence from the context menu, updates counts, and persists it on the project", async () => {
     const user = userEvent.setup();
     const { store, workspace, project, handle } = await setup();
@@ -74,17 +85,18 @@ describe("hiding warnings in the Problems tab", () => {
     handle.dispose();
   });
 
-  it("errors have no hide menu, and the menu opens from the keyboard (Menu key sends contextmenu with detail 0)", async () => {
+  it("errors only offer Copy, and the menu opens from the keyboard (Menu key sends contextmenu with detail 0)", async () => {
     const { handle } = await setup();
     const errorButton = screen.getByRole("button", { name: /^error: Comparison error/ });
-    expect(errorButton).not.toHaveAttribute("aria-haspopup");
     fireEvent.contextMenu(errorButton);
-    expect(screen.queryByRole("menu")).toBeNull();
+    const errorMenu = await screen.findByRole("menu", { name: "Problem actions" });
+    expect(within(errorMenu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Copy"]);
+    fireEvent.keyDown(errorMenu, { key: "Escape" });
     const warning = screen.getByRole("button", { name: /Property 'x'/ });
     expect(warning).toHaveAttribute("aria-haspopup", "menu");
     fireEvent.contextMenu(warning, { detail: 0 });
     const menu = await screen.findByRole("menu", { name: "Warning actions" });
-    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Hide this warning", "Hide all TS2339 warnings"]);
+    expect(within(menu).getAllByRole("menuitem").map((i) => i.textContent)).toEqual(["Copy", "Hide this warning", "Hide all TS2339 warnings"]);
     handle.dispose();
   });
 });

@@ -123,6 +123,19 @@ describe("console model", () => {
 });
 
 describe("Console tab", () => {
+  it("offers Copy on a line's context menu, and not from the ⋯ button", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { store } = renderWithServices(<BottomDock availableHeight={800} />);
+    act(() => consoleActions.append(store, [entry(1, { args: [{ type: "string", value: "hello" }, serializeValue(42)] })]));
+    fireEvent.contextMenu(screen.getByText("hello"));
+    await user.click(await screen.findByRole("menuitem", { name: "Copy" }));
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith("hello 42"));
+    await user.click(screen.getByRole("button", { name: "Console actions" }));
+    expect(screen.queryByRole("menuitem", { name: "Copy" })).toBeNull();
+  });
+
   it("shows entries, expands values, clears, toggles preserve and badges errors", async () => {
     const user = userEvent.setup();
     const { store } = renderWithServices(<BottomDock availableHeight={800} />);
