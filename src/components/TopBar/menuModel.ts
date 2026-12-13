@@ -145,7 +145,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     },
     "run.toggleBreakpoint",
   ],
-  Help: ["help.keyboardShortcuts", "help.about"],
+  Help: ["help.keyboardShortcuts", "help.loadTestSuite", "-", "help.about"],
 };
 
 function toEntry(registry: CommandRegistry, id: string): MenuItemModel | null {

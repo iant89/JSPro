@@ -3,6 +3,7 @@ import { notificationActions, projectDialogActions } from "./appStore";
 import { ProjectServiceError } from "../services/files/ProjectService";
 import { FileServiceError } from "../services/files/FileService";
 import type { ProjectTemplate } from "../services/templates/types";
+import { TEST_SUITE_PROJECT_NAME, loadTestSuiteTemplate } from "../services/templates/testSuite";
 import type { FileId, ProjectId } from "../types/ids";
 import type { ProjectAnalysisDefault } from "../types/diagnostics";
 import type { Project } from "../types/project";
@@ -131,6 +132,23 @@ export async function setAnalysisMode(ctx: CommandContext, mode: ProjectAnalysis
   }
 }
 
+/**
+ * Creates a fresh "JSPro Test Suite" project (a new copy every time, never overwriting one the user has
+ * edited), opens it and its entry file. Returns an error message, or null on success.
+ */
+export async function loadTestSuite(ctx: CommandContext): Promise<string | null> {
+  const workspace = ctx.workspace;
+  if (workspace === undefined) return "No workspace is available.";
+  let template: ProjectTemplate;
+  try {
+    template = await loadTestSuiteTemplate();
+  } catch {
+    return "Could not load the test suite. Check your connection and try again.";
+  }
+  const name = suggestProjectName(workspace.projects.list(), TEST_SUITE_PROJECT_NAME);
+  return createProjectFromTemplate(ctx, name, template);
+}
+
 const isAnalysisMode = (v: unknown): v is ProjectAnalysisDefault => v === "javascript" || v === "javascript-checked";
 
 function projectIdArg(args: CommandArgs | undefined): ProjectId | null {
@@ -157,6 +175,17 @@ export function registerProjectCommands(registry: CommandRegistry): void {
     category: "File",
     when: hasWorkspace,
     run: (ctx) => projectDialogActions.openDialog(ctx.store, "switcher"),
+  });
+  registry.register({
+    id: "help.loadTestSuite",
+    title: "Load Test Suite",
+    category: "Help",
+    when: hasWorkspace,
+    run: async (ctx) => {
+      const message = await loadTestSuite(ctx);
+      if (message !== null) notificationActions.push(ctx.store, "error", message);
+      else notificationActions.push(ctx.store, "info", "Opened the test suite. Press F5 to run it.");
+    },
   });
   registry.register({
     id: "project.rename",

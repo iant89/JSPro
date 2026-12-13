@@ -1,0 +1,1217 @@
+/**
+ * ================================================================
+ * JSPro TEST SUITE (JavaScript)
+ * ================================================================
+ *
+ * A self-checking script. Every assertion should PASS in JSPro.
+ *
+ *   1. Press F5 (Run). Read the Console, then the Problems panel.
+ *   2. The last Console lines are a summary table and one verdict:
+ *        "RESULT: ALL n TESTS PASSED"  or  "RESULT: n FAILED".
+ *      A failing suite also throws, so the run is marked Failed.
+ *   3. For Record & Trace use trace-demo.js instead. This file runs
+ *      far more steps than the default 10,000 step limit.
+ *   4. Lines marked "(expected)" print an error or warning on
+ *      purpose, to show how the Console styles each level.
+ *
+ * Sections 01-13 are assertions. Section 14 is Console output kinds
+ * (look at them, nothing to assert). Section 15 is the summary.
+ * ================================================================
+ */
+
+// Type checking is switched off for this file on purpose: it pokes at ReferenceErrors, never-null
+// access and engine features on purpose, and a clean Problems panel is easier to read next to
+// problems-demo.js. Parser errors are still reported.
+// @ts-nocheck
+
+const results = { passed: 0, failed: 0, tests: [], errors: [] };
+const log = (...args) => console.log("[JSPro Test]", ...args);
+const startTime = Date.now();
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message || "Assertion failed");
+}
+
+function equal(actual, expected, message) {
+  assert(
+    Object.is(actual, expected),
+    `${message || "Values differ"} | Expected: ${String(expected)}, Actual: ${String(actual)}`,
+  );
+}
+
+function deepEqual(actual, expected, message) {
+  const a = JSON.stringify(actual);
+  const b = JSON.stringify(expected);
+  assert(a === b, `${message || "Objects differ"} | Expected: ${b}, Actual: ${a}`);
+}
+
+async function throws(fn, ErrorType, message) {
+  let caught;
+  try {
+    await fn();
+  } catch (error) {
+    caught = error;
+  }
+  assert(caught !== undefined, message || "Expected a throw");
+  if (ErrorType) assert(caught instanceof ErrorType, `Expected ${ErrorType.name}, got ${caught && caught.name}`);
+  return caught;
+}
+
+async function test(name, callback) {
+  try {
+    await callback();
+    results.passed++;
+    results.tests.push({ name, status: "PASS" });
+    log("PASS", name);
+  } catch (error) {
+    results.failed++;
+    results.tests.push({ name, status: "FAIL", error: error.message });
+    results.errors.push({ name, error });
+    console.error("[JSPro FAIL]", name, error);
+  }
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+log("================================================");
+log("JSPro Test Suite (JavaScript)");
+log("Started:", new Date().toISOString());
+log("================================================");
+
+// ------------------------------------------------------------
+// 01. PRIMITIVE TYPES
+// ------------------------------------------------------------
+log("SECTION 01: Primitive Types");
+
+await test("01.01 String operations", () => {
+  const value = "JavaScript";
+  equal(value.length, 10);
+  equal(value.toUpperCase(), "JAVASCRIPT");
+  equal(value.substring(0, 4), "Java");
+  equal(value.at(-1), "t");
+  equal("a-b-c".replaceAll("-", "+"), "a+b+c");
+  equal("5".padStart(3, "0"), "005");
+});
+
+await test("01.02 Number operations", () => {
+  equal(10 + 5, 15);
+  equal(10 / 2, 5);
+  equal(10 % 3, 1);
+  equal(2 ** 10, 1024);
+  equal(Math.pow(2, 10), 1024);
+  equal(Number.isNaN(NaN), true);
+  equal(0.1 + 0.2 === 0.3, false);
+  equal(Math.abs(0.1 + 0.2 - 0.3) < Number.EPSILON, true);
+  equal(Number.parseFloat("3.14abc"), 3.14);
+  equal((255).toString(16), "ff");
+});
+
+await test("01.03 Boolean operations", () => {
+  equal(true && true, true);
+  equal(true && false, false);
+  equal(true || false, true);
+  equal(!true, false);
+  equal(Boolean(""), false);
+  equal(Boolean("0"), true);
+});
+
+await test("01.04 Null and undefined", () => {
+  equal(null == undefined, true);
+  equal(null === undefined, false);
+  equal(typeof null, "object");
+  equal(typeof undefined, "undefined");
+  equal(null ?? "fallback", "fallback");
+  equal(0 ?? "fallback", 0);
+});
+
+await test("01.05 BigInt arithmetic", () => {
+  const value = 9007199254740993n;
+  equal(value + 7n, 9007199254741000n);
+  equal(typeof value, "bigint");
+  equal(2n ** 64n, 18446744073709551616n);
+  equal(BigInt(10) * 3n, 30n);
+});
+
+await test("01.06 Symbol operations", () => {
+  const a = Symbol("test");
+  const b = Symbol("test");
+  equal(a === b, false);
+  equal(typeof a, "symbol");
+  equal(a.description, "test");
+  equal(Symbol.for("shared"), Symbol.for("shared"));
+});
+
+await test("01.07 Type coercion", () => {
+  equal(1 + "2", "12");
+  equal("3" * "4", 12);
+  equal([] + [], "");
+  equal(+"", 0);
+  equal(Number(undefined), NaN);
+  equal(String(null), "null");
+});
+
+// ------------------------------------------------------------
+// 02. VARIABLES AND SCOPE
+// ------------------------------------------------------------
+log("SECTION 02: Variables and Scope");
+
+await test("02.01 let reassignment", () => {
+  let value = 10;
+  value = 20;
+  equal(value, 20);
+});
+
+await test("02.02 const is read-only", () => {
+  const value = 100;
+  let error;
+  try {
+    // eslint-disable-next-line no-const-assign
+    eval("value = 1");
+  } catch (e) {
+    error = e;
+  }
+  equal(value, 100);
+  assert(error === undefined || error instanceof TypeError);
+});
+
+await test("02.03 Block scope", () => {
+  let inner = "not initialized";
+  {
+    let blockOnly = "inside";
+    inner = blockOnly;
+  }
+  equal(inner, "inside");
+  equal(typeof blockOnly, "undefined");
+});
+
+await test("02.04 Closure scope", () => {
+  function createCounter() {
+    let count = 0;
+    return function increment() {
+      return ++count;
+    };
+  }
+  const counter = createCounter();
+  equal(counter(), 1);
+  equal(counter(), 2);
+  equal(counter(), 3);
+});
+
+await test("02.05 Nested closures", () => {
+  const outer = (a) => (b) => (c) => a + b + c;
+  equal(outer(10)(20)(30), 60);
+});
+
+await test("02.06 Closures in loops capture per iteration", () => {
+  const fns = [];
+  for (let i = 0; i < 3; i++) fns.push(() => i);
+  deepEqual(fns.map((f) => f()), [0, 1, 2]);
+});
+
+await test("02.07 Temporal dead zone", () => {
+  let error;
+  try {
+    // eslint-disable-next-line no-use-before-define
+    new Function("return later; let later = 1;")();
+  } catch (e) {
+    error = e;
+  }
+  assert(error instanceof ReferenceError, "Expected a ReferenceError");
+});
+
+// ------------------------------------------------------------
+// 03. FUNCTIONS
+// ------------------------------------------------------------
+log("SECTION 03: Functions");
+
+await test("03.01 Function declaration and hoisting", () => {
+  equal(hoisted(2, 3), 5);
+  function hoisted(a, b) {
+    return a + b;
+  }
+});
+
+await test("03.02 Function expression", () => {
+  const multiply = function (a, b) {
+    return a * b;
+  };
+  equal(multiply(5, 5), 25);
+});
+
+await test("03.03 Arrow functions keep lexical this", () => {
+  const holder = {
+    value: 42,
+    regular() {
+      return [1].map(() => this.value)[0];
+    },
+  };
+  equal(holder.regular(), 42);
+});
+
+await test("03.04 Default parameters", () => {
+  function greet(name = "World", punctuation = name.length > 3 ? "!" : "?") {
+    return `Hello ${name}${punctuation}`;
+  }
+  equal(greet(), "Hello World!");
+  equal(greet("JSPro"), "Hello JSPro!");
+  equal(greet("Al"), "Hello Al?");
+});
+
+await test("03.05 Rest and spread", () => {
+  const sum = (...numbers) => numbers.reduce((a, b) => a + b, 0);
+  equal(sum(1, 2, 3, 4, 5), 15);
+  equal(sum(...[1, 2, 3]), 6);
+});
+
+await test("03.06 Recursion", () => {
+  const factorial = (n) => (n <= 1 ? 1 : n * factorial(n - 1));
+  equal(factorial(5), 120);
+  equal(factorial(10), 3628800);
+  const fib = (n) => (n < 2 ? n : fib(n - 1) + fib(n - 2));
+  equal(fib(15), 610);
+});
+
+await test("03.07 Higher-order functions", () => {
+  const apply = (fn, value) => fn(value);
+  equal(apply((x) => x * 2, 10), 20);
+  const compose = (...fns) => (x) => fns.reduceRight((acc, fn) => fn(acc), x);
+  equal(compose((x) => x + 1, (x) => x * 2)(5), 11);
+});
+
+await test("03.08 call, apply and bind", () => {
+  function describe(greeting) {
+    return `${greeting}, ${this.name}`;
+  }
+  const person = { name: "Ian" };
+  equal(describe.call(person, "Hi"), "Hi, Ian");
+  equal(describe.apply(person, ["Yo"]), "Yo, Ian");
+  equal(describe.bind(person, "Hey")(), "Hey, Ian");
+});
+
+await test("03.09 arguments, length and name", () => {
+  function f(a, b) {
+    return arguments.length;
+  }
+  equal(f(1, 2, 3), 3);
+  equal(f.length, 2);
+  equal(f.name, "f");
+});
+
+await test("03.10 Currying and memoization", () => {
+  let calls = 0;
+  const memo = (fn) => {
+    const cache = new Map();
+    return (n) => {
+      if (!cache.has(n)) cache.set(n, fn(n));
+      return cache.get(n);
+    };
+  };
+  const slowSquare = memo((n) => {
+    calls++;
+    return n * n;
+  });
+  equal(slowSquare(9), 81);
+  equal(slowSquare(9), 81);
+  equal(calls, 1);
+});
+
+// ------------------------------------------------------------
+// 04. ARRAYS AND OBJECTS
+// ------------------------------------------------------------
+log("SECTION 04: Arrays and Objects");
+
+await test("04.01 Array basics", () => {
+  const values = [1, 2, 3];
+  values.push(4);
+  equal(values.length, 4);
+  equal(values.pop(), 4);
+  equal(values[0], 1);
+  values.unshift(0);
+  deepEqual(values, [0, 1, 2, 3]);
+  deepEqual(values.slice(1, 3), [1, 2]);
+});
+
+await test("04.02 map, filter, reduce", () => {
+  const values = [1, 2, 3, 4, 5];
+  deepEqual(values.map((x) => x * 2), [2, 4, 6, 8, 10]);
+  deepEqual(values.filter((x) => x % 2 === 0), [2, 4]);
+  equal(values.reduce((a, b) => a + b, 0), 15);
+});
+
+await test("04.03 Array destructuring", () => {
+  const [first, second, ...remaining] = [10, 20, 30, 40];
+  equal(first, 10);
+  equal(second, 20);
+  deepEqual(remaining, [30, 40]);
+  let a = 1;
+  let b = 2;
+  [a, b] = [b, a];
+  deepEqual([a, b], [2, 1]);
+});
+
+await test("04.04 Object destructuring", () => {
+  const person = { name: "Ian", age: 30, address: { city: "Leeds" } };
+  const { name, age: years, address: { city }, missing = "none" } = person;
+  equal(name, "Ian");
+  equal(years, 30);
+  equal(city, "Leeds");
+  equal(missing, "none");
+});
+
+await test("04.05 Object spread and Object helpers", () => {
+  const base = { a: 1, b: 2 };
+  const merged = { ...base, b: 3, c: 4 };
+  deepEqual(merged, { a: 1, b: 3, c: 4 });
+  deepEqual(Object.keys(merged), ["a", "b", "c"]);
+  deepEqual(Object.entries(base), [["a", 1], ["b", 2]]);
+  deepEqual(Object.fromEntries([["x", 1]]), { x: 1 });
+  equal(Object.isFrozen(Object.freeze({})), true);
+});
+
+await test("04.06 Computed keys, getters and setters", () => {
+  const key = "dynamic";
+  const obj = {
+    [key + "Key"]: 1,
+    _v: 5,
+    get double() {
+      return this._v * 2;
+    },
+    set double(n) {
+      this._v = n / 2;
+    },
+  };
+  equal(obj.dynamicKey, 1);
+  equal(obj.double, 10);
+  obj.double = 20;
+  equal(obj._v, 10);
+});
+
+await test("04.07 Array methods (modern)", () => {
+  const values = [3, 1, 2];
+  deepEqual([...values].sort(), [1, 2, 3]);
+  deepEqual(values.toSorted((a, b) => b - a), [3, 2, 1]);
+  deepEqual(values, [3, 1, 2]);
+  deepEqual(values.toReversed(), [2, 1, 3]);
+  deepEqual([[1, [2]], [3]].flat(2), [1, 2, 3]);
+  deepEqual([1, 2].flatMap((x) => [x, x * 10]), [1, 10, 2, 20]);
+  equal(values.findLast((x) => x < 3), 2);
+  equal(values.includes(2), true);
+  deepEqual(Object.groupBy([1, 2, 3, 4], (n) => (n % 2 ? "odd" : "even")).odd, [1, 3]);
+});
+
+await test("04.08 Sorting is stable and numeric when asked", () => {
+  deepEqual([10, 9, 1].sort(), [1, 10, 9]);
+  deepEqual([10, 9, 1].sort((a, b) => a - b), [1, 9, 10]);
+});
+
+await test("04.09 Optional chaining and logical assignment", () => {
+  const data = { a: { b: null } };
+  equal(data?.a?.b?.c, undefined);
+  equal(data.x?.y.z, undefined);
+  let n = null;
+  n ??= 5;
+  equal(n, 5);
+  let m = 0;
+  m ||= 7;
+  equal(m, 7);
+  let o = 1;
+  o &&= 9;
+  equal(o, 9);
+});
+
+// ------------------------------------------------------------
+// 05. CLASSES
+// ------------------------------------------------------------
+log("SECTION 05: Classes");
+
+await test("05.01 Class basics, inheritance and super", () => {
+  class Animal {
+    constructor(name) {
+      this.name = name;
+    }
+    speak() {
+      return `${this.name} makes a sound`;
+    }
+  }
+  class Dog extends Animal {
+    speak() {
+      return `${super.speak()} (woof)`;
+    }
+  }
+  const dog = new Dog("Rex");
+  equal(dog.speak(), "Rex makes a sound (woof)");
+  equal(dog instanceof Animal, true);
+  equal(Object.getPrototypeOf(Dog), Animal);
+});
+
+await test("05.02 Private fields, static members and static blocks", () => {
+  class Counter {
+    #count = 0;
+    static instances = 0;
+    static label;
+    static {
+      Counter.label = "counter";
+    }
+    constructor() {
+      Counter.instances++;
+    }
+    increment() {
+      return ++this.#count;
+    }
+    static isCounter(value) {
+      return #count in value;
+    }
+  }
+  const a = new Counter();
+  new Counter();
+  equal(a.increment(), 1);
+  equal(a.increment(), 2);
+  equal(Counter.instances, 2);
+  equal(Counter.label, "counter");
+  equal(Counter.isCounter(a), true);
+  equal(Counter.isCounter({}), false);
+});
+
+await test("05.03 Getters, setters and Symbol.toPrimitive", () => {
+  class Temperature {
+    #celsius = 0;
+    get fahrenheit() {
+      return this.#celsius * 1.8 + 32;
+    }
+    set fahrenheit(value) {
+      this.#celsius = (value - 32) / 1.8;
+    }
+    [Symbol.toPrimitive](hint) {
+      return hint === "string" ? `${this.#celsius}C` : this.#celsius;
+    }
+  }
+  const t = new Temperature();
+  t.fahrenheit = 212;
+  equal(Math.round(t.fahrenheit), 212);
+  equal(`${t}`, "100C");
+  equal(+t, 100);
+});
+
+await test("05.04 Mixins and new.target", () => {
+  const Serializable = (Base) =>
+    class extends Base {
+      serialize() {
+        return JSON.stringify(this);
+      }
+    };
+  class Point {
+    constructor(x, y) {
+      this.x = x;
+      this.y = y;
+    }
+  }
+  const SerializablePoint = Serializable(Point);
+  equal(new SerializablePoint(1, 2).serialize(), '{"x":1,"y":2}');
+  function Ctor() {
+    return new.target === undefined ? "call" : "new";
+  }
+  equal(Ctor(), "call");
+  equal(new Ctor() instanceof Ctor, true);
+});
+
+// ------------------------------------------------------------
+// 06. ITERATORS AND GENERATORS
+// ------------------------------------------------------------
+log("SECTION 06: Iterators and Generators");
+
+await test("06.01 Generators", () => {
+  function* range(start, end) {
+    for (let i = start; i < end; i++) yield i;
+  }
+  deepEqual([...range(0, 5)], [0, 1, 2, 3, 4]);
+  const it = range(0, 2);
+  deepEqual(it.next(), { value: 0, done: false });
+  it.next();
+  deepEqual(it.next(), { value: undefined, done: true });
+});
+
+await test("06.02 Generator two-way communication", () => {
+  function* conversation() {
+    const a = yield "first";
+    const b = yield a * 2;
+    return a + b;
+  }
+  const it = conversation();
+  equal(it.next().value, "first");
+  equal(it.next(10).value, 20);
+  deepEqual(it.next(5), { value: 15, done: true });
+});
+
+await test("06.03 Custom iterables", () => {
+  const countdown = {
+    from: 3,
+    [Symbol.iterator]() {
+      let n = this.from;
+      return { next: () => (n > 0 ? { value: n--, done: false } : { value: undefined, done: true }) };
+    },
+  };
+  deepEqual([...countdown], [3, 2, 1]);
+  deepEqual(Array.from(countdown, (x) => x * 2), [6, 4, 2]);
+});
+
+await test("06.04 Iterator helpers on generators", () => {
+  function* naturals() {
+    let n = 1;
+    while (true) yield n++;
+  }
+  if (typeof naturals().take === "function") {
+    deepEqual(naturals().filter((n) => n % 2 === 0).map((n) => n * n).take(3).toArray(), [4, 16, 36]);
+  } else {
+    log("SKIP iterator helpers are not available in this engine");
+  }
+});
+
+await test("06.05 Async generators and for await", async () => {
+  async function* ticker(n) {
+    for (let i = 0; i < n; i++) {
+      await sleep(1);
+      yield i;
+    }
+  }
+  const seen = [];
+  for await (const value of ticker(3)) seen.push(value);
+  deepEqual(seen, [0, 1, 2]);
+});
+
+// ------------------------------------------------------------
+// 07. ASYNC: PROMISES, TIMERS AND ORDERING
+// ------------------------------------------------------------
+log("SECTION 07: Async");
+
+await test("07.01 Promise resolve and reject", async () => {
+  equal(await Promise.resolve(7), 7);
+  const error = await throws(() => Promise.reject(new RangeError("nope")), RangeError);
+  equal(error.message, "nope");
+});
+
+await test("07.02 Promise combinators", async () => {
+  deepEqual(await Promise.all([1, Promise.resolve(2), sleep(1).then(() => 3)]), [1, 2, 3]);
+  const settled = await Promise.allSettled([Promise.resolve("ok"), Promise.reject(new Error("bad"))]);
+  deepEqual(settled.map((s) => s.status), ["fulfilled", "rejected"]);
+  equal(await Promise.race([sleep(20).then(() => "slow"), sleep(1).then(() => "fast")]), "fast");
+  equal(await Promise.any([Promise.reject(new Error("a")), Promise.resolve("b")]), "b");
+  const agg = await throws(() => Promise.any([Promise.reject(new Error("x"))]), AggregateError);
+  equal(agg.errors.length, 1);
+});
+
+await test("07.03 Event loop ordering", async () => {
+  const order = [];
+  const done = new Promise((resolve) => {
+    setTimeout(() => {
+      order.push("timeout");
+      resolve();
+    }, 0);
+  });
+  Promise.resolve().then(() => order.push("promise"));
+  queueMicrotask(() => order.push("microtask"));
+  order.push("sync");
+  await done;
+  deepEqual(order, ["sync", "promise", "microtask", "timeout"]);
+});
+
+await test("07.04 Timers: setTimeout, clearTimeout and setInterval", async () => {
+  let fired = false;
+  const id = setTimeout(() => (fired = true), 5);
+  clearTimeout(id);
+  let ticks = 0;
+  await new Promise((resolve) => {
+    const interval = setInterval(() => {
+      ticks++;
+      if (ticks === 3) {
+        clearInterval(interval);
+        resolve();
+      }
+    }, 2);
+  });
+  await sleep(10);
+  equal(fired, false);
+  equal(ticks, 3);
+});
+
+await test("07.05 async/await sequencing and parallelism", async () => {
+  const started = Date.now();
+  await Promise.all([sleep(30), sleep(30), sleep(30)]);
+  const parallel = Date.now() - started;
+  assert(parallel < 85, `Parallel waits took ${parallel}ms`);
+  const steps = [];
+  for (const n of [1, 2, 3]) {
+    await sleep(1);
+    steps.push(n);
+  }
+  deepEqual(steps, [1, 2, 3]);
+});
+
+await test("07.06 Promise chaining and finally", async () => {
+  const log2 = [];
+  const value = await Promise.resolve(1)
+    .then((n) => n + 1)
+    .then((n) => {
+      throw new Error(`boom ${n}`);
+    })
+    .catch((e) => e.message)
+    .finally(() => log2.push("finally"));
+  equal(value, "boom 2");
+  deepEqual(log2, ["finally"]);
+});
+
+await test("07.07 Promise.withResolvers or manual deferred", async () => {
+  const deferred =
+    typeof Promise.withResolvers === "function"
+      ? Promise.withResolvers()
+      : (() => {
+          let resolve;
+          const promise = new Promise((r) => (resolve = r));
+          return { promise, resolve };
+        })();
+  setTimeout(() => deferred.resolve("later"), 1);
+  equal(await deferred.promise, "later");
+});
+
+await test("07.08 AbortController", async () => {
+  const controller = new AbortController();
+  let reason;
+  controller.signal.addEventListener("abort", () => (reason = controller.signal.reason));
+  controller.abort(new Error("stop"));
+  equal(controller.signal.aborted, true);
+  equal(reason.message, "stop");
+});
+
+// ------------------------------------------------------------
+// 08. ERRORS
+// ------------------------------------------------------------
+log("SECTION 08: Errors");
+
+await test("08.01 try, catch and finally ordering", () => {
+  const order = [];
+  function run() {
+    try {
+      order.push("try");
+      throw new Error("x");
+    } catch (e) {
+      order.push("catch");
+      return "returned";
+    } finally {
+      order.push("finally");
+    }
+  }
+  equal(run(), "returned");
+  deepEqual(order, ["try", "catch", "finally"]);
+});
+
+await test("08.02 Built-in error types", async () => {
+  await throws(() => null.x, TypeError);
+  await throws(() => undefinedVariable, ReferenceError);
+  await throws(() => new Array(-1), RangeError);
+  await throws(() => JSON.parse("{bad"), SyntaxError);
+  await throws(() => decodeURIComponent("%"), URIError);
+});
+
+await test("08.03 Custom errors, cause and instanceof", async () => {
+  class ValidationError extends Error {
+    constructor(message, field, options) {
+      super(message, options);
+      this.name = "ValidationError";
+      this.field = field;
+    }
+  }
+  const cause = new Error("root cause");
+  const error = await throws(() => {
+    throw new ValidationError("bad email", "email", { cause });
+  }, ValidationError);
+  equal(error.name, "ValidationError");
+  equal(error.field, "email");
+  equal(error.cause, cause);
+  equal(error instanceof Error, true);
+  equal(typeof error.stack, "string");
+});
+
+await test("08.04 Throwing non-errors", async () => {
+  let caught;
+  try {
+    throw { code: 42 };
+  } catch (e) {
+    caught = e;
+  }
+  equal(caught.code, 42);
+});
+
+await test("08.05 Errors in async code reject", async () => {
+  async function failing() {
+    await sleep(1);
+    throw new Error("async failure");
+  }
+  const error = await throws(failing, Error);
+  equal(error.message, "async failure");
+});
+
+// ------------------------------------------------------------
+// 09. BUILT-IN OBJECTS
+// ------------------------------------------------------------
+log("SECTION 09: Built-in Objects");
+
+await test("09.01 Map and Set", () => {
+  const map = new Map([["a", 1]]);
+  map.set({ k: 1 }, "object key");
+  equal(map.size, 2);
+  equal(map.get("a"), 1);
+  const set = new Set([1, 2, 2, 3]);
+  equal(set.size, 3);
+  deepEqual([...set], [1, 2, 3]);
+  deepEqual([...new Set([1, 2, 3])].filter((x) => new Set([2, 3, 4]).has(x)), [2, 3]);
+});
+
+await test("09.02 WeakMap, WeakSet and WeakRef", () => {
+  const key = {};
+  const weak = new WeakMap([[key, "value"]]);
+  equal(weak.get(key), "value");
+  equal(new WeakSet([key]).has(key), true);
+  equal(new WeakRef(key).deref(), key);
+});
+
+await test("09.03 JSON round trips", () => {
+  const value = { a: 1, b: [true, null, "x"], c: { d: 2.5 } };
+  deepEqual(JSON.parse(JSON.stringify(value)), value);
+  equal(JSON.stringify({ a: undefined, b: () => 1 }), "{}");
+  equal(JSON.stringify([undefined]), "[null]");
+  equal(JSON.stringify({ a: 1 }, null, 2), '{\n  "a": 1\n}');
+  equal(JSON.stringify({ n: 1n === 1n }), '{"n":true}');
+});
+
+await test("09.04 Date", () => {
+  const d = new Date(Date.UTC(2024, 1, 29, 12, 0, 0));
+  equal(d.toISOString(), "2024-02-29T12:00:00.000Z");
+  equal(d.getUTCDay(), 4);
+  equal(new Date("invalid").getTime(), NaN);
+});
+
+await test("09.05 RegExp: named groups, matchAll, flags", () => {
+  const m = /(?<year>\d{4})-(?<month>\d{2})/.exec("on 2024-05-17");
+  equal(m.groups.year, "2024");
+  equal(m.groups.month, "05");
+  deepEqual([..."a1b22c333".matchAll(/\d+/g)].map((x) => x[0]), ["1", "22", "333"]);
+  equal("aBc".replace(/b/i, "-"), "a-c");
+  equal(/^\p{Lu}/u.test("Émile"), true);
+});
+
+await test("09.06 Math", () => {
+  equal(Math.max(1, 5, 3), 5);
+  equal(Math.min(...[4, 2, 8]), 2);
+  equal(Math.round(2.5), 3);
+  equal(Math.trunc(-4.7), -4);
+  equal(Math.hypot(3, 4), 5);
+  equal(Math.sign(-3), -1);
+});
+
+await test("09.07 Typed arrays, ArrayBuffer and DataView", () => {
+  const buffer = new ArrayBuffer(8);
+  const view = new DataView(buffer);
+  view.setUint16(0, 0x1234);
+  equal(new Uint8Array(buffer)[0], 0x12);
+  const f = new Float32Array([1.5, 2.5]);
+  equal(f.length, 2);
+  equal(new Uint8Array([300])[0], 44);
+  equal(new Int8Array([200])[0], -56);
+});
+
+await test("09.08 Intl and locale formatting", () => {
+  equal(new Intl.NumberFormat("en-US").format(1234567.891), "1,234,567.891");
+  equal((1234.5).toLocaleString("en-US", { style: "currency", currency: "USD" }), "$1,234.50");
+  equal(new Intl.PluralRules("en-US").select(1), "one");
+});
+
+await test("09.09 structuredClone", () => {
+  const original = { a: [1, 2], d: new Date(0), m: new Map([[1, 2]]) };
+  const copy = structuredClone(original);
+  assert(copy !== original && copy.a !== original.a);
+  equal(copy.d.getTime(), 0);
+  equal(copy.m.get(1), 2);
+});
+
+await test("09.10 Text encoding and base64", () => {
+  const bytes = new TextEncoder().encode("héllo");
+  equal(bytes.length, 6);
+  equal(new TextDecoder().decode(bytes), "héllo");
+  equal(btoa("JSPro"), "SlNQcm8=");
+  equal(atob("SlNQcm8="), "JSPro");
+});
+
+await test("09.11 URL and URLSearchParams", () => {
+  const url = new URL("https://example.com:8080/a/b?x=1&y=two#top");
+  equal(url.hostname, "example.com");
+  equal(url.port, "8080");
+  equal(url.searchParams.get("y"), "two");
+  equal(url.hash, "#top");
+  const params = new URLSearchParams({ q: "a b", n: "1" });
+  equal(params.toString(), "q=a+b&n=1");
+});
+
+// ------------------------------------------------------------
+// 10. METAPROGRAMMING
+// ------------------------------------------------------------
+log("SECTION 10: Metaprogramming");
+
+await test("10.01 Proxy and Reflect", () => {
+  const seen = [];
+  const target = { a: 1 };
+  const proxy = new Proxy(target, {
+    get(t, key, receiver) {
+      seen.push(String(key));
+      return Reflect.get(t, key, receiver);
+    },
+    has: (t, key) => key === "magic" || key in t,
+  });
+  equal(proxy.a, 1);
+  equal("magic" in proxy, true);
+  deepEqual(seen, ["a"]);
+  equal(Reflect.ownKeys({ a: 1, [Symbol.for("s")]: 2 }).length, 2);
+});
+
+await test("10.02 Property descriptors", () => {
+  const obj = {};
+  Object.defineProperty(obj, "hidden", { value: 1, enumerable: false });
+  equal(Object.keys(obj).length, 0);
+  equal(obj.hidden, 1);
+  equal(Object.getOwnPropertyDescriptor(obj, "hidden").writable, false);
+});
+
+await test("10.03 Tagged templates and String.raw", () => {
+  const tag = (strings, ...values) => strings.raw.join("|") + values.join(",");
+  equal(tag`a${1}b${2}c`, "a|b|c1,2");
+  equal(String.raw`C:\new\table`, "C:\\new\\table");
+});
+
+await test("10.04 Symbols: well-known protocol hooks", () => {
+  class Evens {
+    static [Symbol.hasInstance](n) {
+      return n % 2 === 0;
+    }
+  }
+  equal(2 instanceof Evens, true);
+  equal(3 instanceof Evens, false);
+  const tagged = { get [Symbol.toStringTag]() { return "Custom"; } };
+  equal(Object.prototype.toString.call(tagged), "[object Custom]");
+});
+
+await test("10.05 Labeled statements, comma, void, switch fallthrough", () => {
+  let count = 0;
+  outer: for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      if (j === 2) continue outer;
+      if (i === 2) break outer;
+      count++;
+    }
+  }
+  equal(count, 4);
+  equal(void 0, undefined);
+  let out = "";
+  switch (2) {
+    case 1:
+      out += "a";
+    case 2:
+      out += "b";
+    case 3:
+      out += "c";
+      break;
+    default:
+      out += "d";
+  }
+  equal(out, "bc");
+});
+
+// ------------------------------------------------------------
+// 11. ALGORITHMS (CPU WORK AND CORRECTNESS)
+// ------------------------------------------------------------
+log("SECTION 11: Algorithms");
+
+await test("11.01 Sorting algorithms agree with Array.sort", () => {
+  const input = [5, 3, 9, 1, 5, 8, 2, 7, 3, 0];
+  const bubble = (arr) => {
+    const a = [...arr];
+    for (let i = 0; i < a.length; i++)
+      for (let j = 0; j < a.length - i - 1; j++)
+        if (a[j] > a[j + 1]) [a[j], a[j + 1]] = [a[j + 1], a[j]];
+    return a;
+  };
+  const quick = (arr) => {
+    if (arr.length < 2) return arr;
+    const [pivot, ...rest] = arr;
+    return [...quick(rest.filter((x) => x < pivot)), pivot, ...quick(rest.filter((x) => x >= pivot))];
+  };
+  const expected = [...input].sort((a, b) => a - b);
+  deepEqual(bubble(input), expected);
+  deepEqual(quick(input), expected);
+});
+
+await test("11.02 Binary search", () => {
+  const sorted = Array.from({ length: 100 }, (_, i) => i * 3);
+  const search = (arr, target) => {
+    let lo = 0;
+    let hi = arr.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (arr[mid] === target) return mid;
+      if (arr[mid] < target) lo = mid + 1;
+      else hi = mid - 1;
+    }
+    return -1;
+  };
+  equal(search(sorted, 150), 50);
+  equal(search(sorted, 151), -1);
+});
+
+await test("11.03 Sieve of Eratosthenes", () => {
+  const primes = (limit) => {
+    const flags = new Uint8Array(limit + 1).fill(1);
+    flags[0] = flags[1] = 0;
+    for (let i = 2; i * i <= limit; i++)
+      if (flags[i]) for (let j = i * i; j <= limit; j += i) flags[j] = 0;
+    return flags.reduce((acc, f, i) => (f ? [...acc, i] : acc), []);
+  };
+  deepEqual(primes(30), [2, 3, 5, 7, 11, 13, 17, 19, 23, 29]);
+  equal(primes(1000).length, 168);
+});
+
+await test("11.04 String algorithms", () => {
+  const isPalindrome = (s) => {
+    const t = s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return t === [...t].reverse().join("");
+  };
+  equal(isPalindrome("A man, a plan, a canal: Panama"), true);
+  equal(isPalindrome("JSPro"), false);
+  const words = "the quick brown fox jumps over the lazy dog the end".split(" ");
+  const freq = words.reduce((m, w) => m.set(w, (m.get(w) ?? 0) + 1), new Map());
+  equal(freq.get("the"), 3);
+});
+
+await test("11.05 Deep clone, deep equal and flatten", () => {
+  const clone = (v) => (v && typeof v === "object" ? (Array.isArray(v) ? v.map(clone) : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)]))) : v);
+  const original = { a: [1, { b: 2 }], c: { d: [3] } };
+  const copy = clone(original);
+  deepEqual(copy, original);
+  copy.a[1].b = 99;
+  equal(original.a[1].b, 2);
+  const flatten = (a) => a.reduce((acc, x) => (Array.isArray(x) ? [...acc, ...flatten(x)] : [...acc, x]), []);
+  deepEqual(flatten([1, [2, [3, [4]]]]), [1, 2, 3, 4]);
+});
+
+await test("11.06 Large workload stays correct", () => {
+  let total = 0;
+  for (let i = 1; i <= 100000; i++) total += i;
+  equal(total, 5000050000);
+  const big = Array.from({ length: 5000 }, (_, i) => i);
+  equal(big.reduce((a, b) => a + b, 0), 12497500);
+});
+
+await test("11.07 Debounce and throttle with timers", async () => {
+  let calls = 0;
+  const debounce = (fn, ms) => {
+    let t;
+    return () => {
+      clearTimeout(t);
+      t = setTimeout(fn, ms);
+    };
+  };
+  const debounced = debounce(() => calls++, 10);
+  debounced();
+  debounced();
+  debounced();
+  await sleep(40);
+  equal(calls, 1);
+});
+
+// ------------------------------------------------------------
+// 12. RUNTIME ENVIRONMENT
+// ------------------------------------------------------------
+log("SECTION 12: Runtime Environment");
+
+const inWorker = typeof WorkerGlobalScope !== "undefined" && globalThis instanceof WorkerGlobalScope;
+
+await test("12.01 Global object and environment", () => {
+  equal(typeof globalThis, "object");
+  equal(typeof console.log, "function");
+  equal(typeof performance.now(), "number");
+  if (inWorker) {
+    equal(typeof window, "undefined");
+    equal(typeof document, "undefined");
+    equal(typeof self, "object");
+  }
+});
+
+await test("12.02 Web APIs available to scripts", () => {
+  equal(typeof crypto.randomUUID(), "string");
+  equal(crypto.randomUUID().length, 36);
+  equal(crypto.getRandomValues(new Uint8Array(4)).length, 4);
+  equal(typeof fetch, "function");
+  equal(typeof Blob, "function");
+  equal(new Blob(["abc"]).size, 3);
+  equal(typeof structuredClone, "function");
+  equal(typeof queueMicrotask, "function");
+});
+
+await test("12.03 Blob and object URLs", async () => {
+  const text = await new Blob(["hello blob"], { type: "text/plain" }).text();
+  equal(text, "hello blob");
+  if (typeof URL.createObjectURL === "function") {
+    const url = URL.createObjectURL(new Blob(["x"]));
+    equal(url.startsWith("blob:"), true);
+    URL.revokeObjectURL(url);
+  }
+});
+
+await test("12.04 Dynamic import of a data URL module", async () => {
+  const url = "data:text/javascript," + encodeURIComponent("export const answer = 42; export default 'dflt';");
+  let mod;
+  try {
+    mod = await import(/* @vite-ignore */ url);
+  } catch (error) {
+    log("SKIP data: URL imports are not allowed here:", error.message);
+    return;
+  }
+  equal(mod.answer, 42);
+  equal(mod.default, "dflt");
+});
+
+await test("12.05 Errors keep a stack with the thrown message", () => {
+  const error = new Error("with stack");
+  equal(typeof error.stack, "string");
+  assert(error.stack.includes("with stack"));
+});
+
+await test("12.06 Console methods exist", () => {
+  for (const name of ["log", "info", "warn", "error", "debug", "table", "group", "groupEnd", "time", "timeEnd", "count", "dir", "assert", "trace", "clear"]) {
+    equal(typeof console[name], "function", `console.${name}`);
+  }
+});
+
+// ------------------------------------------------------------
+// 13. STRESS
+// ------------------------------------------------------------
+log("SECTION 13: Stress");
+
+await test("13.01 Deep recursion and stack overflow is catchable", () => {
+  const depth = (n) => (n === 0 ? 0 : 1 + depth(n - 1));
+  equal(depth(1000), 1000);
+  const forever = () => forever() + 1;
+  let error;
+  try {
+    forever();
+  } catch (e) {
+    error = e;
+  }
+  assert(error instanceof RangeError, "Expected a RangeError (stack overflow)");
+});
+
+await test("13.02 Many promises", async () => {
+  const values = await Promise.all(Array.from({ length: 2000 }, (_, i) => Promise.resolve(i)));
+  equal(values.length, 2000);
+  equal(values[1999], 1999);
+});
+
+await test("13.03 Large string and array building", () => {
+  const s = "x".repeat(100000);
+  equal(s.length, 100000);
+  const parts = [];
+  for (let i = 0; i < 20000; i++) parts.push(i % 10);
+  equal(parts.join("").length, 20000);
+});
+
+await test("13.04 Unicode", () => {
+  equal([..."a😀b"].length, 3);
+  equal("a😀b".length, 4);
+  equal("😀".codePointAt(0), 0x1f600);
+  equal("é".normalize("NFD").length, 2);
+  equal("ß".toUpperCase(), "SS");
+});
+
+// ------------------------------------------------------------
+// 14. CONSOLE OUTPUT KINDS (look at these in the Console panel)
+// ------------------------------------------------------------
+log("SECTION 14: Console output kinds");
+
+await test("14.01 Levels (expected warn and error lines)", () => {
+  console.log("log: plain text", 42, true, null, undefined);
+  console.info("info: a message");
+  console.debug("debug: a message");
+  console.warn("warn (expected): this is a deliberate warning");
+  console.error("error (expected): this is a deliberate error");
+});
+
+await test("14.02 JSON-like values (use Copy as JSON)", () => {
+  console.log({ name: "JSPro", tags: ["ide", "mobile"], nested: { depth: { level: 3 } }, nothing: null });
+  console.log([1, "two", { three: 3 }, [4, [5, [6]]]]);
+  console.log('{"already":"a JSON string","list":[1,2,3]}');
+  console.log(JSON.stringify({ id: 7, ok: true }, null, 2));
+});
+
+await test("14.03 Rich values", () => {
+  console.log(new Map([["a", 1], ["b", { c: 2 }]]), new Set([1, 2, 3]));
+  console.log(new Date(0), /regex/gi, Symbol("sym"), 123n, -0, NaN, Infinity);
+  console.log(function namedFunction(a, b) {}, () => {}, class Example {});
+  console.log(new (class Point { constructor() { this.x = 1; this.y = 2; } })());
+  console.log(new Uint8Array([1, 2, 3]), new ArrayBuffer(4));
+  console.log("a very long string: " + "0123456789".repeat(40));
+  console.log(Array.from({ length: 120 }, (_, i) => i));
+  const circular = { name: "loop" };
+  circular.self = circular;
+  console.log("circular:", circular);
+  console.log(new Error("an Error object logged, not thrown"));
+  console.log("%s is %d years and %o", "Ian", 30, { a: 1 });
+});
+
+await test("14.04 console.table", () => {
+  console.table([
+    { id: 1, name: "Ada", role: "Engineer" },
+    { id: 2, name: "Grace", role: "Admiral" },
+  ]);
+  console.table([[1, 2], [3, 4]]);
+  console.table({ a: 1, b: 2 });
+});
+
+await test("14.05 Groups, counters and timers", async () => {
+  console.group("Outer group");
+  console.log("inside outer");
+  console.group("Inner group");
+  console.log("inside inner");
+  console.groupEnd();
+  console.groupEnd();
+  console.groupCollapsed("Collapsed group");
+  console.log("hidden by default in browsers");
+  console.groupEnd();
+  console.count();
+  console.count();
+  console.count("custom");
+  console.countReset();
+  console.count();
+  console.time("timer");
+  await sleep(5);
+  console.timeLog("timer", "still running");
+  console.timeEnd("timer");
+  console.dir({ shown: "with console.dir" });
+  console.assert(true, "never printed");
+  console.trace("trace marker");
+});
+
+// ------------------------------------------------------------
+// 15. SUMMARY
+// ------------------------------------------------------------
+const total = results.passed + results.failed;
+const elapsed = Date.now() - startTime;
+
+log("================================================");
+log("SUMMARY");
+console.table(results.tests.map(({ name, status, error }) => ({ name, status, error: error ?? "" })));
+log(`Passed: ${results.passed}  Failed: ${results.failed}  Total: ${total}  Time: ${elapsed} ms`);
+
+if (results.failed === 0) {
+  log(`RESULT: ALL ${total} TESTS PASSED`);
+} else {
+  console.error(`RESULT: ${results.failed} FAILED`, results.tests.filter((t) => t.status === "FAIL").map((t) => t.name));
+  throw new Error(`${results.failed} of ${total} tests failed`);
+}
+
+export {};

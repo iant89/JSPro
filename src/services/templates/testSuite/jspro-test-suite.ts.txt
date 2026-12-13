@@ -1,0 +1,373 @@
+/**
+ * ================================================================
+ * JSPro TEST SUITE (TypeScript)
+ * ================================================================
+ *
+ * The TypeScript counterpart of jspro-test-suite.js: types are
+ * erased by the Compiler worker, then the result runs like any
+ * script. Open this file and press F5. The Problems panel should
+ * show no errors for this file. The last Console line is the
+ * verdict: "RESULT: ALL n TESTS PASSED" or "RESULT: n FAILED".
+ * ================================================================
+ */
+
+interface TestRecord {
+  name: string;
+  status: "PASS" | "FAIL";
+  error?: string;
+}
+
+const records: TestRecord[] = [];
+const log = (...args: unknown[]): void => console.log("[JSPro TS]", ...args);
+
+function assert(condition: unknown, message = "Assertion failed"): asserts condition {
+  if (!condition) throw new Error(message);
+}
+
+function equal<T>(actual: T, expected: T, message = "Values differ"): void {
+  assert(Object.is(actual, expected), `${message} | Expected: ${String(expected)}, Actual: ${String(actual)}`);
+}
+
+function deepEqual(actual: unknown, expected: unknown, message = "Objects differ"): void {
+  const a = JSON.stringify(actual);
+  const b = JSON.stringify(expected);
+  assert(a === b, `${message} | Expected: ${b}, Actual: ${a}`);
+}
+
+async function test(name: string, body: () => void | Promise<void>): Promise<void> {
+  try {
+    await body();
+    records.push({ name, status: "PASS" });
+    log("PASS", name);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    records.push({ name, status: "FAIL", error: message });
+    console.error("[JSPro FAIL]", name, error);
+  }
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
+log("================================================");
+log("JSPro Test Suite (TypeScript)");
+log("================================================");
+
+// ------------------------------------------------------------
+// 01. TYPES ARE ERASED, VALUES REMAIN
+// ------------------------------------------------------------
+log("SECTION 01: Annotations, aliases and generics");
+
+type Id = string | number;
+type Pair<A, B = A> = readonly [A, B];
+
+await test("01.01 Annotated primitives", () => {
+  const text: string = "typed";
+  const count: number = 3;
+  const flag: boolean = true;
+  const big: bigint = 10n;
+  const sym: symbol = Symbol("s");
+  equal(text.length, 5);
+  equal(count + 1, 4);
+  equal(flag, true);
+  equal(big * 2n, 20n);
+  equal(typeof sym, "symbol");
+});
+
+await test("01.02 Union, literal and tuple types", () => {
+  const id: Id = "a1";
+  const other: Id = 7;
+  const mode: "fast" | "slow" = "fast";
+  const pair: Pair<number, string> = [1, "one"];
+  equal(typeof id, "string");
+  equal(typeof other, "number");
+  equal(mode, "fast");
+  deepEqual(pair, [1, "one"]);
+});
+
+await test("01.03 Generic functions and constraints", () => {
+  function first<T>(items: readonly T[]): T | undefined {
+    return items[0];
+  }
+  function longest<T extends { length: number }>(a: T, b: T): T {
+    return a.length >= b.length ? a : b;
+  }
+  equal(first([9, 8, 7]), 9);
+  equal(first([] as string[]), undefined);
+  equal(longest("ab", "abc"), "abc");
+  deepEqual(longest([1], [1, 2]), [1, 2]);
+});
+
+await test("01.04 Generic classes", () => {
+  class Stack<T> {
+    private items: T[] = [];
+    push(item: T): this {
+      this.items.push(item);
+      return this;
+    }
+    pop(): T | undefined {
+      return this.items.pop();
+    }
+    get size(): number {
+      return this.items.length;
+    }
+  }
+  const stack = new Stack<number>().push(1).push(2);
+  equal(stack.size, 2);
+  equal(stack.pop(), 2);
+  equal(stack.size, 1);
+});
+
+// ------------------------------------------------------------
+// 02. INTERFACES, CLASSES AND ENUMS
+// ------------------------------------------------------------
+log("SECTION 02: Interfaces, classes and enums");
+
+interface Shape {
+  readonly kind: string;
+  area(): number;
+}
+
+abstract class Base implements Shape {
+  abstract readonly kind: string;
+  abstract area(): number;
+  describe(): string {
+    return `${this.kind} with area ${this.area().toFixed(2)}`;
+  }
+}
+
+class Circle extends Base {
+  readonly kind = "circle";
+  constructor(private readonly radius: number) {
+    super();
+  }
+  area(): number {
+    return Math.PI * this.radius ** 2;
+  }
+}
+
+class Rect extends Base {
+  readonly kind = "rect";
+  constructor(
+    public readonly width: number,
+    public readonly height: number,
+  ) {
+    super();
+  }
+  area(): number {
+    return this.width * this.height;
+  }
+}
+
+await test("02.01 Abstract classes, parameter properties, implements", () => {
+  const shapes: Shape[] = [new Circle(1), new Rect(2, 3)];
+  equal(shapes[1]?.area(), 6);
+  equal((shapes[0] as Base).describe(), "circle with area 3.14");
+  equal(new Rect(2, 3).width, 2);
+});
+
+enum Direction {
+  Up,
+  Down,
+  Left = 10,
+  Right,
+}
+
+enum Label {
+  A = "alpha",
+  B = "beta",
+}
+
+const enum Flag {
+  On = 1,
+  Off = 0,
+}
+
+await test("02.02 Enums (numeric, string, const)", () => {
+  equal(Direction.Up, 0);
+  equal(Direction.Right, 11);
+  equal(Direction[10], "Left");
+  equal(Label.B, "beta");
+  equal(Flag.On, 1);
+});
+
+await test("02.03 Optional properties and index signatures", () => {
+  interface Options {
+    name: string;
+    retries?: number;
+    [extra: string]: unknown;
+  }
+  const options: Options = { name: "job", flag: true };
+  equal(options.retries ?? 3, 3);
+  equal(options["flag"], true);
+});
+
+await test("02.04 Overloads", () => {
+  function pad(value: string): string;
+  function pad(value: number, width: number): string;
+  function pad(value: string | number, width = 3): string {
+    return typeof value === "string" ? value.padEnd(width, "_") : String(value).padStart(width, "0");
+  }
+  equal(pad("a"), "a__");
+  equal(pad(5, 4), "0005");
+});
+
+// ------------------------------------------------------------
+// 03. NARROWING AND UTILITY TYPES
+// ------------------------------------------------------------
+log("SECTION 03: Narrowing and utility types");
+
+type Result<T> = { ok: true; value: T } | { ok: false; error: string };
+
+function parse(input: string): Result<number> {
+  const n = Number(input);
+  return Number.isNaN(n) ? { ok: false, error: `not a number: ${input}` } : { ok: true, value: n };
+}
+
+await test("03.01 Discriminated unions", () => {
+  const good = parse("42");
+  const bad = parse("x");
+  equal(good.ok && good.value, 42);
+  equal(!bad.ok && bad.error, "not a number: x");
+});
+
+await test("03.02 Type guards and narrowing", () => {
+  const isString = (v: unknown): v is string => typeof v === "string";
+  const values: unknown[] = ["a", 1, null, "b"];
+  deepEqual(values.filter(isString), ["a", "b"]);
+  function describe(v: string | number | undefined): string {
+    if (v === undefined) return "none";
+    return typeof v === "string" ? v.toUpperCase() : v.toFixed(1);
+  }
+  equal(describe(undefined), "none");
+  equal(describe("x"), "X");
+  equal(describe(2), "2.0");
+});
+
+await test("03.03 Utility types", () => {
+  interface User {
+    id: number;
+    name: string;
+    email: string;
+  }
+  const full: User = { id: 1, name: "Ian", email: "ian@example.com" };
+  const patch: Partial<User> = { name: "Ian R" };
+  const summary: Pick<User, "id" | "name"> = { id: full.id, name: full.name };
+  const lookup: Record<string, User> = { a: full };
+  const frozen: Readonly<User> = Object.freeze({ ...full, ...patch });
+  deepEqual(summary, { id: 1, name: "Ian" });
+  equal(lookup["a"]?.email, "ian@example.com");
+  equal(frozen.name, "Ian R");
+  type Keys = keyof User;
+  const keys: Keys[] = ["id", "name", "email"];
+  equal(keys.length, 3);
+});
+
+await test("03.04 as const, satisfies and non-null assertion", () => {
+  const config = { host: "localhost", ports: [80, 443] } as const;
+  const palette = { red: [255, 0, 0], green: "#0f0" } satisfies Record<string, string | number[]>;
+  const maybe: string | null = "present";
+  equal(config.ports[1], 443);
+  equal(palette.green, "#0f0");
+  equal(maybe!.length, 7);
+});
+
+await test("03.05 Mapped, conditional and template literal types", () => {
+  type Getters<T> = { [K in keyof T as `get${Capitalize<string & K>}`]: () => T[K] };
+  type ElementOf<T> = T extends readonly (infer E)[] ? E : never;
+  const getters: Getters<{ name: string; age: number }> = {
+    getName: () => "Ian",
+    getAge: () => 30,
+  };
+  const element: ElementOf<number[]> = 5;
+  equal(getters.getName(), "Ian");
+  equal(getters.getAge() + element, 35);
+});
+
+// ------------------------------------------------------------
+// 04. ASYNC AND MODERN SYNTAX WITH TYPES
+// ------------------------------------------------------------
+log("SECTION 04: Async and modern syntax");
+
+await test("04.01 Typed async functions and Promise.all", async () => {
+  async function fetchValue<T>(value: T, ms: number): Promise<T> {
+    await sleep(ms);
+    return value;
+  }
+  const [a, b, c] = await Promise.all([fetchValue(1, 3), fetchValue("two", 1), fetchValue(true, 2)]);
+  equal(a, 1);
+  equal(b, "two");
+  equal(c, true);
+});
+
+await test("04.02 Typed generators and iterables", () => {
+  function* take<T>(source: Iterable<T>, n: number): Generator<T, void, undefined> {
+    let i = 0;
+    for (const item of source) {
+      if (i++ >= n) return;
+      yield item;
+    }
+  }
+  deepEqual([...take([1, 2, 3, 4], 2)], [1, 2]);
+  deepEqual([...take("abc", 5)], ["a", "b", "c"]);
+});
+
+await test("04.03 Map, Set and typed collections", () => {
+  const scores = new Map<string, number>([["ada", 3]]);
+  scores.set("grace", 5);
+  const unique = new Set<number>([1, 1, 2]);
+  const tuple = [...scores.entries()].map(([name, n]): [string, number] => [name.toUpperCase(), n * 2]);
+  equal(scores.size, 2);
+  equal(unique.size, 2);
+  deepEqual(tuple, [["ADA", 6], ["GRACE", 10]]);
+});
+
+await test("04.04 Errors with unknown catch variables", () => {
+  let message = "";
+  try {
+    JSON.parse("{oops");
+  } catch (e: unknown) {
+    message = e instanceof SyntaxError ? "syntax" : "other";
+  }
+  equal(message, "syntax");
+});
+
+await test("04.05 Private #fields and accessors", () => {
+  class Account {
+    #balance = 0;
+    deposit(n: number): this {
+      this.#balance += n;
+      return this;
+    }
+    get balance(): number {
+      return this.#balance;
+    }
+  }
+  equal(new Account().deposit(5).deposit(7).balance, 12);
+});
+
+// ------------------------------------------------------------
+// 05. CONSOLE (look at these in the Console panel)
+// ------------------------------------------------------------
+log("SECTION 05: Console output");
+
+await test("05.01 Typed values in the Console", () => {
+  const user: { id: number; tags: string[] } = { id: 1, tags: ["a", "b"] };
+  console.log(user);
+  console.table([{ id: 1, label: Label.A }, { id: 2, label: Label.B }]);
+  console.warn("warn (expected): deliberate warning from TypeScript");
+});
+
+// ------------------------------------------------------------
+// SUMMARY
+// ------------------------------------------------------------
+const failed = records.filter((r) => r.status === "FAIL");
+log("================================================");
+console.table(records.map((r) => ({ name: r.name, status: r.status, error: r.error ?? "" })));
+if (failed.length === 0) {
+  log(`RESULT: ALL ${records.length} TESTS PASSED`);
+} else {
+  console.error(`RESULT: ${failed.length} FAILED`, failed.map((r) => r.name));
+  throw new Error(`${failed.length} of ${records.length} tests failed`);
+}
+
+export {};

@@ -3,6 +3,21 @@
   "entries": [
     {
       "date": "2026-12-13",
+      "commit": "989b5ad",
+      "title": "Built-in test suite",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Help > Load Test Suite opens a ready-made project with a self-checking script that ends in one pass or fail verdict in the Console, plus a TypeScript version."
+        },
+        {
+          "type": "added",
+          "text": "The suite also has a small Record & Trace demo, a Problems panel demo and a runtime error demo."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
       "commit": "d8b95fb",
       "title": "Copy JSON from the Console",
       "changes": [
