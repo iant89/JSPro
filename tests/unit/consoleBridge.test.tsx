@@ -199,6 +199,19 @@ describe("Console tab", () => {
     expect(screen.queryByRole("menu")).not.toBeInTheDocument();
   });
 
+  it("closes the Console menu when its button is tapped a second time", async () => {
+    const user = userEvent.setup();
+    renderWithServices(<BottomDock availableHeight={800} />);
+    const button = screen.getByRole("button", { name: "Console actions" });
+    await user.click(button);
+    expect(screen.getByRole("menu", { name: "Console" })).toBeInTheDocument();
+    await user.click(button);
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(button).toHaveAttribute("aria-expanded", "false");
+    await user.click(button);
+    expect(screen.getByRole("menu", { name: "Console" })).toBeInTheDocument();
+  });
+
   it("opens the same menu with a right-click on the output", async () => {
     const user = userEvent.setup();
     renderWithServices(<BottomDock availableHeight={800} />);

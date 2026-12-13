@@ -127,6 +127,20 @@ describe("QuickSymbolToolbar navigation keys", () => {
     expect(screen.getByRole("button", { name: "Left brace" })).toBeTruthy();
   });
 
+  it("hides the soft keyboard but keeps the toolbar, and a keyboard button brings it back", async () => {
+    const user = userEvent.setup();
+    const { view } = await setup(true);
+    act(() => view().focus());
+    await user.click(screen.getByRole("button", { name: "Show navigation keys" }));
+    expect(view().contentDOM.getAttribute("inputmode")).toBe("none");
+    expect(screen.getByRole("toolbar", { name: "Quick symbols" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Show keyboard" }));
+    expect(view().contentDOM.hasAttribute("inputmode")).toBe(false);
+    expect(screen.queryByRole("button", { name: "Show keyboard" })).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Show symbols" }));
+    expect(view().contentDOM.hasAttribute("inputmode")).toBe(false);
+  });
+
   it("moves the cursor and deletes forward", async () => {
     const user = userEvent.setup();
     const { view } = await setup(true);

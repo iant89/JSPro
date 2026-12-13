@@ -1,4 +1,7 @@
 .area {
+  /* clip (unlike hidden) is never a scroll container, so a drag or a caret reveal cannot pan the pane sideways
+     and leave a gap beside the gutter; long lines still scroll inside .cm-scroller. */
+  overflow: clip;
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -128,7 +131,7 @@
 .host {
   flex: 1;
   min-height: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .empty {
