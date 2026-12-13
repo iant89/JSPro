@@ -318,6 +318,18 @@
   white-space: pre-wrap;
 }
 
+.entryHasJson {
+  min-height: var(--touch-target);
+  padding-right: calc(var(--touch-target) + var(--space-1));
+}
+
+.copyJson {
+  position: absolute;
+  top: 0;
+  right: 0;
+  border: none;
+}
+
 .entryGroup {
   font-weight: 600;
 }

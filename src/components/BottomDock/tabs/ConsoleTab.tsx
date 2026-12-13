@@ -1,11 +1,11 @@
-import { MoreVertical } from "lucide-react";
+import { Copy, MoreVertical } from "lucide-react";
 import { Fragment, useLayoutEffect, useRef, type MouseEvent, type PointerEvent } from "react";
 import { useAppServices } from "../../../app/StoreContext";
 import { useStoreSelector } from "../../../hooks/useStoreSelector";
 import type { ConsoleEntry } from "../../../types/execution";
 import styles from "../BottomDock.module.css";
 import { ValueNode } from "./ConsoleValue";
-import { tableModel } from "./consoleModel";
+import { entryJson, tableModel } from "./consoleModel";
 import { ContextMenu, type ContextMenuEntry } from "../../ContextMenu/ContextMenu";
 import { useContextMenu } from "../../ContextMenu/useContextMenu";
 
@@ -181,13 +181,23 @@ export function ConsoleTab() {
             <Fragment key={entry.id}>
               {newRun && <hr className={styles.runDivider} aria-label="New run" />}
               <div
-                className={`${styles.entry} ${styles[`level_${entry.level}`] ?? ""} ${entry.level === "group" ? styles.entryGroup : ""}`}
+                className={`${styles.entry} ${styles[`level_${entry.level}`] ?? ""} ${entry.level === "group" ? styles.entryGroup : ""} ${entryJson(entry) !== null ? styles.entryHasJson : ""}`}
                 style={{ paddingLeft: `calc(var(--space-2) + ${entry.depth * 16}px)` }}
                 data-level={entry.level}
                 data-entry-id={entry.id}
               >
                 <span className={styles.srOnly}>{LEVEL_LABEL[entry.level] ?? ""}</span>
                 <EntryBody entry={entry} />
+                {entryJson(entry) !== null && (
+                  <button
+                    type="button"
+                    className={`${styles.iconButton} ${styles.copyJson}`}
+                    aria-label="Copy as JSON"
+                    onClick={() => void commands.execute("console.copyJson", { entryId: entry.id })}
+                  >
+                    <Copy size={18} aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </Fragment>
           );

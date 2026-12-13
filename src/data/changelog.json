@@ -3,6 +3,17 @@
   "entries": [
     {
       "date": "2026-12-13",
+      "commit": "d8b95fb",
+      "title": "Copy JSON from the Console",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Console lines that print an object, an array or a JSON string now have a Copy button that copies the value as formatted JSON."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
       "commit": "1a15455",
       "title": "Copy from Console and Problems",
       "changes": [

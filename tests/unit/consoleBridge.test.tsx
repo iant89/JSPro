@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { consoleActions, createAppStore, settingsActions } from "../../src/app/appStore";
 import { CONSOLE_MAX_ENTRIES } from "../../src/app/slices/console";
 import { BottomDock } from "../../src/components/BottomDock/BottomDock";
-import { inlinePreview, tableModel } from "../../src/components/BottomDock/tabs/consoleModel";
+import { entryJson, inlinePreview, tableModel } from "../../src/components/BottomDock/tabs/consoleModel";
 import { startConsoleBridge } from "../../src/services/execution/consoleBridge";
 import type { ExecutionListener } from "../../src/services/execution/ExecutionService";
 import { serializeValue } from "../../src/services/console/serializer";
@@ -122,7 +122,29 @@ describe("console model", () => {
   });
 });
 
+describe("entryJson", () => {
+  it("formats objects, arrays and JSON strings, and ignores plain output", () => {
+    expect(entryJson(entry(1, { args: [serializeValue({ a: [1, { b: null }] })] }))).toBe(JSON.stringify({ a: [1, { b: null }] }, null, 2));
+    expect(entryJson(entry(2, { args: [{ type: "string", value: '{"x":1}' }] }))).toBe('{\n  "x": 1\n}');
+    expect(entryJson(entry(3, { args: [{ type: "string", value: "{not json}" }] }))).toBeNull();
+    expect(entryJson(entry(4, { args: [serializeValue(5)] }))).toBeNull();
+    expect(entryJson(entry(5, { args: [serializeValue({ a: 1 }), serializeValue([2])] }))).toBe(JSON.stringify([{ a: 1 }, [2]], null, 2));
+  });
+});
+
 describe("Console tab", () => {
+  it("shows a Copy as JSON button only on JSON entries, and copies formatted JSON", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    const { store } = renderWithServices(<BottomDock availableHeight={800} />);
+    act(() => consoleActions.append(store, [entry(1), entry(2, { args: [serializeValue({ a: 1 })] })]));
+    const buttons = screen.getAllByRole("button", { name: "Copy as JSON" });
+    expect(buttons).toHaveLength(1);
+    await user.click(buttons[0]!);
+    await vi.waitFor(() => expect(writeText).toHaveBeenCalledWith('{\n  "a": 1\n}'));
+  });
+
   it("offers Copy on a line's context menu, and not from the ⋯ button", async () => {
     const user = userEvent.setup();
     const writeText = vi.fn().mockResolvedValue(undefined);
