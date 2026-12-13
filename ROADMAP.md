@@ -173,6 +173,7 @@ Plan: plans/phase8-plan.md. Decisions (Ian, 2026-12-12): D-M live checks run as 
 - [x] **D-F** — The credential vault derives its key with Argon2id (m=64 MiB, t=3, p=1) via `hash-wasm`, not PBKDF2 (Ian, 2026-12-07). This adds one small runtime dependency, lazy-loaded into the Vault worker.
 - [x] **D-G** — A GitHub token may be stored only inside the credential vault, encrypted. The session-only entry stays available wherever a token is asked for (supersedes D-D; Ian, 2026-12-07).
 - [x] **D-H** — In JavaScript analysis mode, "possibly null" diagnostics (TS18047, 18048, 18049, 2531, 2532, 2533, 2722) and TS2339 are shown as warnings. They stay errors under @ts-check, JavaScript + type checking, and TypeScript (Ian, 2026-12-10).
+  Amended 2026-12-12 (Ian, PR 116): in JavaScript mode TS2367, TS2678, TS2871 and TS2869 are also warnings, with the same exceptions. Warnings, never errors, can be hidden per project from a Problems tab context menu.
 - [x] **D-I** — The analysis-mode selector offers two options: JavaScript and JavaScript + type checking. .ts/.tsx files are always TypeScript (strict), shown in the indicator and not selectable (Ian, 2026-12-10).
 - [x] **D-J** — Built-in themes: Dark Graphite (default), Light, High Contrast (dark), and Match system (Ian, 2026-12-10).
 - [x] **D-K** — Built-in themes only; no custom themes (Ian, 2026-12-10).
