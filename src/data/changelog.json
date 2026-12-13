@@ -3,7 +3,8 @@
   "entries": [
     {
       "date": "2026-12-13",
-      "commit": "fb112a4",
+      "pr": 120,
+      "commit": "b58a6c9",
       "title": "Built-in test suite",
       "changes": [
         {
@@ -18,7 +19,8 @@
     },
     {
       "date": "2026-12-13",
-      "commit": "8ce7b7b",
+      "pr": 121,
+      "commit": "e1c70f8",
       "title": "Menu, pane and keyboard fixes",
       "changes": [
         {
@@ -37,7 +39,8 @@
     },
     {
       "date": "2026-12-13",
-      "commit": "d8b95fb",
+      "pr": 119,
+      "commit": "8ce7b7b",
       "title": "Copy JSON from the Console",
       "changes": [
         {
@@ -48,7 +51,8 @@
     },
     {
       "date": "2026-12-13",
-      "commit": "1a15455",
+      "pr": 118,
+      "commit": "d8b95fb",
       "title": "Copy from Console and Problems",
       "changes": [
         {
