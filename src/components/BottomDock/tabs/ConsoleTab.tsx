@@ -160,6 +160,10 @@ export function ConsoleTab() {
           aria-haspopup="menu"
           aria-expanded={menu.position !== null}
           onClick={(event) => {
+            if (menu.position !== null) {
+              menu.close();
+              return;
+            }
             menuEntryId.current = null;
             const rect = event.currentTarget.getBoundingClientRect();
             menu.open({ x: rect.left, y: rect.bottom, via: event.detail === 0 ? "keyboard" : "pointer" });

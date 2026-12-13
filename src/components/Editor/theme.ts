@@ -14,6 +14,8 @@ const chrome = EditorView.theme(
       color: "var(--color-text)",
       backgroundColor: "var(--color-bg)",
       fontSize: "var(--editor-font-size, 16px)",
+      /* Not a scroll container: only .cm-scroller may scroll, so the pane cannot be panned off the gutter. */
+      overflow: "clip",
     },
     "&.cm-focused": { outline: "none" },
     ".cm-scroller": {

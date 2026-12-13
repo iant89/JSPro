@@ -42,12 +42,19 @@ export function useVisualViewport(): ViewportMetrics {
       setMetrics((prev) => (sameMetrics(prev, next) ? prev : next));
     };
     const vv = window.visualViewport ?? null;
+    // The page never scrolls sideways; iOS can still pan the layout viewport (caret reveal, drag), which pulls
+    // the editor away from the left edge. Snap it back.
+    const snapBack = () => {
+      if (window.scrollX !== 0) window.scrollTo(0, window.scrollY);
+    };
+    window.addEventListener("scroll", snapBack, { passive: true });
     window.addEventListener("resize", update);
     window.addEventListener("orientationchange", update);
     vv?.addEventListener("resize", update);
     vv?.addEventListener("scroll", update);
     update();
     return () => {
+      window.removeEventListener("scroll", snapBack);
       window.removeEventListener("resize", update);
       window.removeEventListener("orientationchange", update);
       vv?.removeEventListener("resize", update);

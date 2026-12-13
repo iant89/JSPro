@@ -3,6 +3,25 @@
   "entries": [
     {
       "date": "2026-12-13",
+      "commit": "8ce7b7b",
+      "title": "Menu, pane and keyboard fixes",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Tapping the Console ⋯ button while its menu is open now closes the menu instead of reopening it."
+        },
+        {
+          "type": "changed",
+          "text": "The editor pane can no longer be dragged sideways, which left a gap between the line numbers and the screen edge."
+        },
+        {
+          "type": "changed",
+          "text": "On touch devices, the navigation-keys button now hides the on-screen keyboard and keeps the toolbar. A new keyboard button in the toolbar brings the keyboard back."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-13",
       "commit": "d8b95fb",
       "title": "Copy JSON from the Console",
       "changes": [

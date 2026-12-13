@@ -65,7 +65,10 @@ export function ContextMenu({ position, entries, label, onClose }: Props) {
     // A touch long-press keeps focus in the editor: moving it would close the soft keyboard.
     if (!touchOpened) menuRef.current?.querySelector<HTMLElement>("[role^='menuitem']:not(:disabled)")?.focus();
     const onPointerDown = (event: PointerEvent) => {
-      if (menuRef.current !== null && !menuRef.current.contains(event.target as Node)) onClose();
+      const target = event.target as Element;
+      // The control that opened the menu toggles it on click; closing here too would make that click reopen it.
+      if (target.closest?.('[aria-haspopup="menu"][aria-expanded="true"]') != null) return;
+      if (menuRef.current !== null && !menuRef.current.contains(target)) onClose();
     };
     const dismiss = () => onClose();
     // Focus may still be outside the menu (touch open), so Escape is also heard on the document.
