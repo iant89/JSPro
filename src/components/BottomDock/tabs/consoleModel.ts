@@ -104,3 +104,74 @@ export function entryText(entry: ConsoleEntry): string {
   if (entry.level === "group" && entry.args.length === 0) return entry.label ?? "console.group";
   return entry.args.map(argText).join(" ");
 }
+
+/** A serialized value as plain JSON-compatible data. Circular refs and non-JSON types become descriptive strings. */
+function toPlain(value: SerializedValue): unknown {
+  switch (value.type) {
+    case "undefined":
+      return null;
+    case "null":
+      return null;
+    case "boolean":
+      return value.value;
+    case "number":
+      return typeof value.value === "number" ? value.value : String(value.value);
+    case "bigint":
+      return value.value;
+    case "string":
+      return value.value;
+    case "symbol":
+      return value.description;
+    case "function":
+      return `[Function: ${value.name}]`;
+    case "array":
+      return value.items.map(toPlain);
+    case "object": {
+      const out: Record<string, unknown> = {};
+      for (const e of value.entries) out[e.key] = toPlain(e.value);
+      return out;
+    }
+    case "map":
+      return value.entries.map(([k, v]) => [toPlain(k), toPlain(v)]);
+    case "set":
+      return value.values.map(toPlain);
+    case "date":
+      return value.iso;
+    case "regexp":
+      return `/${value.source}/${value.flags}`;
+    case "error":
+      return { name: value.name, message: value.message };
+    case "circular":
+      return "[Circular]";
+    case "unserializable":
+      return value.summary;
+  }
+}
+
+/** The JSON value of one argument, or undefined when the argument is not JSON output (arrays, objects, strings holding a JSON object/array). */
+function argJson(value: SerializedValue): unknown {
+  if (value.type === "array" || value.type === "object") return toPlain(value);
+  if (value.type === "string") {
+    const t = value.value.trim();
+    if ((t.startsWith("{") && t.endsWith("}")) || (t.startsWith("[") && t.endsWith("]"))) {
+      try {
+        const parsed: unknown = JSON.parse(t);
+        if (typeof parsed === "object" && parsed !== null) return parsed;
+      } catch {
+        /* not JSON */
+      }
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Formatted JSON (2-space indent) for an entry that logged arrays, objects or JSON strings, else null.
+ * One JSON argument copies as itself; several copy as an array of those arguments.
+ */
+export function entryJson(entry: ConsoleEntry): string | null {
+  if (entry.level === "error" || entry.level === "group") return null;
+  const parts = entry.args.map(argJson).filter((v) => v !== undefined);
+  if (parts.length === 0) return null;
+  return JSON.stringify(parts.length === 1 ? parts[0] : parts, null, 2);
+}

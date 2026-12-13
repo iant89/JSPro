@@ -124,6 +124,7 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = {
   "preview.createIndex": FileCode,
   "console.clear": Eraser,
   "console.copyEntry": Copy,
+  "console.copyJson": Copy,
   "problems.copy": Copy,
   "console.togglePreserve": Layers,
   "run.run": Play,
