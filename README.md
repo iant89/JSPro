@@ -81,6 +81,8 @@ Bottom Dock tabs live in `src/components/BottomDock/tabs/`, and store slices liv
 
 `.github/workflows/deploy.yml` typechecks, tests (Vitest, Playwright on all three profiles, and the smoke test against `vite preview`) and builds every pull request, and deploys `main` to GitHub Pages only when every step passes. After each deploy, a `smoke-live` job waits until the live site serves the new commit (its `version.json` matches the commit SHA) and then runs the smoke test against the live URL on all three profiles. A failed smoke turns the run red; there is no automatic rollback. Repository Settings → Pages → Source must be set to "GitHub Actions".
 
+**Deploying somewhere other than GitHub Pages.** Builds assume the site lives under `/JSPro/`. To serve it from a domain root (for example on Shipyard), set the build environment variable `JSPRO_BASE=/` (any other path such as `/ide/` also works). Without it, a root-hosted build requests `/JSPro/assets/...`, which 404s, and the page stays on the "Downloading app…" splash.
+
 ## Known limitations (by design)
 
 - No backend: everything runs in your browser.

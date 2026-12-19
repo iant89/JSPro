@@ -7,6 +7,16 @@ import { execSync } from "node:child_process";
 const PAGES_BASE = "/JSPro/";
 
 /**
+ * Public base path. Defaults to the Pages path; set JSPRO_BASE=/ to deploy at a domain root (for example on a
+ * self-hosted platform). Normalised to start and end with exactly one slash.
+ */
+function resolveBase(): string {
+  const raw = process.env.JSPRO_BASE?.trim();
+  if (!raw) return PAGES_BASE;
+  return `/${raw.replace(/^\/+|\/+$/g, "")}/`.replace(/^\/\/$/, "/");
+}
+
+/**
  * `import code from "./file.ts?iife-text"` yields the file and its imports bundled into one minified
  * classic script, as a string. The preview iframe has no module graph of its own, so the console
  * bridge it runs is built here from the same sources the Execution worker uses.
@@ -75,7 +85,7 @@ export default defineConfig(({ command, isPreview }) => {
   const buildId = resolveBuildId(command);
   return {
   // Dev server uses "/"; production builds and `vite preview` use the Pages base.
-  base: command === "build" || isPreview === true ? PAGES_BASE : "/",
+  base: command === "build" || isPreview === true ? resolveBase() : "/",
   define: { __BUILD_ID__: JSON.stringify(buildId) },
   plugins: [react(), iifeText(), versionManifest(buildId)],
   worker: {
