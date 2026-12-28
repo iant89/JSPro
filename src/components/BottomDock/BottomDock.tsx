@@ -88,7 +88,7 @@ export interface DockBadge {
 }
 
 export interface BottomDockProps {
-  /** Per-tab badges; rendered only when count > 0. No data source exists yet. */
+  /** Per-tab badge overrides, merged over the badges derived from the store (Problems counts, Console errors). Rendered only when count > 0. */
   badges?: Partial<Record<BottomDockTab, DockBadge>>;
   /** Height the dock may use, in px (the app height). Max dock height is 70% of this. */
   availableHeight: number;

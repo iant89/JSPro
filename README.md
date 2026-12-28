@@ -92,6 +92,7 @@ Bottom Dock tabs live in `src/components/BottomDock/tabs/`, and store slices liv
 - The Quick-Symbol Toolbar's docking above the on-screen keyboard, real pinch and double-tap zoom, and screen readers (VoiceOver, TalkBack) are checked by hand on real devices, not by the automated tests. The iPhone/WebKit test profile runs only in CI.
 - Restored sessions do not include undo history.
 - Explorer cannot yet move files by drag.
+- `.cjs` files run with `require()`, but circular requires are not supported, `require()` cannot load ES modules or packages, and an ES `import` of a `.cjs` file gets the default export (`module.exports`) only.
 - Import does not yet accept ZIP files or import into a chosen folder. Non-UTF-8 files and unsupported extensions are skipped with a warning.
 - On phones, tapping a Bottom Dock tab while the editor is focused can miss, because the Quick-Symbol Toolbar hides on blur and shifts the dock.
 - The Console does not yet apply `%s` or `%o` format substitution, and entries have no source locations.
