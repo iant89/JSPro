@@ -23,8 +23,14 @@
   color: var(--color-error);
 }
 
-.mode {
+.editorInfo {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   margin-left: auto;
   padding-left: var(--space-3);
+}
+
+.mode {
   white-space: nowrap;
 }

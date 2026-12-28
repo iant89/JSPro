@@ -70,6 +70,12 @@ export interface ViewStateSink {
   record(snapshot: EditorViewSnapshot): void;
 }
 
+/** 1-based cursor line and column shown in the status bar. */
+export interface CursorPosition {
+  line: number;
+  column: number;
+}
+
 interface CachedTab {
   state: EditorState;
   /** Scroll position captured with `view.scrollSnapshot()`. */
@@ -95,6 +101,8 @@ export class EditorSession {
   private diagnostics: readonly Diagnostic[] = [];
   private options: EditorOptions;
   private optionsVersion = 0;
+  private cursor: CursorPosition | null = null;
+  private readonly cursorListeners = new Set<() => void>();
 
   constructor(
     parent: HTMLElement,
@@ -116,6 +124,31 @@ export class EditorSession {
     return this.activeId;
   }
 
+  /** Main cursor as 1-based line and column of the active file, or null when no file is shown. Stable between changes. */
+  cursorPosition(): CursorPosition | null {
+    return this.cursor;
+  }
+
+  subscribeCursor(listener: () => void): () => void {
+    this.cursorListeners.add(listener);
+    return () => {
+      this.cursorListeners.delete(listener);
+    };
+  }
+
+  private refreshCursor(): void {
+    let next: CursorPosition | null = null;
+    if (this.activeId !== null) {
+      const head = this.view.state.selection.main.head;
+      const line = this.view.state.doc.lineAt(head);
+      next = { line: line.number, column: head - line.from + 1 };
+    }
+    const prev = this.cursor;
+    if (prev === next || (prev !== null && next !== null && prev.line === next.line && prev.column === next.column)) return;
+    this.cursor = next;
+    for (const listener of [...this.cursorListeners]) listener();
+  }
+
   /** Makes `id` the file shown in the view. Unknown ids are ignored. */
   activate(id: FileId): void {
     if (id === this.activeId) return;
@@ -134,6 +167,7 @@ export class EditorSession {
     if (this.breakpoints !== undefined) state = state.update({ effects: setBreakpointLines(this.breakpoints.linesOf(id)) }).state;
     this.view.setState(state);
     this.activeId = id;
+    this.refreshCursor();
     if (cached?.scroll) this.view.dispatch({ effects: cached.scroll });
     else this.restoreScroll(id);
   }
@@ -169,6 +203,7 @@ export class EditorSession {
     if (this.activeId === id) {
       this.activeId = null;
       this.view.setState(EditorState.create({ doc: "", extensions: this.optionExtensions() }));
+      this.refreshCursor();
     }
   }
 
@@ -356,6 +391,7 @@ export class EditorSession {
     this.view.destroy();
     this.tabs.clear();
     this.activeId = null;
+    this.cursorListeners.clear();
   }
 
   private saveActive(): void {
@@ -384,7 +420,10 @@ export class EditorSession {
         EditorView.updateListener.of((update) => {
           if (update.docChanged) this.documents.update(doc.id, update.state.sliceDoc());
           if (breakpointsChanged(update) && this.activeId === doc.id) this.breakpoints?.replace(doc.id, breakpointLines(update.state));
-          if ((update.selectionSet || update.docChanged) && this.activeId === doc.id) this.recordActive();
+          if ((update.selectionSet || update.docChanged) && this.activeId === doc.id) {
+            this.recordActive();
+            this.refreshCursor();
+          }
         }),
         EditorView.domEventHandlers({
           scroll: () => {
