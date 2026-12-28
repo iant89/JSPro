@@ -53,6 +53,17 @@ const chrome = EditorView.theme(
     ".cm-problem-error": { textDecorationColor: "var(--color-error)" },
     ".cm-problem-warning": { textDecorationColor: "var(--color-warning)" },
     ".cm-problem-information": { textDecorationColor: "var(--color-info)" },
+    ".cm-problem-gutter .cm-gutterElement": {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      minWidth: "24px",
+      cursor: "pointer",
+    },
+    ".cm-problem-marker": { fontSize: "12px", lineHeight: "1" },
+    ".cm-problem-marker-error": { color: "var(--color-error)" },
+    ".cm-problem-marker-warning": { color: "var(--color-warning)" },
+    ".cm-problem-marker-information": { color: "var(--color-info)" },
     ".cm-problem-focus": { backgroundColor: "var(--editor-problem-focus)", outline: "1px solid var(--color-error)" },
     ".cm-statement-active": { backgroundColor: "var(--editor-statement-active)", outline: "1px solid var(--color-info)" },
     ".cm-tooltip:has(.cm-problem-tooltip)": {

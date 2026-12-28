@@ -1,6 +1,7 @@
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import type { ExecutionStatus } from "../../types/execution";
 import { AnalysisModeIndicator } from "./AnalysisModeIndicator";
+import { CursorPosition, LanguageIndicator } from "./EditorInfo";
 import styles from "./StatusBar.module.css";
 
 export function statusLabel(status: ExecutionStatus): string {
@@ -12,9 +13,9 @@ export function formatDuration(ms: number): string {
 }
 
 /**
- * Shows execution status only, with what the last run recorded: duration, the entry file, whether
- * it was stopped, the error, and whether the worker is still alive for pending timers. Cursor
- * position and language are added with the editor (P3-03) so the bar never displays values it does not have.
+ * Shows execution status with what the last run recorded (duration, entry file, stopped, error, a live
+ * worker), plus the editor's cursor position and the language of the active file. Each piece renders
+ * only when its value exists, so the bar never displays values it does not have.
  */
 export function StatusBar() {
   const { status, lastDurationMs, entryPath, stopped, error, workerActive } = useStoreSelector((s) => s.execution);
@@ -34,7 +35,11 @@ export function StatusBar() {
           {error.name}: {error.message}
         </span>
       )}
-      <AnalysisModeIndicator />
+      <span className={styles.editorInfo}>
+        <CursorPosition />
+        <LanguageIndicator />
+        <AnalysisModeIndicator />
+      </span>
     </footer>
   );
 }

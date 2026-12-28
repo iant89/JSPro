@@ -66,6 +66,7 @@ export function FileExplorer() {
   const activeProjectId = useStoreSelector((s) => s.workspace.activeProjectId);
   const projectName = useStoreSelector((s) => s.projects.list.find((p) => p.id === s.workspace.activeProjectId)?.name);
   const activeFileId = useStoreSelector((s) => s.workspace.activeFileId);
+  const dirtyFileIds = useStoreSelector((s) => s.workspace.dirtyFileIds);
   const selectedId = useStoreSelector((s) => s.explorer.selectedId);
   const [expanded, setExpanded] = useState<ReadonlySet<FileId>>(() => new Set());
   const [menuId, setMenuId] = useState<FileId | null>(null);
@@ -210,6 +211,7 @@ export function FileExplorer() {
                   expanded={node.kind === "folder" && expanded.has(node.id)}
                   selected={selectedId === node.id}
                   current={activeFileId === node.id}
+                  dirty={dirtyFileIds.includes(node.id)}
                   onActivate={activate}
                   onOpenMenu={openMenu}
                 />
@@ -244,11 +246,13 @@ interface TreeRowProps {
   expanded: boolean;
   selected: boolean;
   current: boolean;
+  /** The file has changes not yet saved (the same `*` mark as its tab). */
+  dirty: boolean;
   onActivate: (node: NodeMeta) => void;
   onOpenMenu: (node: NodeMeta, opener: HTMLElement | null) => void;
 }
 
-function TreeRow({ node, depth, expanded, selected, current, onActivate, onOpenMenu }: TreeRowProps) {
+function TreeRow({ node, depth, expanded, selected, current, dirty, onActivate, onOpenMenu }: TreeRowProps) {
   const press = useRef<{ timer: number; x: number; y: number } | null>(null);
   const longPressed = useRef(false);
   const mainRef = useRef<HTMLButtonElement>(null);
@@ -323,6 +327,11 @@ function TreeRow({ node, depth, expanded, selected, current, onActivate, onOpenM
       )}
       {node.kind === "folder" ? <Folder size={16} aria-hidden="true" /> : <FileIcon size={16} aria-hidden="true" />}
       <span className={styles.name}>{node.name}</span>
+      {dirty && node.kind === "file" ? (
+        <span className={styles.dirty} aria-hidden="true" data-dirty="true">
+          *
+        </span>
+      ) : null}
     </button>
   );
 }

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { ConfirmHost } from "../../src/components/Dialogs/ConfirmHost";
 import { NewFileDialog } from "../../src/components/Dialogs/NewFileDialog";
 import { NamePromptDialog } from "../../src/components/Dialogs/NamePromptDialog";
+import { workspaceActions } from "../../src/app/appStore";
 import { FileExplorer } from "../../src/components/FileExplorer/FileExplorer";
 import { useStoreSelector } from "../../src/hooks/useStoreSelector";
 import { renderWithServices } from "./testUtils";
@@ -204,5 +205,22 @@ describe("file commands", () => {
     // Rename and Delete need a selected item.
     expect(commands.isEnabled("file.rename")).toBe(false);
     expect(commands.isEnabled("file.delete")).toBe(false);
+  });
+});
+
+describe("unsaved marks in the Explorer", () => {
+  it("marks an unsaved file with * in its row, the same as its tab, and clears it on save", async () => {
+    const { store } = await setup();
+    const main = store.getState().projects.nodes.find((n) => n.name === "main.ts");
+    expect(main).toBeDefined();
+    const row = () => screen.getByRole("treeitem", { name: /main\.ts/ });
+    expect(row().querySelector("[data-dirty]")).toBeNull();
+
+    act(() => workspaceActions.setDirty(store, [main!.id]));
+    expect(row().querySelector("[data-dirty='true']")).toHaveTextContent("*");
+    expect(screen.getByRole("treeitem", { name: "index.html" }).querySelector("[data-dirty]")).toBeNull();
+
+    act(() => workspaceActions.setDirty(store, []));
+    expect(row().querySelector("[data-dirty]")).toBeNull();
   });
 });

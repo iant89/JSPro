@@ -67,6 +67,14 @@ describe("analysis mode indicator", () => {
     const html = workspace.files.list().find((f) => f.name === "index.html")!;
     act(() => store.setState((s) => ({ ...s, workspace: { ...s.workspace, activeFileId: html.id } })));
     expect(screen.queryByTestId("analysis-mode")).toBeNull();
+    expect(screen.getByTestId("file-language")).toHaveTextContent("HTML");
+  });
+
+  it("shows no separate language for scripts, whose analysis mode already names it", async () => {
+    const { store, workspace } = await setup(<StatusBar />);
+    const ts = workspace.files.list().find((f) => f.name === "main.ts")!;
+    act(() => store.setState((s) => ({ ...s, workspace: { ...s.workspace, activeFileId: ts.id } })));
+    expect(screen.queryByTestId("file-language")).toBeNull();
   });
 });
 
