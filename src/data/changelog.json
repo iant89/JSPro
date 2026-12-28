@@ -3,6 +3,18 @@
   "entries": [
     {
       "date": "2026-12-28",
+      "pr": 125,
+      "commit": "0b2a6a2",
+      "title": "Gutter markers for problems",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Lines with errors or warnings now show a marker in the editor gutter; tap it to read the message."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "pr": 127,
       "commit": "0b2a6a2",
       "title": "Cursor position and language in the status bar",
