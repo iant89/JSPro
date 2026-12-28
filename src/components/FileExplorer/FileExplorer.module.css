@@ -217,3 +217,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.dirty {
+  flex: none;
+  margin-left: var(--space-1);
+  color: var(--color-warning);
+  font-weight: 700;
+}
