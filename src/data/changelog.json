@@ -2,6 +2,18 @@
   "schema": 1,
   "entries": [
     {
+      "date": "2026-12-28",
+      "pr": 125,
+      "commit": "0b2a6a2",
+      "title": "Gutter markers for problems",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Lines with errors or warnings now show a marker in the editor gutter; tap it to read the message."
+        }
+      ]
+    },
+    {
       "date": "2026-12-13",
       "pr": 120,
       "commit": "b58a6c9",
@@ -25,7 +37,7 @@
       "changes": [
         {
           "type": "changed",
-          "text": "Tapping the Console ⋯ button while its menu is open now closes the menu instead of reopening it."
+          "text": "Tapping the Console \u22ef button while its menu is open now closes the menu instead of reopening it."
         },
         {
           "type": "changed",
@@ -61,7 +73,7 @@
         },
         {
           "type": "changed",
-          "text": "The Console ⋯ button no longer has a filled background."
+          "text": "The Console \u22ef button no longer has a filled background."
         },
         {
           "type": "changed",
@@ -165,7 +177,7 @@
       "changes": [
         {
           "type": "changed",
-          "text": "One Close button after the tab strip and one ⋯ button after the Explorer tree, acting on the active tab or selected row, so Tab order follows the page."
+          "text": "One Close button after the tab strip and one \u22ef button after the Explorer tree, acting on the active tab or selected row, so Tab order follows the page."
         }
       ]
     },

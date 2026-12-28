@@ -1,5 +1,5 @@
-import { EditorSelection, StateEffect, type Text, StateField, type Extension, type Range } from "@codemirror/state";
-import { Decoration, EditorView, showTooltip, type DecorationSet, type Tooltip } from "@codemirror/view";
+import { EditorSelection, RangeSet, StateEffect, type Text, StateField, type Extension, type Range } from "@codemirror/state";
+import { Decoration, EditorView, GutterMarker, gutter, showTooltip, type DecorationSet, type Tooltip } from "@codemirror/view";
 import type { Diagnostic, DiagnosticCategory } from "../../types/diagnostics";
 
 /** One diagnostic as the editor draws it. Offsets are document positions. */
@@ -130,6 +130,55 @@ function tooltipFor(state: { marks: readonly DiagnosticMark[]; tip: number | nul
   };
 }
 
+/** Higher wins when several problems share a line. */
+const SEVERITY_RANK: Record<DiagnosticCategory, number> = { error: 2, warning: 1, information: 0 };
+
+class ProblemGutterMarker extends GutterMarker {
+  constructor(readonly category: DiagnosticCategory, readonly count: number) {
+    super();
+  }
+  override eq(other: GutterMarker): boolean {
+    return other instanceof ProblemGutterMarker && other.category === this.category && other.count === this.count;
+  }
+  override toDOM(): Node {
+    const el = document.createElement("span");
+    el.className = `cm-problem-marker cm-problem-marker-${this.category}`;
+    el.textContent = this.category === "error" ? "\u25CF" : this.category === "warning" ? "\u25B2" : "\u25C6";
+    el.setAttribute("role", "img");
+    el.setAttribute(
+      "aria-label",
+      `${this.count} ${SEVERITY_LABEL[this.category].toLowerCase()}${this.count === 1 ? "" : "s"} on this line`,
+    );
+    return el;
+  }
+}
+
+/** Reserves the column's width so it does not jump when the first problem appears. */
+class ProblemGutterSpacer extends GutterMarker {
+  override toDOM(): Node {
+    const el = document.createElement("span");
+    el.className = "cm-problem-marker";
+    el.textContent = "\u25CF";
+    return el;
+  }
+}
+
+/** One gutter marker per line that holds a problem: the most severe category on that line. Shapes differ so colour is not the only cue. */
+export function gutterMarkersFor(marks: readonly DiagnosticMark[], doc: Text): RangeSet<GutterMarker> {
+  const byLine = new Map<number, { category: DiagnosticCategory; count: number }>();
+  for (const m of marks) {
+    const line = doc.lineAt(Math.max(0, Math.min(m.from, doc.length))).from;
+    const cur = byLine.get(line);
+    if (cur === undefined) byLine.set(line, { category: m.category, count: 1 });
+    else {
+      cur.count += 1;
+      if (SEVERITY_RANK[m.category] > SEVERITY_RANK[cur.category]) cur.category = m.category;
+    }
+  }
+  const ranges = [...byLine.entries()].map(([from, v]) => new ProblemGutterMarker(v.category, v.count).range(from));
+  return RangeSet.of(ranges, true);
+}
+
 const markerField = StateField.define<MarkerState>({
   create: () => ({ marks: [], decorations: Decoration.none, focus: null, tip: null }),
   update(value, tr) {
@@ -168,6 +217,23 @@ const markerField = StateField.define<MarkerState>({
   },
   provide: (f) => [
     EditorView.decorations.from(f, (v) => v.decorations),
+    gutter({
+      class: "cm-problem-gutter",
+      markers: (view) => gutterMarkersFor(view.state.field(f).marks, view.state.doc),
+      initialSpacer: () => new ProblemGutterSpacer(),
+      domEventHandlers: {
+        // A tap on the marker opens the same tooltip as a tap on the underlined text.
+        click(view, line) {
+          const { marks, tip } = view.state.field(f);
+          const onLine = marks.filter((m) => view.state.doc.lineAt(Math.min(m.from, view.state.doc.length)).from === line.from);
+          if (onLine.length === 0) return false;
+          const first = onLine.reduce((a, b) => (b.from < a.from ? b : a));
+          const pos = visibleRange(first, view.state.doc.length)?.from ?? first.from;
+          view.dispatch({ effects: setTip.of(tip === pos ? null : pos) });
+          return true;
+        },
+      },
+    }),
     showTooltip.compute([f], (state) => tooltipFor(state.field(f), state.doc.length)),
   ],
 });
