@@ -3,7 +3,7 @@
   "entries": [
     {
       "date": "2026-12-28",
-      "pr": 125,
+      "pr": 127,
       "commit": "0b2a6a2",
       "title": "Cursor position and language in the status bar",
       "changes": [
