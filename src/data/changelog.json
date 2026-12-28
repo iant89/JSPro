@@ -37,7 +37,7 @@
       "changes": [
         {
           "type": "changed",
-          "text": "Tapping the Console \u22ef button while its menu is open now closes the menu instead of reopening it."
+          "text": "Tapping the Console ⋯ button while its menu is open now closes the menu instead of reopening it."
         },
         {
           "type": "changed",
@@ -73,7 +73,7 @@
         },
         {
           "type": "changed",
-          "text": "The Console \u22ef button no longer has a filled background."
+          "text": "The Console ⋯ button no longer has a filled background."
         },
         {
           "type": "changed",
@@ -177,7 +177,7 @@
       "changes": [
         {
           "type": "changed",
-          "text": "One Close button after the tab strip and one \u22ef button after the Explorer tree, acting on the active tab or selected row, so Tab order follows the page."
+          "text": "One Close button after the tab strip and one ⋯ button after the Explorer tree, acting on the active tab or selected row, so Tab order follows the page."
         }
       ]
     },
