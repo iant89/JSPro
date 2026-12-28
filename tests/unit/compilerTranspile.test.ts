@@ -3,6 +3,7 @@ import { asRequestId } from "../../src/types/ids";
 import type { CompilerRequest, VirtualFile } from "../../src/types/protocol";
 import { CompilerClient, CompilerError, type WorkerLike } from "../../src/services/diagnostics/CompilerClient";
 import { handleRequest } from "../../src/services/diagnostics/compiler.worker";
+import { buildModuleGraph, rewriteSpecifiers } from "../../src/services/execution/moduleResolver";
 import { findRelativeImports, resolveRelative, transpileProject } from "../../src/services/diagnostics/transpile";
 
 const f = (path: string, content: string): VirtualFile => ({ fileId: path, path, content });
@@ -137,5 +138,48 @@ describe("CompilerClient", () => {
     await expect(p).rejects.toThrow(/crashed/);
     expect(dead.terminated).toBe(true);
     await expect(client.transpile([f("m.ts", "1")], "m.ts")).resolves.toBeTruthy();
+  });
+});
+
+describe("transpileProject: CommonJS (.cjs)", () => {
+  const files = [
+    f("main.cjs", `const { add } = require("./lib/math");\nconst cfg = require("./lib/cfg.cjs");\nmodule.exports = { sum: add(1, 2), cfg, file: __filename, dir: __dirname };`),
+    f("lib/math.cjs", `exports.add = (a, b) => a + b;`),
+    f("lib/cfg.cjs", `module.exports = "cfg";`),
+    f("esm.js", `export const x = 1;`),
+  ];
+
+  it("treats .cjs as a runnable entry and follows require() as a relative import", () => {
+    const { modules } = transpileProject(files, "main.cjs");
+    expect(modules.map((m) => m.path).sort()).toEqual(["lib/cfg.cjs", "lib/math.cjs", "main.cjs"]);
+    expect(resolveRelative("main.cjs", "./lib/math", new Set(["lib/math.cjs"]))).toBe("lib/math.cjs");
+  });
+
+  it("rewrites only the hoisted imports, leaving require() literals as written", () => {
+    const main = transpileProject(files, "main.cjs").modules.find((m) => m.path === "main.cjs");
+    expect(main?.importRanges.map((r) => r.specifier)).toEqual(["./lib/math", "./lib/cfg.cjs"]);
+    expect(main?.code).toContain('require("./lib/math")');
+  });
+
+  it("runs end to end with module.exports, exports, __filename and ES default import", async () => {
+    const { modules } = transpileProject([...files, f("entry.mjs", `import m from "./main.cjs"; globalThis.__out = m;`)], "entry.mjs");
+    const graph = buildModuleGraph(modules, "entry.mjs");
+    const urls = new Map<string, string>();
+    for (const node of graph.order) {
+      const code = rewriteSpecifiers(node, (t) => urls.get(t) as string);
+      urls.set(node.module.path, `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+    }
+    await import(/* @vite-ignore */ urls.get("entry.mjs") as string);
+    expect((globalThis as { __out?: unknown }).__out).toEqual({ sum: 3, cfg: "cfg", file: "/main.cjs", dir: "/" });
+  });
+
+  it("reports unsupported require() clearly", async () => {
+    const { modules } = transpileProject(
+      [f("a.cjs", `let m = ""; for (const s of ["fs", "./esm.js"]) { try { require(s); } catch (e) { m += e.message + "|"; } }\nglobalThis.__err = m;`), f("esm.js", "export const x = 1;")],
+      "a.cjs",
+    );
+    const code = modules[0]!.code;
+    await import(/* @vite-ignore */ `data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
+    expect((globalThis as { __err?: string }).__err).toContain("Cannot find module 'fs'");
   });
 });

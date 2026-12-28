@@ -2,6 +2,22 @@
   "schema": 1,
   "entries": [
     {
+      "date": "2026-12-28",
+      "pr": 121,
+      "commit": "0b2a6a2",
+      "title": "Run .cjs files",
+      "changes": [
+        {
+          "type": "added",
+          "text": ".cjs files can now be run. They support require(), module.exports, exports, __filename and __dirname, and can require other .cjs files."
+        },
+        {
+          "type": "added",
+          "text": "An ES module can import a .cjs file (the default import is module.exports). require() of an ES module or a package name is not supported."
+        }
+      ]
+    },
+    {
       "date": "2026-12-13",
       "pr": 120,
       "commit": "b58a6c9",
