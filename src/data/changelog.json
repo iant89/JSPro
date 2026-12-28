@@ -3,6 +3,17 @@
   "entries": [
     {
       "date": "2026-12-28",
+      "commit": "c71c0bb",
+      "title": "Unsaved marks in the Explorer",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The Explorer shows * next to a file with unsaved changes, the same mark its tab shows."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "pr": 125,
       "commit": "0b2a6a2",
       "title": "Gutter markers for problems",
