@@ -2,6 +2,17 @@
   "schema": 1,
   "entries": [
     {
+      "date": "2026-12-28",
+      "commit": "46bb635",
+      "title": "Unsaved marks in the Explorer",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The Explorer shows * next to a file with unsaved changes, the same mark its tab shows."
+        }
+      ]
+    },
+    {
       "date": "2026-12-13",
       "pr": 120,
       "commit": "b58a6c9",
