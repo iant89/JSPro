@@ -2,6 +2,22 @@
   "schema": 1,
   "entries": [
     {
+      "date": "2026-12-28",
+      "pr": 127,
+      "commit": "0b2a6a2",
+      "title": "Cursor position and language in the status bar",
+      "changes": [
+        {
+          "type": "added",
+          "text": "The status bar shows the cursor's line and column (Ln, Col) for the file you are editing."
+        },
+        {
+          "type": "added",
+          "text": "The status bar names the language of HTML, CSS, JSON and plain text files."
+        }
+      ]
+    },
+    {
       "date": "2026-12-13",
       "pr": 120,
       "commit": "b58a6c9",
