@@ -71,6 +71,39 @@ function toDiagnostic(file: VirtualFile, d: ts.Diagnostic): Diagnostic {
   };
 }
 
+const CJS_RE = /\.cjs$/;
+
+/**
+ * CommonJS support for `.cjs` files, as an ES module the existing pipeline can run.
+ * The body is wrapped in a function taking `exports`, `module` and `require`, and the
+ * result is the module's default export. Each relative `require("./x")` also gets a hoisted
+ * `import "./x"` so the dependency evaluates first; the call itself resolves through
+ * `globalThis.__jspro_cjs`, keyed by project path. The prefix has no newline, so line numbers
+ * and source maps stay valid. Returns the wrapped code and the end offset of the added imports
+ * (only those specifiers are rewritten to Blob URLs; the `require` literals stay as written).
+ */
+function wrapCommonJs(path: string, body: string, known: ReadonlySet<string>): { code: string; importsEnd: number } {
+  const specs = findRelativeImports(body);
+  const imports = specs.map((s) => `import ${JSON.stringify(s)};`).join("");
+  const deps: Record<string, string> = {};
+  for (const s of specs) {
+    const target = resolveRelative(path, s, known);
+    if (target !== null) deps[s] = target;
+  }
+  const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
+  const prefix =
+    `${imports}const __jspro_m={exports:{}};const __jspro_d=${JSON.stringify(deps)};` +
+    `const __jspro_r=(s)=>{const t=__jspro_d[s];const c=globalThis.__jspro_cjs;` +
+    `if(t===undefined||!c||!c.has(t)){const e=new Error(t===undefined?"Cannot find module '"+s+"'":` +
+    `"require() of '"+s+"' is not supported: only .cjs files can be required; use import for ES modules");` +
+    `e.code="MODULE_NOT_FOUND";throw e}return c.get(t).exports};` +
+    `(function(exports,module,require,__filename,__dirname){`;
+  const suffix =
+    `\n}).call(__jspro_m.exports,__jspro_m.exports,__jspro_m,__jspro_r,${JSON.stringify("/" + path)},${JSON.stringify("/" + dir)});` +
+    `(globalThis.__jspro_cjs??=new Map()).set(${JSON.stringify(path)},__jspro_m);export default __jspro_m.exports;\n`;
+  return { code: prefix + body + suffix, importsEnd: imports.length };
+}
+
 export interface TranspileOutput {
   modules: TranspiledModule[];
   diagnostics: Diagnostic[];
@@ -118,7 +151,13 @@ export function transpileProject(files: VirtualFile[], entryPath: string, option
 
     // Taken from the emitted code (not the source) so type-only imports TypeScript
     // erased are neither followed nor listed, and these match importRanges.
-    const code = result.outputText.replace(/\n?\/\/# sourceMappingURL=.*\s*$/, "\n");
+    let code = result.outputText.replace(/\n?\/\/# sourceMappingURL=.*\s*$/, "\n");
+    let importsEnd = -1;
+    if (CJS_RE.test(path)) {
+      const wrapped = wrapCommonJs(path, code, known);
+      code = wrapped.code;
+      importsEnd = wrapped.importsEnd;
+    }
     const relativeImports = findRelativeImports(code);
     for (const spec of relativeImports) {
       const target = resolveRelative(file.path, spec, known);
@@ -128,7 +167,7 @@ export function transpileProject(files: VirtualFile[], entryPath: string, option
       path: file.path,
       code,
       relativeImports,
-      importRanges: findImportRanges(code),
+      importRanges: findImportRanges(code).filter((r) => importsEnd < 0 || r.end <= importsEnd),
       ...(result.sourceMapText ? { sourceMap: result.sourceMapText } : {}),
     });
   }

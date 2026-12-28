@@ -19,5 +19,5 @@ export function resolveEntry(paths: readonly string[], configured: string, activ
   }
   const first = [...paths].filter(isRunnable).sort()[0];
   if (first !== undefined) return { ok: true, path: first };
-  return { ok: false, reason: "No runnable file (.ts, .tsx, .js, .jsx, .mjs) in this project." };
+  return { ok: false, reason: "No runnable file (.ts, .tsx, .js, .jsx, .mjs, .cjs) in this project." };
 }

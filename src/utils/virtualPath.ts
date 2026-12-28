@@ -3,7 +3,7 @@
  * worker. Must stay free of `typescript` so the Execution worker can import it.
  */
 
-export const RUNNABLE_EXTENSIONS = [".ts", ".tsx", ".jsx", ".js", ".mjs"] as const;
+export const RUNNABLE_EXTENSIONS = [".ts", ".tsx", ".jsx", ".js", ".mjs", ".cjs"] as const;
 
 export function isRunnable(path: string): boolean {
   return RUNNABLE_EXTENSIONS.some((ext) => path.endsWith(ext));

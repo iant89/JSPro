@@ -3,6 +3,26 @@
   "entries": [
     {
       "date": "2026-12-28",
+      "pr": 126,
+      "commit": "0b2a6a2",
+      "title": "Run .cjs files",
+      "changes": [
+        {
+          "type": "added",
+          "text": ".cjs files can now be run. They support require(), module.exports, exports, __filename and __dirname, and can require other .cjs files."
+        },
+        {
+          "type": "added",
+          "text": "An ES module can import a .cjs file (the default import is module.exports). require() of an ES module or a package name is not supported, and circular requires are not supported."
+        },
+        {
+          "type": "changed",
+          "text": ".cjs files are now checked in the Problems panel, and no longer report require, module, exports, __filename or __dirname as undefined."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-28",
       "commit": "c71c0bb",
       "title": "Unsaved marks in the Explorer",
       "changes": [
