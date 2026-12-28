@@ -2,7 +2,6 @@ import { useSyncExternalStore } from "react";
 import { useAppServices } from "../../app/StoreContext";
 import { useStoreSelector } from "../../hooks/useStoreSelector";
 import { getEditorSession, subscribeEditorSession } from "../Editor/editorSessionRegistry";
-import { isScriptLanguage } from "../Editor/languages";
 import { languageForFileName } from "../../utils/fileLanguage";
 import type { FileLanguage } from "../../types/project";
 import styles from "./StatusBar.module.css";
@@ -17,6 +16,11 @@ const LANGUAGE_LABELS: Record<FileLanguage, string> = {
   css: "CSS",
   plaintext: "Plain text",
 };
+
+/** Not imported from Editor/languages: that module pulls every CodeMirror language into the entry chunk. */
+function isScriptLanguage(language: FileLanguage): boolean {
+  return language === "javascript" || language === "jsx" || language === "typescript" || language === "tsx";
+}
 
 export function languageLabel(language: FileLanguage): string {
   return LANGUAGE_LABELS[language];
