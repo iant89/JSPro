@@ -1,4 +1,4 @@
-# JSPro Architecture (proposed)
+# JSPro Architecture
 
 Status: **approved 2026-12-04**. Requirements come from `PROMPT.md`; this document records how they will be met and the decisions that refine it.
 
@@ -70,7 +70,7 @@ Dependency direction: `components → app (store, commands) → services → typ
 
 ## 3. State
 
-- **AppStore**: one typed store split into slices (`workspace`, `editor`, `explorer`, `notifications`, `layout`, `execution`, `diagnostics`, `debugger`, `timeline`, `settings`). Exposed through `useStoreSelector(selector)`; updates go through slice actions, which services call.
+- **AppStore**: one typed store split into slices (`storage`, `explorer`, `workspace`, `projects`, `projectDialogs`, `notifications`, `layout`, `settings`, `execution`, `console`, `diagnostics`, `statements`, `preview`, `debugger`, `timeline`, `userscript`, `vault`, `git`, `ui` and `dialogs`). Editor state is not a slice: it lives in the `EditorStateCache` below. Exposed through `useStoreSelector(selector)`; updates go through slice actions, which services call.
 - **Editor state**: one CodeMirror `EditorState` per open tab, held in an `EditorStateCache` outside React (keyed by file ID). Switching tabs swaps state on a single `EditorView`, preserving content, selection, scroll and history.
 - **Layout, settings and session**: persisted in IndexedDB (`settings` store, keys `app`, `layout` and `session`). `localStorage` is read once to migrate older values. Startup waits at most about 1 second for them, then renders with legacy or default values.
 
@@ -100,6 +100,8 @@ All writes go through `IndexedDBService`. Failures reject with a typed `IndexedD
 **Projects and templates (Phase 6B)**: the projects slice state key is `projectDialogs`. The template catalog is in `src/services/templates/` (`types.ts`, `fileTemplates.ts`, `projectTemplates.ts`, `index.ts`), and `ProjectService.DEFAULT_STARTER_FILES` is now `STARTER_TEMPLATE.files()`. `ProjectService.create(name, { source })` and `discard(id)` exist, where `discard` silently rolls back a just-created project. `src/services/github/` exposes `parseRepoInput`, `resolveTarget`, `planImport`, `downloadPlan` and `importRepository`. `GitHubError` has kind `empty` for repositories with no importable files. The caps are 300 files, 1 MB each and 20 MB in total. Tokens are session only (D-D).
 
 **Saved-token import (P6C-06)**: the import dialog's "Use saved token" path calls `vaultBackedFetch` in `src/services/github/vaultFetch.ts`, which goes through `VaultClient.fetchFor`. The blobs API receives an authenticated download, so the token never reaches the main thread. The session-only path is unchanged.
+
+**Diagnostic gutter markers (PR 125)**: `src/components/Editor/diagnosticMarkers.ts` draws the Problems gutter by hand with `@codemirror/view` (`gutter`, `GutterMarker`) and does not use `@codemirror/lint`, which JSPro does not depend on. `gutterMarkersFor` puts one marker on each line that has a problem, using the most severe category on that line, and the marker shapes differ so colour is not the only cue.
 
 **Hidden warnings (D-H amendment, PR 116)**: `Project.hiddenWarnings` holds `{ codes, fingerprints }`. The Problems tab's context menu (right-click, long-press, Menu key or Shift+F10) offers Hide this warning, which stores a loose fingerprint, and Hide all TS#### warnings, which stores the code. The diagnostics slice keeps every diagnostic as `items` plus `hiddenItems`, so editor squiggles, the badge and the counts exclude hidden ones, and a Show hidden (n) toggle lists them. The hidden commands are `problems.hideWarning`, `problems.hideWarningCode`, `problems.unhideWarning` and `problems.unhideAll`. Only warnings can be hidden, never errors. In JavaScript mode `AnalysisPolicy` also drops TS2345, TS2769, TS2322, TS2339 and TS2488 diagnostics whose message names `never` (a `never[]` inferred from an empty array literal); they are kept under `@ts-check`, JavaScript + type checking, and TypeScript (PR 115).
 

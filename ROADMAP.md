@@ -34,7 +34,7 @@ Each task line: **ID — title** · deps · agent/model · *acceptance* · *test
 - [x] **P2-05 — Bottom Dock shell with 5 tabs + drag resize** · P2-01 · FE/sonnet · *title bar visible when collapsed; touch + mouse resize; height persisted; badge slot* · *RTL + E2E resize*
 - [x] **P2-06 — SettingsService + Settings drawer** · P1-05 · FE/sonnet · *only settings with implemented effect are shown; persisted; font-size clamp ≥16px on mobile with warning* · *unit + RTL*
 - [x] **P2-07 — `useGestureLock` wired to setting (default ON)** · P2-06 · FE/sonnet · *toggle adds/removes `gesturestart` listener live* · *E2E toggle on WebKit*
-- [x] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL*
+- [x] **P2-08 — Status bar** · P2-01 · FE/sonnet · *shows cursor, language, execution status from store* · *RTL* — the cursor position and language were missing until PR 127
 
 ## Phase 3 — Editor and file management (complete)
 
@@ -160,6 +160,7 @@ Plan: plans/phase8-plan.md. Decisions (Ian, 2026-12-12): D-M live checks run as 
 - [x] **P8-03 — README fact sheet** · P8-01, P8-02 · OR/opus, applied by QF/haiku · *README matches main* · — PR 109
 - [x] **Out of roadmap — About dialog changelog** · — · FE/sonnet · *changelog in the About dialog from `src/data/changelog.json`, backfilled from git history; new entries per the CLAUDE.md Changelog convention* · *unit: format check* — PR 110
 - [x] **Out of roadmap — Built-in test suite** · — · FE/sonnet · *Help > Load Test Suite creates a project with a 93-test self-checking script, a TypeScript version and demos for Record & Trace, Problems and runtime errors* · *unit and e2e* — PR 120
+- [x] **Out of roadmap — Spec-gap fixes** · — · FE/sonnet · *four gaps found against PROMPT.md* · *unit and e2e* — PR 125 gutter markers for errors and warnings (PROMPT §6); PR 126 `.cjs` files are runnable and checked in Problems (PROMPT §7); PR 127 completes P2-08 with cursor position and language in the status bar; PR 128 marks unsaved files in the Explorer
 - [ ] **P8-04 — Real-device checklist** · P8-02 · Ian · *iPhone Safari (and Android Chrome) checklist in the plan appendix, including VoiceOver* · *manual*
 - [ ] **P8-05 — Final report** · P8-03, P8-04 · OR/opus · *report per PROMPT §23 in `plans/final-report.md`; nothing unverified reported as passing* · —
 - [ ] **P8-06 — Release 1.0.0** · P8-05, D-O · QF/haiku · *`package.json`, `package-lock.json` and `APP_VERSION` at 1.0.0; Ian tags `v1.0.0` after a green deploy* · *appInfo unit test*

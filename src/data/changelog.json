@@ -4,7 +4,7 @@
     {
       "date": "2026-12-28",
       "pr": 126,
-      "commit": "0b2a6a2",
+      "commit": "f0ec661",
       "title": "Run .cjs files",
       "changes": [
         {
@@ -23,7 +23,8 @@
     },
     {
       "date": "2026-12-28",
-      "commit": "c71c0bb",
+      "pr": 128,
+      "commit": "dedd3dd",
       "title": "Unsaved marks in the Explorer",
       "changes": [
         {
@@ -35,7 +36,7 @@
     {
       "date": "2026-12-28",
       "pr": 125,
-      "commit": "0b2a6a2",
+      "commit": "90835c1",
       "title": "Gutter markers for problems",
       "changes": [
         {
@@ -47,7 +48,7 @@
     {
       "date": "2026-12-28",
       "pr": 127,
-      "commit": "0b2a6a2",
+      "commit": "ed71880",
       "title": "Cursor position and language in the status bar",
       "changes": [
         {
