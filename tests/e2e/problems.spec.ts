@@ -34,3 +34,18 @@ test("a problem appears in the Problems tab, and tapping it opens and highlights
   await page.locator(".cm-problem-error").first().click();
   await expect(page.locator(".cm-problem-tooltip")).toContainText("not assignable");
 });
+
+test("a problem line has a gutter marker, and tapping it opens the tooltip", async ({ page }, testInfo) => {
+  test.setTimeout(120_000);
+  const mod = testInfo.project.name === "mobile-iphone" ? "Meta" : "Control";
+  await page.goto("./");
+  await openFile(page, "main.ts");
+  await page.locator(".cm-content").click();
+  await page.keyboard.press(`${mod}+a`);
+  await page.keyboard.type("const answer: number = 'not a number';");
+
+  const marker = page.locator(".cm-problem-gutter .cm-problem-marker-error");
+  await expect(marker).toBeVisible({ timeout: 90_000 });
+  await marker.click();
+  await expect(page.locator(".cm-problem-tooltip")).toContainText("not assignable");
+});
