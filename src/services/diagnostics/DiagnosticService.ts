@@ -38,7 +38,7 @@ export interface DiagnosticServiceOptions {
   clearTimer?: (handle: unknown) => void;
 }
 
-const CHECKABLE = /\.(?:tsx?|jsx?|mjs)$/;
+const CHECKABLE = /\.(?:tsx?|jsx?|mjs|cjs)$/;
 
 /**
  * Debounced, versioned diagnostics requests. `schedule()` is cheap and may be called on every

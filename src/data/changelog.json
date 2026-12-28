@@ -13,7 +13,11 @@
         },
         {
           "type": "added",
-          "text": "An ES module can import a .cjs file (the default import is module.exports). require() of an ES module or a package name is not supported."
+          "text": "An ES module can import a .cjs file (the default import is module.exports). require() of an ES module or a package name is not supported, and circular requires are not supported."
+        },
+        {
+          "type": "changed",
+          "text": ".cjs files are now checked in the Problems panel, and no longer report require, module, exports, __filename or __dirname as undefined."
         }
       ]
     },

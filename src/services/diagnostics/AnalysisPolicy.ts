@@ -23,6 +23,8 @@ export interface AnalysisPolicy {
   directive: FileDirective;
   /** False under `@ts-nocheck`: only parser diagnostics (and JSPro's own heuristics) are reported. */
   semantic: boolean;
+  /** A `.cjs` file: the CommonJS globals JSPro's runner provides are not reported as undefined. */
+  commonJs?: boolean;
 }
 
 export interface PolicyInput {
@@ -39,6 +41,10 @@ export interface PolicyInput {
 const ENVIRONMENT_DROP: ReadonlySet<number> = new Set([
   7026, // JSX element implicitly has type 'any' (no `JSX.IntrinsicElements`: no @types/react in the browser)
 ]);
+
+/** "Cannot find name" family (2304, 2552 did-you-mean, 2580/2591 node types, 2593/2582 test types). */
+const CANNOT_FIND_NAME: ReadonlySet<number> = new Set([2304, 2552, 2580, 2591]);
+const COMMONJS_GLOBALS = /'(?:require|module|exports|__filename|__dirname)'/;
 
 /** Unresolved bare/URL imports cannot be fixed in a browser-only project; they stay visible as information. */
 const UNRESOLVED_MODULE: ReadonlySet<number> = new Set([2307, 7016]);
@@ -136,7 +142,7 @@ export function resolvePolicy(path: string, text: string, projectDefault: Projec
   const semantic = directive !== "nocheck";
   if (!isJavaScriptLanguage(language)) return { language, mode: "typescript", directive, semantic };
   const mode: AnalysisMode = directive === "check" ? "javascript-checked" : projectDefault;
-  return { language, mode, directive, semantic };
+  return { language, mode, directive, semantic, ...(/\.cjs$/i.test(path) ? { commonJs: true } : {}) };
 }
 
 /** The category to report a diagnostic with, or null when it is not reported. */
@@ -144,6 +150,7 @@ export function applyPolicy(policy: AnalysisPolicy, d: PolicyInput): DiagnosticC
   // Parser errors and JSPro's own heuristics are never mode-filtered.
   if (d.source === "parser" || d.source === "heuristic") return d.category;
   if (ENVIRONMENT_DROP.has(d.code)) return null;
+  if (policy.commonJs && CANNOT_FIND_NAME.has(d.code) && d.message !== undefined && COMMONJS_GLOBALS.test(d.message)) return null;
   if (UNRESOLVED_MODULE.has(d.code) && d.relativeSpecifier === false) return "information";
   if (policy.mode === "javascript") {
     if (JAVASCRIPT_DROP.has(d.code)) return null;

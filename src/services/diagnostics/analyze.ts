@@ -1,4 +1,5 @@
 import ts from "typescript";
+import { dirname, normalize } from "../../utils/virtualPath";
 import type { Diagnostic, DiagnosticCategory, DiagnosticSource, StatementInfo } from "../../types/diagnostics";
 import type { FileId } from "../../types/ids";
 import type { CompletionItem, VirtualFile } from "../../types/protocol";
@@ -179,6 +180,15 @@ export class AnalysisSession {
         const text = this.read(name);
         return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
       },
+      // `require("./x")` and `import "./x"` also reach `x.cjs` / `x/index.cjs`, as at run time.
+      resolveModuleNames: (names, containing, _reused, _redirected, options) =>
+        names.map((name) => {
+          const found = ts.resolveModuleName(name, containing, options, host).resolvedModule;
+          if (found || !(name.startsWith("./") || name.startsWith("../"))) return found;
+          const rel = normalize(`${dirname(containing)}/${name}`);
+          const hit = rel === null ? undefined : [`/${rel}.cjs`, `/${rel}/index.cjs`].find((c) => this.entries.has(c));
+          return hit ? { resolvedFileName: hit, extension: ts.Extension.Js } : undefined;
+        }),
       getCurrentDirectory: () => "/",
       getDefaultLibFileName: () => `${LIB_DIR}lib.d.ts`,
       fileExists: (name) => this.read(name) !== undefined,
