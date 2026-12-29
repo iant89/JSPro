@@ -3,6 +3,18 @@
   "entries": [
     {
       "date": "2026-12-29",
+      "pr": 131,
+      "commit": "0000000",
+      "title": "Fold All and Unfold All",
+      "changes": [
+        {
+          "type": "added",
+          "text": "Edit > Folding and the editor menu now have Fold All and Unfold All, so you can collapse or expand every block in a file with a tap."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-29",
       "pr": 130,
       "commit": "0000000",
       "title": "Pinch zoom works when unblocked",

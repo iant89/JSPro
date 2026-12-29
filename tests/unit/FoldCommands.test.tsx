@@ -70,6 +70,18 @@ describe("fold at cursor commands", () => {
     expect(commands.isEnabled("edit.unfoldAtCursor")).toBe(false);
   });
 
+  it("Fold All folds every block and Unfold All reveals them", async () => {
+    setPointer(true);
+    const { run, foldCount, commands } = await setup();
+    expect(commands.isEnabled("edit.foldAll")).toBe(true);
+    expect(commands.isEnabled("edit.unfoldAll")).toBe(false);
+    await run("edit.foldAll");
+    expect(foldCount()).toBe(1);
+    expect(commands.isEnabled("edit.foldAll")).toBe(false);
+    await run("edit.unfoldAll");
+    expect(foldCount()).toBe(0);
+  });
+
   it("Fold at Cursor is disabled on a line with nothing to fold", async () => {
     setPointer(false);
     const { moveTo, commands } = await setup();

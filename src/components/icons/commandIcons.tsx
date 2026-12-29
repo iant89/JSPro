@@ -105,6 +105,8 @@ const COMMAND_ICONS: Readonly<Record<string, LucideIcon>> = {
   "edit.selectAll": MousePointerClick,
   "edit.foldAtCursor": FoldVertical,
   "edit.unfoldAtCursor": UnfoldVertical,
+  "edit.foldAll": FoldVertical,
+  "edit.unfoldAll": UnfoldVertical,
   "edit.formatDocument": Wand2,
   "view.toggleExplorer": PanelLeft,
   "view.togglePreview": PanelRight,

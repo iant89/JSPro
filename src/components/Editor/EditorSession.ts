@@ -5,12 +5,14 @@ import {
   bracketMatching,
   codeFolding,
   foldable,
+  foldAll,
   foldCode,
   foldedRanges,
   foldGutter,
   foldKeymap,
   indentOnInput,
   indentUnit,
+  unfoldAll,
   unfoldCode,
 } from "@codemirror/language";
 import {
@@ -305,6 +307,24 @@ export class EditorSession {
   }
   unfoldAtCursor(): void {
     unfoldCode(this.view);
+  }
+  /** Fold All needs at least one foldable block that is not folded yet. */
+  canFoldAll(): boolean {
+    const { state } = this.view;
+    for (let n = 1; n <= state.doc.lines; n++) {
+      const line = state.doc.line(n);
+      if (foldable(state, line.from, line.to) !== null && !this.lineHasFold(line.from, line.to)) return true;
+    }
+    return false;
+  }
+  canUnfoldAll(): boolean {
+    return foldedRanges(this.view.state).iter().value !== null;
+  }
+  foldAll(): void {
+    foldAll(this.view);
+  }
+  unfoldAll(): void {
+    unfoldAll(this.view);
   }
   private cursorLine() {
     return this.view.state.doc.lineAt(this.view.state.selection.main.head);
