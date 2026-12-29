@@ -34,7 +34,7 @@ See `docs/ARCHITECTURE.md` for the full design. The non-negotiable boundaries:
 
 ## Mobile-first and anti-zoom rules (mandatory)
 
-- Viewport meta exactly: `width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover`.
+- Viewport meta exactly: `width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover`. This is the shipped value and the default. `useGestureLock` relaxes it to `maximum-scale=5.0, user-scalable=yes` only while "Block Pinch-to-Zoom" is off, and restores it when the setting is turned back on.
 - Every `input`, `textarea`, `select` and the CodeMirror content surface computes to **≥ 16px** on mobile viewports. The editor font-size setting cannot go below 16px on mobile (clamp + warning).
 - `touch-action: manipulation` globally; `touch-action: pan-x pan-y` on scroll containers.
 - `gesturestart` → `preventDefault()` via `useGestureLock`, controlled by the "Block Pinch-to-Zoom" setting (default ON).
