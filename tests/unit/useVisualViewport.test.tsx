@@ -6,6 +6,7 @@ class FakeVisualViewport extends EventTarget {
   width = 375;
   height = 667;
   offsetTop = 0;
+  scale = 1;
 }
 
 function install(vv: FakeVisualViewport | undefined) {
@@ -42,6 +43,33 @@ describe("useVisualViewport", () => {
     });
     expect(result.current.offsetTop).toBe(50);
     expect(document.documentElement.style.getPropertyValue("--app-offset-top")).toBe("50px");
+  });
+
+  it("ignores a pinch-zoomed visual viewport: unzoomed metrics and no keyboard inset", () => {
+    const vv = new FakeVisualViewport();
+    install(vv);
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(667);
+    vi.spyOn(window, "innerWidth", "get").mockReturnValue(375);
+    const { result } = renderHook(() => useVisualViewport());
+    act(() => {
+      vv.scale = 2;
+      vv.width = 187.5;
+      vv.height = 333.5;
+      vv.offsetTop = 120;
+      vv.dispatchEvent(new Event("resize"));
+    });
+    expect(result.current).toEqual({ width: 375, height: 667, offsetTop: 0, keyboardInset: 0 });
+    expect(document.documentElement.style.getPropertyValue("--app-height")).toBe("667px");
+    expect(document.documentElement.style.getPropertyValue("--keyboard-inset")).toBe("0px");
+    // Pinch back out, then a real keyboard still registers.
+    act(() => {
+      vv.scale = 1;
+      vv.width = 375;
+      vv.height = 400;
+      vv.offsetTop = 0;
+      vv.dispatchEvent(new Event("resize"));
+    });
+    expect(result.current.keyboardInset).toBe(267);
   });
 
   it("falls back to innerHeight when visualViewport is absent", () => {

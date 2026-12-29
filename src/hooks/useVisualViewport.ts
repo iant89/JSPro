@@ -12,7 +12,10 @@ export interface ViewportMetrics {
 
 export function readViewport(win: Window = window): ViewportMetrics {
   const vv = win.visualViewport;
-  if (vv === null || vv === undefined) {
+  // Pinch-zoomed (only possible with "Block Pinch-to-Zoom" off): vv shrinks to innerHeight / scale, which is not
+  // a keyboard. Report the unzoomed layout so the app does not reflow, and the dock/toolbar do not move.
+  const zoomed = vv !== null && vv !== undefined && (vv.scale ?? 1) > 1.01;
+  if (vv === null || vv === undefined || zoomed) {
     return { width: win.innerWidth, height: win.innerHeight, offsetTop: 0, keyboardInset: 0 };
   }
   return {

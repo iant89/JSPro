@@ -71,8 +71,12 @@ test.describe("mobile audit: page-level contract", () => {
     const settings = await openSettingsSection(page, mobile, "Appearance");
     await settings.getByRole("switch", { name: "Block Pinch-to-Zoom" }).click();
     await expect.poll(prevented).toBe(false);
+    // Off also relaxes the viewport meta and the pan-only touch-action limits.
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /user-scalable=yes/);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector(".cm-scroller") ?? document.body).touchAction)).toBe("manipulation");
     await settings.getByRole("switch", { name: "Block Pinch-to-Zoom" }).click();
     await expect.poll(prevented).toBe(true);
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute("content", /user-scalable=no/);
   });
 });
 
