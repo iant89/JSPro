@@ -17,6 +17,14 @@ body,
   padding: 0;
 }
 
+/* Opt-in "Full-width landscape" setting: drop the side insets (notch gaps) in landscape only. */
+@media (orientation: landscape) {
+  :root[data-full-width-landscape="true"] {
+    --safe-left: 0px;
+    --safe-right: 0px;
+  }
+}
+
 html {
   overscroll-behavior: none;
   /* Disable double-tap-to-zoom everywhere (PROMPT.md 4.2). */

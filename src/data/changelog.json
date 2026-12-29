@@ -14,6 +14,18 @@
       ]
     },
     {
+      "date": "2026-12-29",
+      "pr": 131,
+      "commit": "6e98157",
+      "title": "Full-width landscape",
+      "changes": [
+        {
+          "type": "added",
+          "text": "New Settings > Appearance > Full-width landscape switch. When on, rotating your phone fills the whole screen instead of leaving gaps beside the notch. Off by default."
+        }
+      ]
+    },
+    {
       "date": "2026-12-28",
       "pr": 126,
       "commit": "f0ec661",

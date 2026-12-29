@@ -71,6 +71,7 @@ export function sanitizeSettings(raw: unknown): AppSettings {
     quickSymbolToolbar: pickEnum(r.quickSymbolToolbar, QUICK_SYMBOLS, D.quickSymbolToolbar),
     quickToolbarMode: pickEnum(r.quickToolbarMode, QUICK_MODES, D.quickToolbarMode),
     blockPinchZoom: pickBool(r.blockPinchZoom, D.blockPinchZoom),
+    fullWidthLandscape: pickBool(r.fullWidthLandscape, D.fullWidthLandscape),
     autosaveEnabled: pickBool(r.autosaveEnabled, D.autosaveEnabled),
     autosaveDebounceMs: pickInt(r.autosaveDebounceMs, D.autosaveDebounceMs, L.autosaveDebounceMs.min, L.autosaveDebounceMs.max),
     diagnosticsDebounceMs: pickInt(

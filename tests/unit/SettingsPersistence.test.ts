@@ -57,6 +57,8 @@ describe("settings validation", () => {
       debuggerStepLimit: Number.NaN,
     });
     expect(result.blockPinchZoom).toBe(true);
+    expect(sanitizeSettings({ fullWidthLandscape: "yes" }).fullWidthLandscape).toBe(false);
+    expect(sanitizeSettings({ fullWidthLandscape: true }).fullWidthLandscape).toBe(true);
     expect(result.editorFontSize).toBe(32);
     expect(result.tabSize).toBe(DEFAULT_SETTINGS.tabSize);
     expect(result.quickSymbolToolbar).toBe("auto");

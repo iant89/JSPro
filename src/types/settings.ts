@@ -23,6 +23,8 @@ export interface AppSettings {
   quickToolbarMode: QuickToolbarMode;
   /** iOS Safari gesturestart lock. ON by default. */
   blockPinchZoom: boolean;
+  /** Landscape only: ignore the left/right safe-area insets so the app fills the notch side. OFF by default. */
+  fullWidthLandscape: boolean;
   autosaveEnabled: boolean;
   autosaveDebounceMs: number;
   diagnosticsDebounceMs: number;
@@ -50,6 +52,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   quickSymbolToolbar: "auto",
   quickToolbarMode: "symbols",
   blockPinchZoom: true,
+  fullWidthLandscape: false,
   autosaveEnabled: true,
   autosaveDebounceMs: 800,
   diagnosticsDebounceMs: 400,
