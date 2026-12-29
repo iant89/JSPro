@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useState } from "react";
+import { KEYBOARD_INSET_THRESHOLD } from "./useHideDockOnKeyboard";
 
 export interface ViewportMetrics {
   width: number;
@@ -75,6 +76,8 @@ export function useVisualViewport(): ViewportMetrics {
     root.style.setProperty("--app-height", `${metrics.height}px`);
     root.style.setProperty("--app-offset-top", `${metrics.offsetTop}px`);
     root.style.setProperty("--keyboard-inset", `${metrics.keyboardInset}px`);
+    // With the keyboard up, the home-indicator inset is under the keyboard; reserving it again leaves a blank gap.
+    root.toggleAttribute("data-keyboard-open", metrics.keyboardInset >= KEYBOARD_INSET_THRESHOLD);
   }, [metrics]);
 
   return metrics;
