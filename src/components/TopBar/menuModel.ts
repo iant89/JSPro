@@ -93,7 +93,7 @@ const LAYOUT: Readonly<Record<CommandCategory, readonly LayoutEntry[]>> = {
     "edit.closeFind",
     "edit.selectAll",
     "-",
-    { submenu: "folding", title: "Folding", items: ["edit.foldAtCursor", "edit.unfoldAtCursor"] },
+    { submenu: "folding", title: "Folding", items: ["edit.foldAtCursor", "edit.unfoldAtCursor", "edit.foldAll", "edit.unfoldAll"] },
     "edit.formatDocument",
   ],
   View: [

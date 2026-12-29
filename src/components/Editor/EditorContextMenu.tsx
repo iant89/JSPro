@@ -19,6 +19,8 @@ const LAYOUT: readonly (string | null)[] = [
   "edit.formatDocument",
   "edit.foldAtCursor",
   "edit.unfoldAtCursor",
+  "edit.foldAll",
+  "edit.unfoldAll",
 ];
 
 /** Right-click / long-press menu for the code editor. Enabled state is read when it opens. */

@@ -183,6 +183,26 @@ export function registerEditCommands(registry: CommandRegistry): void {
     }),
   });
   registry.register({
+    id: "edit.foldAll",
+    title: "Fold All",
+    category: "Edit",
+    when: whenEditor((s) => s.canFoldAll()),
+    run: withSession((s) => {
+      s.foldAll();
+      s.view.focus();
+    }),
+  });
+  registry.register({
+    id: "edit.unfoldAll",
+    title: "Unfold All",
+    category: "Edit",
+    when: whenEditor((s) => s.canUnfoldAll()),
+    run: withSession((s) => {
+      s.unfoldAll();
+      s.view.focus();
+    }),
+  });
+  registry.register({
     id: "edit.closeFind",
     title: "Close Find",
     category: "Edit",

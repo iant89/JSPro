@@ -53,6 +53,8 @@ describe("edit commands", () => {
       "Select All",
       "Fold at Cursor",
       "Unfold at Cursor",
+      "Fold All",
+      "Unfold All",
       "Format Document",
     ]);
   });
