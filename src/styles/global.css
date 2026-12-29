@@ -86,3 +86,12 @@ button {
     transition-duration: 0.01ms !important;
   }
 }
+
+/*
+ * "Block Pinch-to-Zoom" off (set by useGestureLock): pan-only touch-action values
+ * also disable pinch, so lift them. `manipulation` = pan + pinch, never double-tap
+ * zoom. Resize handles keep `touch-action: none` so drags still work.
+ */
+html[data-pinch-zoom="allowed"] *:not([role="separator"]) {
+  touch-action: manipulation !important;
+}

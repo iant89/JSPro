@@ -2,6 +2,18 @@
   "schema": 1,
   "entries": [
     {
+      "date": "2026-12-29",
+      "pr": 130,
+      "commit": "0000000",
+      "title": "Pinch zoom works when unblocked",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "Turning off Block Pinch-to-Zoom in Settings now lets you pinch to zoom the page on iPhone. Double-tap still never zooms."
+        }
+      ]
+    },
+    {
       "date": "2026-12-28",
       "pr": 126,
       "commit": "f0ec661",
