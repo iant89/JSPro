@@ -3,6 +3,7 @@
   "entries": [
     {
       "date": "2026-12-29",
+      "pr": 131,
       "commit": "6e98157",
       "title": "Full-width landscape",
       "changes": [
