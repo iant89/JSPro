@@ -36,6 +36,7 @@ describe("useVisualViewport", () => {
     expect(result.current.keyboardInset).toBe(267);
     expect(document.documentElement.style.getPropertyValue("--app-height")).toBe("400px");
     expect(document.documentElement.style.getPropertyValue("--keyboard-inset")).toBe("267px");
+    expect(document.documentElement.hasAttribute("data-keyboard-open")).toBe(true);
 
     act(() => {
       vv.offsetTop = 50;
@@ -61,6 +62,7 @@ describe("useVisualViewport", () => {
     expect(result.current).toEqual({ width: 375, height: 667, offsetTop: 0, keyboardInset: 0 });
     expect(document.documentElement.style.getPropertyValue("--app-height")).toBe("667px");
     expect(document.documentElement.style.getPropertyValue("--keyboard-inset")).toBe("0px");
+    expect(document.documentElement.hasAttribute("data-keyboard-open")).toBe(false);
     // Pinch back out, then a real keyboard still registers.
     act(() => {
       vv.scale = 1;

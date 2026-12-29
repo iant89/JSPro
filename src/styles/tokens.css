@@ -22,3 +22,8 @@
   /* Updated from visualViewport by useVisualViewport (Phase 2). */
   --app-height: 100dvh;
 }
+
+/* Set by useVisualViewport while the on-screen keyboard is open: no bottom inset to reserve. */
+:root[data-keyboard-open] {
+  --safe-bottom: 0px;
+}

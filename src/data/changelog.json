@@ -3,6 +3,18 @@
   "entries": [
     {
       "date": "2026-12-29",
+      "commit": "0000000",
+      "pr": 134,
+      "title": "No gap above the iPhone keyboard",
+      "changes": [
+        {
+          "type": "changed",
+          "text": "The symbol toolbar now sits directly on top of the iPhone keyboard instead of floating above a blank strip."
+        }
+      ]
+    },
+    {
+      "date": "2026-12-29",
       "pr": 132,
       "commit": "0000000",
       "title": "Fold All and Unfold All",
