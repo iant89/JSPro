@@ -34,4 +34,11 @@ describe("App", () => {
     act(() => settingsActions.patch(store, { blockPinchZoom: false }));
     expect(gesture()).toBe(false);
   });
+
+  it("sets data-full-width-landscape from the setting, off by default", () => {
+    const { store } = renderApp();
+    expect(document.documentElement.dataset.fullWidthLandscape).toBe("false");
+    act(() => settingsActions.patch(store, { fullWidthLandscape: true }));
+    expect(document.documentElement.dataset.fullWidthLandscape).toBe("true");
+  });
 });

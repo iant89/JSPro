@@ -11,6 +11,14 @@
 
 html,
 body,
+/* Opt-in "Full-width landscape" setting: drop the side insets (notch gaps) in landscape only. */
+@media (orientation: landscape) {
+  :root[data-full-width-landscape="true"] {
+    --safe-left: 0px;
+    --safe-right: 0px;
+  }
+}
+
 #root {
   height: 100%;
   margin: 0;

@@ -64,6 +64,16 @@ describe("SettingsDialog", () => {
     expect(store.getState().settings.blockPinchZoom).toBe(true);
   });
 
+  it("the full-width landscape switch is off by default and updates the store", async () => {
+    const user = userEvent.setup();
+    const { store } = renderWithServices(<SettingsDialog />);
+    act(() => uiActions.setSettingsOpen(store, true));
+    const toggle = screen.getByRole("switch", { name: "Full-width landscape" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await user.click(toggle);
+    expect(store.getState().settings.fullWidthLandscape).toBe(true);
+  });
+
   it("the timeline recording switch updates the store", async () => {
     const user = userEvent.setup();
     const { store } = renderWithServices(<SettingsDialog />);
